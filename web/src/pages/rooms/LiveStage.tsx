@@ -24,7 +24,7 @@ const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seco
 function Spotlight({ spot, room, me }: { spot: SpotlightState; room: RoomSnapshot; me?: Participant }) {
   const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
   if (spot.mode === 'idle' || people.length === 0) {
-    return <div className="spotlight"><p className="spot-label">The floor is open</p></div>;
+    return <div className="spotlight"><p className="spot-open">The floor is open</p></div>;
   }
   return <div className={`spotlight${spot.mode === 'both' ? ' spotlight-both' : ''}`}>
     {people.map(person => <div className="spot-person" key={person.user_id}>

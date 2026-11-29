@@ -31,3 +31,11 @@ test('stage notes keep a 3:1 edge on Ink', async ({ page }) => {
   await page.evaluate(() => window.__audio.emit({ type: 'dropped' }));
   await expect(page.getByRole('alert')).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.4)');
 });
+
+test('the empty spotlight has stage weight before anyone speaks', async ({ page }) => {
+  await openLiveRoom(page);
+  const open = page.getByText('The floor is open', { exact: true });
+  await expect(open).toBeVisible();
+  const size = await open.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  expect(size).toBeGreaterThanOrEqual(36);
+});

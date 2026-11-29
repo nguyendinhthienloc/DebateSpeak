@@ -33,6 +33,11 @@
   overflow-wrap: anywhere;
 }
 .spotlight-both .spot-name { font-size: clamp(2.25rem, 1rem + 5vw, 6rem); }
+/* Before anyone speaks the floor still reads at stage scale, in White so Yellow stays for a speaker. */
+.spot-open {
+  max-width: 14ch; font-family: var(--font-display); font-stretch: var(--stretch-display); font-weight: var(--weight-display);
+  font-size: clamp(2.25rem, 1rem + 4vw, 4.5rem); line-height: 1; letter-spacing: -.015em; text-wrap: balance;
+}
 .stage-countdown { display: flex; flex-direction: column; gap: 8px; }
 .countdown-number { color: var(--accent); font-family: var(--font-display); font-weight: var(--weight-display); font-size: clamp(6rem, 3rem + 14vw, 14rem); line-height: .9; font-variant-numeric: tabular-nums; }
 
