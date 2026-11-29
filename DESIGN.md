@@ -222,7 +222,7 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   dots so nothing jumps. Shown on the partner chip, the spotlight name and the learner's
   own Mute button; never for a muted, disconnected or typed debater. It is the third
   sanctioned live element (see Motion). Reduced motion: bars freeze and the word
-  "Speaking" shows.
+  "Speaking" shows. *Built 2026-11-29 on `feature/SCRUM-xx-debate-features`.*
 - **Turn-muted state.** In timed turns the off-turn Mute button reads "Muted · Sam's turn",
   drawn disabled (dashed). A polite status warns "Your turn ends in 5 seconds"; nothing flashes.
 - **Offer cards.** Point of information and Extend time requests appear as a small White
