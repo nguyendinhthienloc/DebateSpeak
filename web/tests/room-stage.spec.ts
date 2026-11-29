@@ -39,3 +39,22 @@ test('the empty spotlight has stage weight before anyone speaks', async ({ page 
   const size = await open.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   expect(size).toBeGreaterThanOrEqual(36);
 });
+
+for (const [width, height] of [[390, 844], [360, 640]]) {
+  test(`at ${width} × ${height} the stage fits one screen and the dock is one row`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openLiveRoom(page);
+    const tops = await page.locator('.dock-actions .action').evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+  });
+
+  test(`at ${width} × ${height} the type sheet opens over the stage without a page scroll`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openLiveRoom(page, { myInput: 'TYPE' });
+    await expect(page.getByRole('textbox', { name: 'Type your turn' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+    await expect(page.getByTestId('clock-digits')).toBeInViewport();
+    await expect(page.locator('.stage-motion')).toBeInViewport();
+  });
+}

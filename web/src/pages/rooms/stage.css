@@ -98,12 +98,14 @@
   .stage-with-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 24px; align-items: stretch; }
   .stage-with-panel .type-panel { position: sticky; top: 16px; max-height: calc(100svh - 32px); margin-top: 16px; }
 }
+/* On phones the sheet lies over the lower stage (partner chip and dock) instead of pushing the page longer:
+   the clock, motion and spotlight stay in view, and Close brings the dock back. */
 @media (max-width: 759px) {
   .stage-with-panel .type-panel {
-    position: fixed; inset: auto 0 0; z-index: 2; max-height: 60svh; border-radius: var(--surface-radius) var(--surface-radius) 0 0;
+    position: fixed; inset: auto 0 0; z-index: 2; max-height: 55svh; border-radius: var(--surface-radius) var(--surface-radius) 0 0;
     box-shadow: 0 -12px 32px rgb(0 0 0 / .35);
   }
-  .stage-with-panel .stage-col { padding-bottom: 60svh; }
+  .stage-with-panel .stage-floor { align-items: flex-start; }
 }
 
 /* Audio settings: a pop-up above the dock from 760px, a bottom sheet below. Opening it never touches the mic. */
@@ -148,9 +150,14 @@
 .wrap-facts dd { margin: 0; font-size: var(--type-medium); font-weight: 600; }
 .wrap-report { padding: 8px 12px; border: 1px solid rgb(255 255 255 / .4); border-radius: var(--control-radius); background: rgb(255 255 255 / .08); }
 
+/* Phones: the dock stays one row so the stage fits one screen; the gear keeps its 44px square. */
 @media (max-width: 560px) {
   .spotlight-both { grid-template-columns: minmax(0, 1fr); }
-  .dock-actions, .dock-actions .action { width: 100%; }
+  .dock-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; gap: 8px; }
+  .dock-actions .action { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
+  .dock-actions .stage-gear { flex: 0 0 44px; }
+  .dock-actions[role="group"] { flex-wrap: wrap; }
+  .dock-actions .dock-question { flex: 1 0 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .clock-fill { transition: none; }
