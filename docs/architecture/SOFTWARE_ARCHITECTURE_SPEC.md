@@ -228,6 +228,10 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-15 | Either participant may leave; a disconnected participant has a 60-second reconnection grace period before the debate ends or pauses. Any participant can end the debate. | M | 2 |
 | FR-16 | Participants can report abusive behavior in a room or transcript. | S | 4 |
 | FR-17 | Moderators/Admins can review reports and force-close rooms. | S | 4 |
+| FR-61 | In timed turns, the off-turn voice debater is soft-muted by their own browser during Opening, Rebuttal and Closing, with a 5-second warning; a debater who muted themselves stays muted when their turn returns. *Proposed 2026-11-29.* | S | 4 |
+| FR-62 | In timed turns, the off-turn debater can offer one Point of information per opponent Opening or Rebuttal turn; if the turn holder accepts, the offerer may speak for 15 seconds or send one typed turn. *Proposed 2026-11-29.* | S | 4 |
+| FR-63 | In free flow, either debater can ask once per debate for 2 more minutes; the time is added only if the other debater accepts. *Proposed 2026-11-29.* | S | 4 |
+| FR-64 | Either debater can end the debate by conceding the motion. The room records `end_reason = CONCEDED` and who conceded; no winner, loss or ranking is recorded. *Proposed 2026-11-29.* | S | 4 |
 
 ### FG-04 Real-Time Audio Communication
 
@@ -307,7 +311,7 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-53 | Export report as PDF. | C | — |
 | FR-54 | Admins can process data-deletion requests and apply retention policies. | M | 4 |
 
-**Traceability:** 60 requirements: 34 Must, 13 Should, 13 Could (stretch). FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
+**Traceability:** 64 requirements: 34 Must, 17 Should, 13 Could (stretch). FR-61 to FR-64 were added on 2026-11-29 as proposed Should items (debate controls) and are not built. FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
 
 **Long-term goals (not yet requirements; each needs its own FR set and spec review before work starts):**
 - **LT-1 Multi-debater rooms in two teams:** more than two debaters per room, organised as two teams with turn-taking. This replaces the two-person capacity rule in FR-11 and changes the consent model (N-party consent), stance assignment (FR-10) and transcription cost.
@@ -480,10 +484,12 @@ Learner A                API                  LiveKit               Learner B
 | Format | Description | MVP |
 |---|---|---|
 | Free-flow | Overall timer only; participants speak naturally; suited to conversational learners | Yes |
-| Timed turns | Opening (60 s each) → rebuttal (45 s) → cross-talk (free, 2 min) → closing (30 s) | Yes (timer UI plus turn markers; no audio enforcement) |
+| Timed turns | Opening (60 s each) → rebuttal (45 s) → cross-talk (free, 2 min) → closing (30 s) | Yes (timer UI, turn markers, client-side soft mute of the off-turn speaker; proposed 2026-11-29, FR-61) |
 | Moderated by AI (interjections) | AI speaks prompts | Stretch |
 
-Timed-turn mode only displays whose turn it is and the countdown; it does not mute the other speaker, so no hard audio control logic is required.
+~~Timed-turn mode only displays whose turn it is and the countdown; it does not mute the other speaker, so no hard audio control logic is required.~~
+
+*Changed 2026-11-29 (proposed, not built; see `docs/superpowers/specs/2026-11-29-debate-controls-design.md` and `docs/pa4/Changes.md` §5):* in Opening, Rebuttal and Closing the off-turn voice debater's own browser mutes its published track; cross-talk and free flow mute nobody. This is a soft mute: a modified client can bypass it, so it keeps the format but is not a security control. The off-turn debater may speak through an accepted Point of information (FR-62). No server-side audio control is added.
 
 ### 6.5 Edge Cases
 

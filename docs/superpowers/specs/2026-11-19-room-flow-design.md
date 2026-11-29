@@ -161,7 +161,10 @@ Spotlight rules:
   it, held for at least 6 seconds or until the next turn.
 
 In timed turns, the bar is divided into phases and a line under it names the phase,
-the turn holder and the turn time left. Nobody is muted when a turn ends.
+the turn holder and the turn time left. ~~Nobody is muted when a turn ends.~~
+*Changed 2026-11-29 (proposed, not built): the off-turn voice debater is soft-muted
+by their own browser in Opening, Rebuttal and Closing. See
+[debate controls](2026-11-29-debate-controls-design.md) and `docs/pa4/Changes.md` §5.*
 
 ### Typing instead of speaking
 

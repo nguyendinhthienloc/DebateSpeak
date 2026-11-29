@@ -50,7 +50,7 @@ Never log passwords, access/refresh/media tokens, raw invite codes or private tr
 
 The server enforces two distinct debaters even under concurrent joins. Invite codes contain eight uppercase characters, are normalized for case/whitespace, and expire with the lobby after 30 minutes. A guest leaving READY reopens LOBBY, clears both ready flags and restarts the 30-minute deadline. A creator leaving/cancelling before LIVE cancels the room. Expiry cancels LOBBY/READY, invalidates the invite and prevents a late join/start; LIVE is governed by session time, not lobby expiry. Terminal states never reopen.
 
-Random sides are assigned once when the second learner joins; a creator's selected side yields the opposite side for the partner. FREE_FLOW offers 5, 10, 15 or 20 minutes. TIMED_TURNS uses the fixed 390-second format (`web/API_CONTRACT.md`, PR #73, `RoomService.java`), without a free-flow duration selector. Turn markers guide speaking and never automatically mute anyone.
+Random sides are assigned once when the second learner joins; a creator's selected side yields the opposite side for the partner. FREE_FLOW offers 5, 10, 15 or 20 minutes. TIMED_TURNS uses the fixed 390-second format (`web/API_CONTRACT.md`, PR #73, `RoomService.java`), without a free-flow duration selector. ~~Turn markers guide speaking and never automatically mute anyone.~~ In Opening, Rebuttal and Closing the off-turn voice debater's browser soft-mutes its own track (FR-61); cross-talk and FREE_FLOW mute nobody. *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.*
 
 The second accepted Ready atomically sets LIVE and `started_at = server acceptance time + 3 seconds`. Clients use `server_now` to align their countdown and publish no audio before `started_at`. There is no separate public Start or arbitrary state-patch endpoint. Poll every two seconds in LOBBY/READY and every five seconds in LIVE; stop on terminal state, exit or lost authorization. A transient poll failure preserves the last view and healthy audio while marking synchronization unavailable; stale state alone cannot grant new readiness or media access. The server owns debate expiry and the 60-second disconnect deadline.
 
@@ -867,7 +867,7 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 |---|---|
 | Actors | Learner / Debater |
 | Scope / kind | Revised PA4, FG-03; user-goal; target behavior. |
-| Requirements | FR-12, FR-15; Vision N-02 and N-03. |
+| Requirements | FR-12, FR-15, FR-64 (proposed); Vision N-02 and N-03. |
 | Trigger | Participant selects Leave/Cancel before LIVE or confirms End during LIVE. |
 | Preconditions | Current participant; creator permission is required for cancellation. |
 
@@ -888,6 +888,7 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 | A2 | At step 2, an already-ended/cancelled result is encountered. | Preserve terminal state and its original outcome; no duplicate end/analysis work or reopening. |
 | A3 | At step 4, timer or disconnect grace expires first. | Keep the server's committed reason/time; show UC-03-07/UC-04-03 outcome. |
 | A4 | During capture, route exit, Back or sign-out occurs. | Release local media/subscriptions immediately; notify the server where possible and let the authoritative disconnect policy cover an unconfirmed departure. |
+| A5 | At step 1, the learner chooses Concede the motion in the End dialog and confirms. | Server records ENDED with `end_reason = CONCEDED` and `ended_by`; wrap-up states who conceded. No winner, loss or ranking is recorded. *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
 
 **Postconditions — success:** A departure or terminal outcome is persisted, capture ends, and both clients can recover to an honest final view.
 
@@ -906,7 +907,7 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 |---|---|
 | Actors | Learner / Debater |
 | Scope / kind | Revised PA4, FG-03; user-goal; target behavior. |
-| Requirements | FR-14; Vision N-03. |
+| Requirements | FR-14, FR-61–FR-63 (proposed); Vision N-03. |
 | Trigger | A LIVE snapshot supplies the shared start and duration. |
 | Preconditions | Current room membership and authoritative timing metadata. |
 
@@ -914,7 +915,7 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 
 1. System aligns the clock using `server_now`, `started_at` and authoritative duration.
 2. FREE_FLOW displays overall remaining time in a quiet progress bar and digits. TIMED_TURNS also shows the current phase, side and phase time from the backend's fixed schedule.
-3. System reconciles server snapshots and announces phase changes and one minute left politely; it never flashes or auto-mutes a speaker.
+3. System reconciles server snapshots and announces phase changes and one minute left politely; it never flashes. ~~It never auto-mutes a speaker.~~ In Opening, Rebuttal and Closing it warns the turn holder 5 seconds before the turn ends and soft-mutes the off-turn voice debater in their own browser (FR-61). *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.*
 4. At overall expiry, server records ENDED with timer reason. Clients stop capture and show wrap-up.
 
 **Alternative and exception flows**
@@ -922,13 +923,15 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 | Branch | Condition / extension point | Outcome and recovery |
 |---|---|---|
 | E1 | At step 1 or 3, clock differs, browser sleeps or polling fails. | Reconcile from server time/state; mark stale timing instead of restarting or extending the debate. |
-| A1 | At step 2, a turn phase expires. | Advance the guidance marker only; both retain control of their own microphones. |
+| A1 | At step 2, a turn phase expires. | Advance the marker. ~~Both retain control of their own microphones.~~ The new off-turn voice debater is soft-muted; the new turn holder's mic reopens only if they were unmuted when the turn muted them. Typed debaters cannot send off-turn in turn phases. *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
+| A3 | At step 2, the off-turn debater offers a Point of information in an opponent Opening or Rebuttal turn. | The turn holder accepts or declines (auto-decline after 10 s); if accepted, the offerer may speak for 15 s or send one typed turn, then the soft mute returns. One offer per opponent turn; the clock keeps running. (FR-62) *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
+| A4 | In FREE_FLOW, a debater asks for 2 more minutes. | The partner accepts or declines (expires after 20 s). On accept, the server moves the end time by 120 s once per debate; both clients follow the next snapshot. (FR-63) *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
 | A2 | At step 4, manual End/disconnect already won. | Preserve that authoritative end reason/time and stop the timer. |
 | E2 | At step 4, the server is unreachable at known expiry. | Stop local publication at the known deadline, show end confirmation pending and reconcile; never continue indefinitely. |
 
 **Postconditions — success:** Both learners see timing derived from one server session; overall expiry ends the debate once.
 
-**Postconditions — minimum guarantee:** Local clock manipulation, reloads and stale snapshots never create more debate time or a new start.
+**Postconditions — minimum guarantee:** Local clock manipulation, reloads and stale snapshots never create more debate time or a new start. Only a server-accepted extension (A4) adds time.
 
 **Special requirements:** `TIMED_TURNS` total duration is fixed at 390 seconds (`web/API_CONTRACT.md`, `web/src/rooms/clock.ts`, `RoomService.java`), with client phase guidance markers aligned to that schedule.
 
@@ -1263,6 +1266,8 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 | A3 | At step 4, optional video/overlays are absent. | Continue the core audio flow; future UC-04-04/UC-08-02 are not enabled by PA4. |
 | A4 | At step 3, the learner opens audio settings (gear). | Switch microphone or speaker, watch a live meter of the published track, mute or unmute (the same state as the dock's Mute), and set the partner's volume; opening or closing never restarts or stops the mic, and the clock keeps running. |
 | E4 | At step 3, the microphone stops (device disabled or unplugged) without the learner pressing Mute. | Show "Your microphone stopped" with a link to audio settings and set the control to Unmute; if no microphone is left, offer Type instead. A failed Unmute shows the same alert. |
+| A5 | At step 3, a voice debater makes sound. | A three-bar level mark driven only by the real track appears on the partner chip, the speaker's spotlight and the learner's own Mute button. Muted, disconnected or typed debaters show their state, never a level. Under reduced motion the bars freeze and the word "Speaking" shows instead. (FR-20) *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
+| A6 | At step 3, a TIMED_TURNS phase gives the turn to the partner. | The learner's track is soft-muted by the client and Mute reads "Muted · <partner>'s turn" (disabled). See UC-03-07 A1. (FR-61) *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
 
 **Postconditions — success:** Actual consented tracks exchange audio with correct speaker identity and observable own-mute control.
 
@@ -2501,7 +2506,7 @@ These are executable acceptance criteria for feature owners to verify against th
 | AC-16 | Ready withdrawal races second Ready, or consent is withdrawn during LIVE. | Authoritative state is reconciled; if LIVE, local capture stops and shared End is requested. |
 | AC-17 | Timer expires, manual End races it, or End repeats. | One terminal outcome with stable end metadata; no further publication/turns and no reopened state. |
 | AC-18 | End request cannot reach the server. | Local capture stops immediately; UI says partner ending is unconfirmed; later state reconciliation occurs. |
-| AC-19 | TIMED_TURNS phase changes or device sleeps/resumes. | Actual server schedule is restored; neither phase change nor advice auto-mutes a debater. |
+| AC-19 | TIMED_TURNS phase changes or device sleeps/resumes. | Actual server schedule is restored; ~~neither phase change nor advice auto-mutes a debater~~ the off-turn voice debater is soft-muted only in Opening, Rebuttal and Closing, and a self-muted debater stays muted when the turn returns. *Proposed 2026-11-29, not built; see `docs/pa4/Changes.md` §5.* |
 | AC-20 | Two consented VOICE learners use real isolated tracks and toggle mute. | Both hear the partner; only own speech transmission changes; speaking/mute state matches tracks. |
 | AC-21 | Snapshot polling fails while audio remains healthy; actual media then disconnects. | Poll failure preserves audio. Real disconnect uses visible server-owned grace and bounded recovery. |
 | AC-22 | Back, route exit, sign-out or confirmed End occurs during capture. | Local tracks/context and media subscriptions release; a confirmed end stops both participants' media. |
