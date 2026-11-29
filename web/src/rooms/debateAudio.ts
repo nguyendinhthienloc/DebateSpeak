@@ -34,6 +34,8 @@ export interface DebateAudio {
   micTrack(): MediaStreamTrack | undefined;
   /** The partner's loudness, 0 to 1. Kept for this debate and applied again when they rejoin. */
   setPartnerVolume(volume: number): void;
+  /** How loud the partner is right now, 0 to 1, from LiveKit's speaker levels. 0 before they connect. */
+  partnerLevel(): number;
   subscribe(listener: (event: AudioEvent) => void): () => void;
 }
 
@@ -149,6 +151,9 @@ function liveKitAudio(): DebateAudio {
     setPartnerVolume(next) {
       volume = next;
       room?.remoteParticipants.forEach(participant => participant.setVolume(next));
+    },
+    partnerLevel() {
+      return room ? [...room.remoteParticipants.values()][0]?.audioLevel ?? 0 : 0;
     },
     activeDevice(kind) {
       // The live track knows the real input, even after LiveKit fell back to another one.

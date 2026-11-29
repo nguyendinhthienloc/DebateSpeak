@@ -1,5 +1,5 @@
 import { Settings } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
 import { endRoom, getMediaToken } from '../../rooms/api';
@@ -10,6 +10,7 @@ import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../room
 import { useTypedTurns } from '../../rooms/useTypedTurns';
 import { AudioPanel, PartnerVolume } from './AudioPanel';
 import { SideTag } from './InviteView';
+import { MicLevel, PartnerLevel } from './LevelMark';
 import { NoMicNotice } from './NoMicNotice';
 import { TypePanel } from './TypePanel';
 import './stage.css';
@@ -21,7 +22,9 @@ const connectionText: Record<Connection, string> = {
 const partnerWaitMs = 60_000;
 const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-function Spotlight({ spot, room, me }: { spot: SpotlightState; room: RoomSnapshot; me?: Participant }) {
+function Spotlight({ spot, room, me, markFor }: {
+  spot: SpotlightState; room: RoomSnapshot; me?: Participant; markFor: (person: Participant) => ReactNode;
+}) {
   const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
   if (spot.mode === 'idle' || people.length === 0) {
     return <div className="spotlight"><p className="spot-open">The floor is open</p></div>;
@@ -32,6 +35,7 @@ function Spotlight({ spot, room, me }: { spot: SpotlightState; room: RoomSnapsho
         {person.side && <SideTag side={person.side} />}
         <span>{spot.mode === 'quiet' ? 'Quiet' : spot.mode === 'typed' ? 'Typed' : 'Speaking'}</span>
         {person === me && <span className="spot-you">You</span>}
+        {(spot.mode === 'speaking' || spot.mode === 'both') && markFor(person)}
       </p>
       <p className="spot-name" data-testid="spotlight-name">{person.display_name}</p>
       {spot.mode === 'typed' && <p className="spot-text" data-testid="spotlight-text">{spot.text}</p>}
@@ -207,6 +211,13 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   // A typed debate has no audio to report on; a dropped link shows one state, never "connected" beside "not connected".
   const dockText = bothType ? 'Typed debate · no audio' : !started ? 'Audio opens at the start'
     : audioFailed ? 'Audio not connected' : connectionText[connection];
+  // The level mark appears only for a mic that is really live: never muted, dropped, stopped or typed.
+  const myMicLive = publishMic && started && !muted && !micStopped && !audioFailed;
+  const partnerMicLive = partner?.input !== 'TYPE' && partnerPresent === true && !partnerMuted && !audioFailed;
+  const markFor = (person: Participant, large = true) => {
+    if (person === me) return myMicLive ? <MicLevel track={settingsAudio?.micTrack()} large={large} /> : null;
+    return partnerMicLive && settingsAudio ? <PartnerLevel audio={settingsAudio} announce={false} large={large} /> : null;
+  };
   const partnerText = partnerPresent === false ? 'Lost connection' : partner?.input === 'TYPE' ? 'Typing'
     : partnerPresent === undefined ? 'Connecting…' : partnerMuted ? 'Muted' : 'Live';
 
@@ -234,7 +245,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
 
     <div className="stage-floor">
       {started
-        ? <Spotlight spot={spot} room={room} me={me} />
+        ? <Spotlight spot={spot} room={room} me={me} markFor={markFor} />
         : <div className="stage-countdown" data-testid="countdown"><p className="spot-label">Starting in</p><p className="countdown-number">{countdown}</p></div>}
     </div>
 
@@ -253,6 +264,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       <span className="partner-name">{partner.display_name}</span>
       {partner.side && <SideTag side={partner.side} />}
       <span className="partner-state">{partnerText}</span>
+      {partnerMicLive && settingsAudio && <PartnerLevel audio={settingsAudio} />}
     </div>}
 
     <div className="stage-dock">
@@ -266,7 +278,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         : <div className="dock-actions">
           <button type="button" className="action stage-quiet stage-type" aria-expanded={panelOpen} aria-controls="type-panel"
             onClick={() => setPanelOpen(open => !open)}>Type</button>
-          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} onClick={toggleMute}>{muted ? 'Unmute' : 'Mute'}</button>}
+          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} onClick={toggleMute}>
+            {muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
           <button ref={gear} type="button" className="action stage-quiet stage-gear" aria-label="Audio settings" aria-expanded={audioOpen}
             aria-controls="audio-panel" disabled={!started} onClick={() => setAudioOpen(open => !open)}><Settings size={20} aria-hidden="true" /></button>
           <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming(true)}>End debate</button>

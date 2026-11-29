@@ -57,6 +57,16 @@
 .partner-name { font-weight: 700; overflow-wrap: anywhere; }
 .partner-state { font-size: var(--type-label); color: var(--muted); }
 
+/* Speaking level mark: three bars that follow real audio, Yellow on Ink and Ink on the White chip.
+   Silence is three flat dots; a readout, not a decoration (DESIGN.md debate controls). */
+.level-mark { display: inline-flex; align-items: center; gap: 2px; height: 16px; color: var(--accent); }
+.partner-chip .level-mark { color: var(--ink); }
+.level-bar { width: 3px; height: calc(3px + var(--level, 0) * 13px); border-radius: 2px; background: currentColor; transition: height 100ms linear; }
+.level-mark-lg { gap: 3px; height: 24px; }
+.level-mark-lg .level-bar { width: 4px; height: calc(4px + var(--level, 0) * 20px); }
+/* The word is for screen readers, and for everyone when motion is reduced. */
+.level-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .stage-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .2); }
 .dock-connection { font-size: var(--type-label); color: rgb(255 255 255 / .8); }
 .dock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -144,4 +154,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .clock-fill { transition: none; }
+  .level-mark { height: auto; }
+  .level-bar { display: none; }
+  .level-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: var(--type-label); font-weight: 600; }
 }
