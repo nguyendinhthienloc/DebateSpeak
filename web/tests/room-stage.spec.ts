@@ -16,3 +16,18 @@ test('a dropped voice debate shows one audio state, not two', async ({ page }) =
   await expect(page.getByText('Audio not connected', { exact: true })).toBeVisible();
   await expect(page.getByText(/^(Connected|Connecting audio…)$/)).toHaveCount(0);
 });
+
+test('End debate is an outline, so the exit is not the loudest control', async ({ page }) => {
+  await openLiveRoom(page);
+  const end = page.getByRole('button', { name: 'End debate', exact: true });
+  await expect(end).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await end.click();
+  // The confirm step reuses the dock's button elements, so its fill fades in over the colour transition.
+  await expect(page.getByRole('button', { name: 'End for both of you', exact: true })).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});
+
+test('stage notes keep a 3:1 edge on Ink', async ({ page }) => {
+  await openLiveRoom(page);
+  await page.evaluate(() => window.__audio.emit({ type: 'dropped' }));
+  await expect(page.getByRole('alert')).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.4)');
+});

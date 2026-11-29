@@ -38,7 +38,8 @@
 
 .stage-notes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .stage-notes:empty { display: none; }
-.stage-alert, .stage-note { padding: 8px 12px; border: 1px solid rgb(255 255 255 / .28); border-radius: var(--control-radius); background: rgb(255 255 255 / .08); }
+/* A White 40% edge clears 3:1 on Ink (about 3.6:1). */
+.stage-alert, .stage-note { padding: 8px 12px; border: 1px solid rgb(255 255 255 / .4); border-radius: var(--control-radius); background: rgb(255 255 255 / .08); }
 /* Ink tags need a light edge on the stage. */
 .stage .side-against { border-color: var(--on-ink); }
 .stage-link { padding: 0; border: 0; color: var(--accent); background: none; font-weight: 700; text-decoration: underline; cursor: pointer; }
@@ -57,8 +58,8 @@
 .dock-question { font-weight: 700; }
 .stage .stage-quiet { color: var(--on-ink); border: 1px solid rgb(255 255 255 / .5); background: transparent; }
 .stage .stage-quiet:hover:not(:disabled) { border-color: var(--on-ink); }
-.stage .stage-danger { color: var(--ink); border: 1px solid var(--surface); background: var(--surface); }
-.stage .stage-danger:hover { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.stage .stage-primary { color: var(--ink); border: 1px solid var(--surface); background: var(--surface); }
+.stage .stage-primary:hover { color: var(--ink); background: var(--accent); border-color: var(--accent); }
 
 /* Typing: quiet by design. A side panel from 760px, a bottom sheet below. */
 .stage-col { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; }
@@ -130,7 +131,7 @@
 .wrap-facts { display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .wrap-facts dt { font-size: var(--type-label); font-weight: 600; color: rgb(255 255 255 / .7); }
 .wrap-facts dd { margin: 0; font-size: var(--type-medium); font-weight: 600; }
-.wrap-report { padding: 8px 12px; border: 1px solid rgb(255 255 255 / .28); border-radius: var(--control-radius); background: rgb(255 255 255 / .08); }
+.wrap-report { padding: 8px 12px; border: 1px solid rgb(255 255 255 / .4); border-radius: var(--control-radius); background: rgb(255 255 255 / .08); }
 
 @media (max-width: 560px) {
   .spotlight-both { grid-template-columns: minmax(0, 1fr); }

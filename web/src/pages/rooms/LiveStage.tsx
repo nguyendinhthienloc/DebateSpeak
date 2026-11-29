@@ -260,7 +260,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       {confirming
         ? <div className="dock-actions" role="group" aria-labelledby="end-question">
           <p id="end-question" className="dock-question">End for both of you?</p>
-          <button ref={confirmButton} type="button" className="action stage-danger" onClick={end}>End for both of you</button>
+          <button ref={confirmButton} type="button" className="action stage-primary" onClick={end}>End for both of you</button>
           <button type="button" className="action stage-quiet" onClick={() => setConfirming(false)}>Keep debating</button>
         </div>
         : <div className="dock-actions">
@@ -269,7 +269,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
           {publishMic && <button type="button" className="action stage-quiet" disabled={!started} onClick={toggleMute}>{muted ? 'Unmute' : 'Mute'}</button>}
           <button ref={gear} type="button" className="action stage-quiet stage-gear" aria-label="Audio settings" aria-expanded={audioOpen}
             aria-controls="audio-panel" disabled={!started} onClick={() => setAudioOpen(open => !open)}><Settings size={20} aria-hidden="true" /></button>
-          <button ref={endButton} type="button" className="action stage-danger" onClick={() => setConfirming(true)}>End debate</button>
+          <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming(true)}>End debate</button>
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
         muted={muted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
