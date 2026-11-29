@@ -204,6 +204,9 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   // Phase changes are announced to screen readers; the turn line already shows them on screen.
   const phaseNews = turn ? `${turn.phase.label}: ${holderOf(turn.phase.side)}` : '';
   const minuteNews = left > 0 && left <= 60 ? '1 minute left' : '';
+  // A typed debate has no audio to report on; a dropped link shows one state, never "connected" beside "not connected".
+  const dockText = bothType ? 'Typed debate · no audio' : !started ? 'Audio opens at the start'
+    : audioFailed ? 'Audio not connected' : connectionText[connection];
   const partnerText = partnerPresent === false ? 'Lost connection' : partner?.input === 'TYPE' ? 'Typing'
     : partnerPresent === undefined ? 'Connecting…' : partnerMuted ? 'Muted' : 'Live';
 
@@ -242,7 +245,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       {noMic && <NoMicNotice onType={typeInstead} onDismiss={() => setNoMicDismissed(true)} />}
       {micStopped && !noMic && <p className="stage-alert" role="alert">Your microphone stopped. <button type="button" className="stage-link"
         onClick={() => setAudioOpen(true)}>Open audio settings</button></p>}
-      {audioFailed && <p className="stage-alert" role="alert">Audio is not connected. <button type="button" className="stage-link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
+      {audioFailed && !bothType && <p className="stage-alert" role="alert">Audio is not connected. <button type="button" className="stage-link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
       {endFailed && <p className="stage-alert" role="alert">The debate could not be ended. Try again.</p>}
     </div>
 
@@ -253,7 +256,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     </div>}
 
     <div className="stage-dock">
-      <p className="dock-connection">{started ? connectionText[connection] : 'Audio opens at the start'}</p>
+      <p className="dock-connection">{dockText}</p>
       {confirming
         ? <div className="dock-actions" role="group" aria-labelledby="end-question">
           <p id="end-question" className="dock-question">End for both of you?</p>
