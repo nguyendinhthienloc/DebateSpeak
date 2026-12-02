@@ -15,7 +15,7 @@ Branch `feature/SCRUM-xx-typed-turns`. It builds on
 | Wrap up (SCRUM-63) | **Debate finished** on the stage: how it ended, partner, length; the feedback report is marked "coming in a later release" | `room-wrap.spec.ts` |
 | Live audio settings (SCRUM-63) | Gear in the dock: microphone and speaker pickers, live mic meter, partner volume; "Your microphone stopped" alert with a truthful Mute button; a **No microphone found** notice offering **Type instead** (lobby and stage); the lobby test only needs the mic allowed, and the mic picked there is used in the debate | `room-audio-settings.spec.ts`, `room-audio.spec.ts`, `room-agree.spec.ts` |
 | Typed turns | **Type instead** of the microphone test; a **Typed turns** panel (500 characters, plain text, kept after reload); a voice debater can open it with **Type** | `room-type.spec.ts` |
-| Mock API | `web/mock-local/`: auth, rooms and typed turns in memory, two accounts | Used by sections 2 to 5 |
+| Mock API | `web/mock-local/`: auth, accounts, admin, rooms and typed turns in memory, four accounts | Used by sections 2 to 5 |
 | Docs | [API_CONTRACT.md](API_CONTRACT.md) lists every room endpoint the backend must build; auth docs moved to [docs/api/](../docs/api/fg01-auth-contract.md); this guide | |
 
 Nothing here needs a backend change to merge: all room endpoints are still
@@ -46,18 +46,31 @@ memory. It runs only with the dev server and is never part of `npm run build`.
 npm run dev -- --config mock-local/vite.mock.config.ts
 ```
 
-Open `http://localhost:5174`. Accounts: `linh@example.com` and
-`sam@example.com`, password `debate-practice`. You can register more.
+Four accounts, all with password `debate-practice`. Give each person their own
+address and they stay signed in separately, in ordinary tabs of one browser:
 
-- **Use two browser windows that do not share cookies**, for example a normal
-  window and a private one. Two tabs in the same window become the same user
-  after a reload.
+| Person | Address | Email |
+| --- | --- | --- |
+| Linh, learner | `http://linh.localhost:5174` | `linh@example.com` |
+| Sam, learner | `http://sam.localhost:5174` | `sam@example.com` |
+| Mai, learner | `http://mai.localhost:5174` | `mai@example.com` |
+| Alex, admin | `http://alex.localhost:5174` | `alex@example.com` |
+
+That is enough for two rooms at once, or a third person at a full room. You can
+register more accounts.
+
+- **An address is only a separate cookie jar.** Any account can sign in at any of
+  them. Two tabs at the same address become the same user after a reload. If a
+  browser does not open `*.localhost`, use a normal and a private window.
+- **An invite link keeps the sender's address.** When Linh copies a link, change
+  `linh` to `sam` before opening it as Sam, or use the code.
 - Data lives in memory and resets when the server restarts.
-- Mocked: sign in, register, refresh, sign out, profile, the sessions list,
-  topics, every room endpoint and typed turns.
+- Mocked: sign in, register, refresh, sign out, profile, sessions and signing
+  one out, account deletion, admin find/suspend/reactivate, topics, every room
+  endpoint and typed turns.
 - Not mocked: the LiveKit token, so the live stage always says
-  "Audio is not connected. Try again". Also revoking a session, account
-  deletion and admin.
+  "Audio is not connected. Try again" (a typed debate says "no audio" instead).
+  Also account recovery by email.
 - Rooms waiting for a partner or for Ready expire after 30 minutes.
 
 ## 3. Demo the microphone check
@@ -230,3 +243,12 @@ npm run test:e2e
 One file: `npx playwright test tests/room-type.spec.ts` (add `--headed` to
 watch). Tests mock all HTTP, the microphone and LiveKit, so no API is needed.
 They reuse a dev server already on port 5173.
+
+**Four people on the mock API.** This walk signs in all four accounts, runs two
+rooms at once, and tries a full room, a typed debate, sessions, suspension and
+deletion. It starts its own mock on port 5175 and saves desktop and phone
+pictures of each screen in `test-results/mock/`:
+
+```powershell
+npx playwright test --config mock-local/playwright.config.ts
+```

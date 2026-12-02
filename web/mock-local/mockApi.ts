@@ -1,4 +1,4 @@
-// Fake API for clicking through the room flow with two accounts. Development only; see web/DEV_GUIDE.md.
+// Fake API for clicking through the app with four accounts. Development only; see web/DEV_GUIDE.md.
 // Everything lives in memory and resets when the dev server restarts.
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -8,7 +8,11 @@ const password = 'debate-practice';
 const now = () => Date.now();
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-interface User { id: string; email: string; display_name: string; cefr_level: string; created_at: string; native_language: string | null; goals: string[] }
+interface User {
+  id: string; email: string; display_name: string; cefr_level: string; created_at: string; native_language: string | null; goals: string[];
+  role: 'LEARNER' | 'ADMIN';
+}
+interface Session { id: string; user_id: string; created_at: string; last_used_at: string; device: string }
 type Side = 'FOR' | 'AGAINST';
 interface Seat { user_id: string; side: Side | null; is_creator: boolean; ready: boolean; input: 'VOICE' | 'TYPE' | null }
 interface Room {
@@ -18,13 +22,22 @@ interface Room {
   turns: { seq: number; user_id: string; text: string; at_ms: number }[];
 }
 
-const users: User[] = [
-  { id: randomUUID(), email: 'linh@example.com', display_name: 'Linh', cefr_level: 'B1', created_at: iso(now()), native_language: null, goals: [] },
-  { id: randomUUID(), email: 'sam@example.com', display_name: 'Sam', cefr_level: 'B2', created_at: iso(now()), native_language: null, goals: [] },
+const newUser = (email: string, display_name: string, cefr_level: string, role: User['role'] = 'LEARNER'): User =>
+  ({ id: randomUUID(), email, display_name, cefr_level, created_at: iso(now()), native_language: null, goals: [], role });
+// Three learners and an admin: enough for two rooms at once, or a third person at a full room.
+const users = [
+  newUser('linh@example.com', 'Linh', 'B1'), newUser('sam@example.com', 'Sam', 'B2'),
+  newUser('mai@example.com', 'Mai', 'A2'), newUser('alex@example.com', 'Alex', 'C1', 'ADMIN'),
 ];
 const passwords = new Map(users.map(user => [user.id, password]));
+const suspended = new Set<string>();
+// Each sign-in is one session; both kinds of token point at it, so ending the session ends them all.
+const sessions: Session[] = [];
 const accessTokens = new Map<string, string>();
 const refreshTokens = new Map<string, string>();
+const endSessions = (ended: (session: Session) => boolean) => {
+  for (const session of sessions.filter(ended)) sessions.splice(sessions.indexOf(session), 1);
+};
 const rooms: Room[] = [];
 const topics = [
   ['Social media does more harm than good for teenagers', 'Society', 'B1'],
@@ -65,11 +78,22 @@ function view(room: Room) {
   };
 }
 
-function tokens(user: User, response: ServerResponse) {
+function deviceName(agent = '') {
+  const browser = /Edg\//.test(agent) ? 'Edge' : /Firefox\//.test(agent) ? 'Firefox' : /Chrome\//.test(agent) ? 'Chrome' : 'Browser';
+  return `${browser} on ${/Windows/.test(agent) ? 'Windows' : /Android/.test(agent) ? 'Android' : /Mac OS/.test(agent) ? 'macOS' : 'this computer'}`;
+}
+
+function signIn(user: User, request: IncomingMessage): Session {
+  const session = { id: randomUUID(), user_id: user.id, created_at: iso(now()), last_used_at: iso(now()), device: deviceName(request.headers['user-agent']) };
+  sessions.push(session);
+  return session;
+}
+
+function tokens(user: User, session: Session, response: ServerResponse) {
   const access = randomUUID();
   const refresh = randomUUID();
-  accessTokens.set(access, user.id);
-  refreshTokens.set(refresh, user.id);
+  accessTokens.set(access, session.id);
+  refreshTokens.set(refresh, session.id);
   response.setHeader('Set-Cookie', `mock_refresh=${refresh}; Path=/api/v1/auth; HttpOnly; SameSite=Lax`);
   const { native_language: _language, goals: _goals, ...plain } = user;
   return { access_token: access, token_type: 'bearer', expires_in: 3600, user: plain };
@@ -94,37 +118,66 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (path === '/auth/login' && method === 'POST') {
     const user = users.find(item => item.email === String(input.email).toLowerCase());
     if (!user || passwords.get(user.id) !== input.password) return fail(401, 'invalid_credentials');
-    return [200, tokens(user, response)];
+    if (suspended.has(user.id)) return fail(403, 'account_suspended');
+    return [200, tokens(user, signIn(user, request), response)];
   }
   if (path === '/auth/register' && method === 'POST') {
     const email = String(input.email).toLowerCase();
     if (users.some(user => user.email === email)) return fail(409, 'email_taken');
-    const user: User = { id: randomUUID(), email, display_name: String(input.display_name || email.split('@')[0]), cefr_level: String(input.cefr_level || 'B1'), created_at: iso(now()), native_language: null, goals: [] };
+    const user = newUser(email, String(input.display_name || email.split('@')[0]), String(input.cefr_level || 'B1'));
     users.push(user);
     passwords.set(user.id, String(input.password));
     const { native_language: _language, goals: _goals, ...plain } = user;
     return [201, plain];
   }
   if (path === '/auth/refresh' && method === 'POST') {
-    const user = users.find(item => item.id === (cookie && refreshTokens.get(cookie)));
-    if (!user || !cookie) return fail(401, 'no_session');
+    const session = sessions.find(item => item.id === (cookie && refreshTokens.get(cookie)));
+    const user = users.find(item => item.id === session?.user_id);
+    if (!user || !session || !cookie) return fail(401, 'no_session');
     refreshTokens.delete(cookie);
-    return [200, tokens(user, response)];
+    return [200, tokens(user, session, response)];
   }
   if (path === '/auth/logout' && method === 'POST') {
-    if (cookie) refreshTokens.delete(cookie);
+    const ended = cookie && refreshTokens.get(cookie);
+    endSessions(session => session.id === ended);
     response.setHeader('Set-Cookie', 'mock_refresh=; Path=/api/v1/auth; Max-Age=0');
     return [204];
   }
 
   const bearer = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-  const me = users.find(user => user.id === (bearer && accessTokens.get(bearer)));
-  if (!me) return fail(401, 'unauthorized');
+  const session = sessions.find(item => item.id === (bearer && accessTokens.get(bearer)));
+  const me = users.find(user => user.id === session?.user_id);
+  if (!me || !session) return fail(401, 'unauthorized');
+  session.last_used_at = iso(now());
 
   if (path === '/users/me' && method === 'GET') return [200, me];
   if (path === '/users/me' && method === 'PATCH') { Object.assign(me, input); return [200, me]; }
+  if (path === '/users/me' && method === 'DELETE') {
+    if (passwords.get(me.id) !== input.password) return fail(403, 'invalid_password');
+    endSessions(item => item.user_id === me.id);
+    users.splice(users.indexOf(me), 1);
+    return [202, { status: 'scheduled' }];
+  }
   if (path === '/auth/sessions' && method === 'GET') {
-    return [200, { sessions: [{ id: randomUUID(), created_at: me.created_at, last_used_at: iso(now()), device: 'Mock browser', current: true }] }];
+    return [200, { sessions: sessions.filter(item => item.user_id === me.id)
+      .map(({ user_id: _user, ...item }) => ({ ...item, current: item.id === session.id })) }];
+  }
+  const revoke = /^\/auth\/sessions\/([0-9a-f-]{36})$/.exec(path);
+  if (revoke && method === 'DELETE') {
+    endSessions(item => item.id === revoke[1] && item.user_id === me.id);
+    return [204];
+  }
+  if (path.startsWith('/admin/')) {
+    if (me.role !== 'ADMIN') return fail(403, 'forbidden');
+    const action = /^\/admin\/users\/([0-9a-f-]{36})\/(suspend|reactivate)$/.exec(path);
+    const target = users.find(user => (action ? user.id === action[1] : user.email === url.searchParams.get('email')?.toLowerCase()));
+    if (!target) return fail(404, 'user_not_found');
+    if (action && method === 'POST') {
+      if (action[2] === 'reactivate') suspended.delete(target.id);
+      else { suspended.add(target.id); endSessions(item => item.user_id === target.id); }
+    }
+    const { id, email, display_name, role, created_at } = target;
+    return [200, { id, email, display_name, role, created_at, is_suspended: suspended.has(id) }];
   }
   if (path === '/topics' && method === 'GET') return [200, { topics }];
 
@@ -235,7 +288,8 @@ export function mockApi(): Plugin {
         }, error => { response.statusCode = 500; response.end(String(error)); });
       });
       server.httpServer?.once('listening', () => {
-        server.config.logger.info(`\n  Mock API on. Accounts: linh@example.com and sam@example.com, password "${password}".\n`);
+        const lines = users.map(user => `  http://${user.display_name.toLowerCase()}.localhost:5174  ${user.email}${user.role === 'ADMIN' ? '  (admin)' : ''}`);
+        server.config.logger.info(`\n  Mock API on, password "${password}". One address per person keeps their sign-ins apart:\n${lines.join('\n')}\n`);
       });
     },
   };
