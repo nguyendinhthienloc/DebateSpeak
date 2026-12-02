@@ -9,7 +9,7 @@ Covers six additions requested by the user on 2026-11-29: a speaking indicator, 
 ## Why
 
 - The stage shows who spoke last, but not who is making sound right now. Video-call users expect a live cue per person (as in common meeting apps), and FR-20 already asks for "speaking status visible to both".
-- Timed turns show whose turn it is, but either person can talk over the other. Learners asked for the format to hold.
+- Timed turns show whose turn it is, but either person can talk over the other. The user asked for the format to hold; there is no learner research behind it.
 - Debaters can only end a debate. Real debate has more moves: offering a point, asking for time, conceding.
 - History exists in the requirements (FR-50) but has no home in the UI.
 
@@ -40,7 +40,7 @@ No conflict: Report partner is already UC-03-08 / FR-16 (and FR-17 for moderator
 - **Look:** three vertical bars, 3px wide, rounded, Ink on White chips and Yellow on the Ink stage. Height follows the real track level (`useTrackLevel`), smoothed over ~100ms. Silent means three flat dots, not hidden, so the layout never jumps.
 - **Truth:** driven only by the actual audio track. A muted or disconnected person shows the muted or connection state instead, never a level. A typed debater has no mark.
 - **Motion:** it is a level readout, not decoration, so it is the third sanctioned live element in DESIGN.md (after the open-seat pulse and the welcome waveform). Under `prefers-reduced-motion`, the bars freeze and the chip shows the word "Speaking" while level is above threshold.
-- **Screen readers:** no live announcements of level. The partner chip's accessible name includes "speaking" or "quiet", updated at most every 2 seconds.
+- **Screen readers:** no live announcements of level. The partner chip contains the hidden word "Speaking" while the level is above the threshold; silence adds no word. *(Corrected 2026-12-02 to match the build.)*
 
 ### 2. Soft turn mute (timed turns only)
 
