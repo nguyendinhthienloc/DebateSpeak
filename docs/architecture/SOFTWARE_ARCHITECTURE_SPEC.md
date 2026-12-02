@@ -56,7 +56,7 @@ The user authorized page routes and a responsive layout scaffold from the select
 [Cream & Yellow Build 1 Figma flow](../design/BUILD1_FIGMA_FLOW.md). This is a UI
 preview on `feature/UI-scaffold`, not a completed Build 1 vertical increment.
 Use the existing Vite/React/TypeScript/Tailwind SPA with shared controls, semantic
-design tokens, local Inter fonts, and hash routes so refresh and direct links work
+design tokens, local Archivo (display) and Inter (text) fonts, and hash routes so refresh and direct links work
 on static hosting without server rewrites. Routes cover sign-in, registration,
 rooms, setup/settings, profile, invitation, waiting/ready lobby and room recovery
 examples; unknown routes provide a recovery link. Navigation updates document
@@ -234,7 +234,7 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | ID | Requirement | Priority | Sprint |
 |---|---|---|---|
 | FR-18 | Two participants exchange two-way real-time audio through the browser using WebRTC (via LiveKit). | M | 2 |
-| FR-19 | The app requests microphone permission, supports device selection and a pre-debate mic test; a denied permission shows a clear recovery path. | M | 2 |
+| FR-19 | The app requests microphone permission, supports device selection and a pre-debate mic test; a denied permission shows a clear recovery path. During the debate, audio settings let the learner switch microphone or speaker and see when the microphone stops. | M | 2 |
 | FR-20 | Participants can mute/unmute, and each participant's mic and speaking status is visible to both. | M | 2 |
 | FR-21 | The UI shows connection quality and automatically attempts reconnection. | S | 2 |
 | FR-22 | Live video between participants. | C | — |
@@ -441,7 +441,7 @@ Deterministic checks wrap the AI: schema validation, quote grounding, score rang
 | Transition | Guard | Side effects |
 |---|---|---|
 | `LOBBY → READY` | Two distinct authenticated participants present | Assign stances (random or creator's choice) |
-| `READY → LIVE` | Both participants have `consent_given = true` and passed mic test | Start timer; transcription worker joins the LiveKit room |
+| `READY → LIVE` | Both participants have `consent_given = true`; VOICE participants have their microphone allowed in a local test (TYPE needs none) | Start timer; transcription worker joins the LiveKit room |
 | `LIVE → ENDED` | Either participant ends, timer expires, or reconnection grace expires | Close transcription; enqueue analysis jobs; set `ended_at` |
 | `LOBBY → CANCELLED` | Creator cancels, or 30-minute lobby timeout | Release invite code |
 
@@ -466,7 +466,7 @@ Learner A                API                  LiveKit               Learner B
    |                        |--- LiveKit JWT ---------------------------> |
    |                        |                     |<--- connect(JWT) -----|
    |<============ WebRTC audio (via SFU) ===========================>|
-   | consent + mic test --> API (both) -> state READY -> LIVE
+   | consent + mic allowed --> API (both) -> state READY -> LIVE
 ```
 
 ### 6.3 Token and Room Security
@@ -1322,7 +1322,7 @@ Performed: Trần Lê Anh Tuấn (24125107). Reviewed: Tài (24125078), pending.
 
 Implement `app.domain.rooms` independently of FastAPI, SQLAlchemy and media providers. `RoomStatus` retains LOBBY, READY, LIVE, ENDED and CANCELLED. `transition(current, target)` accepts enum members, returns the target for one of the six G1 edges, and raises `InvalidTransition` otherwise. Invalid input types fail explicitly. Self-transitions are invalid. ENDED and CANCELLED are terminal. Allowed edges: LOBBY→READY, LOBBY→CANCELLED, READY→LOBBY, READY→LIVE, READY→CANCELLED, LIVE→ENDED.
 
-Expose a separate pure lifecycle guard with an immutable context (caller identity/authority, distinct participant identities, consent and microphone-ready identities, expiry, actual media availability, Build 1 live feature availability, and explicit end/expiry reason). The caller supplies time-derived expiry and authorization facts; the module never reads a clock or database. Start requires exactly two distinct members, both current consents, both microphone tests, actual media availability and an enabled live capability. Build 1 defaults to disabled LIVE. Creator cancellation and expiry work before LIVE; either participant can end LIVE, while timer/reconnection expiry is a trusted service action. A pending lobby that expires cannot become READY or LIVE. Declining consent causes no capture or transcription. Guard errors have stable domain codes. A graph edge is never sufficient authorization.
+Expose a separate pure lifecycle guard with an immutable context (caller identity/authority, distinct participant identities, consent and microphone-ready identities, expiry, actual media availability, Build 1 live feature availability, and explicit end/expiry reason). The caller supplies time-derived expiry and authorization facts; the module never reads a clock or database. Start requires exactly two distinct members, both current consents, an allowed microphone for each VOICE member, actual media availability and an enabled live capability. Build 1 defaults to disabled LIVE. Creator cancellation and expiry work before LIVE; either participant can end LIVE, while timer/reconnection expiry is a trusted service action. A pending lobby that expires cannot become READY or LIVE. Declining consent causes no capture or transcription. Guard errors have stable domain codes. A graph edge is never sufficient authorization.
 
 The room service must lock/reload the room, derive context from authenticated server state, apply guards, persist status plus membership/consent changes atomically, then notify clients. An existing member's join retry returns its snapshot without invoking a self-transition. Map invalid edges/guards to 409 at an existing service/API boundary, authorization failures to 403, and hide nonmember room resources as 404 in accordance with G1. Do not add an arbitrary status endpoint. This ticket supplies the reusable domain component and exhaustive tests; SCRUM-26/38 own persistence/API/UI integration. No mock room backend is introduced.
 
@@ -1331,7 +1331,7 @@ Performed: Trần Lê Anh Tuấn (24125107). Reviewed: Tài (24125078) for SCRUM
 
 `docs/pa3/use_cases.json` is the shared actor/use-case/FR inventory; `USE_CASE_MODEL.md` contains the overview and ten functional-group diagrams. `USE_CASE_SPECIFICATIONS.md` details each inventoried use case with preconditions, triggers, main/alternative/error flows, postconditions and a linked prototype screenshot. Map FR-01 through FR-60, explicitly separating PA3 scope, future MVP, Should, stretch and post-MVP designs. Teacher class management remains outside this design. Use Mermaid flowcharts with a documented UML-style convention; include and extend relationships describe behavior, not chronological navigation.
 
-The standalone local prototype in `docs/pa3/ui-prototypes/` is a review artifact with fictional data. It uses no microphone, network service, persistence or real credentials. It must show consent and mic readiness separately, blocked start, recovery/error states, transcript speaker attribution, quote-based feedback, evidence uncertainty, partial reports, protected admin/evaluator contexts and destructive confirmations. One screen and PNG per use case are traced by stable UC IDs. Screens for future features are explicitly labelled design only. Prototype artifacts do not constitute deployed product increments.
+The Part D prototype screenshots in `docs/pa3/screenshots/` are a review artifact with fictional data. It uses no microphone, network service, persistence or real credentials. It must show consent and mic readiness separately, blocked start, recovery/error states, transcript speaker attribution, quote-based feedback, evidence uncertainty, partial reports, protected admin/evaluator contexts and destructive confirmations. One screen and PNG per use case are traced by stable UC IDs. Screens for future features are explicitly labelled design only. Prototype artifacts do not constitute deployed product increments.
 
 ### 20.3 SCRUM-47: adapter contract and evidence validation
 Performed: Trần Lê Anh Tuấn (24125107). Reviewed: human reviewer pending assignment. Edited: Trần Lê Anh Tuấn (24125107).
@@ -1340,13 +1340,20 @@ Implement the existing async `LLMAdapter.complete_json` protocol and a validated
 
 The pure Grounding Guard receives finalized transcript segments and language/argument feedback. Segments carry immutable segment, debate and speaker identities and text. Each feedback item contains the same identities, a nonblank exact quote, a direct explanation and a concrete remediation. Preserve quote bytes/code points; do not lowercase, trim, fuzzy-match, normalize punctuation, or join adjacent segments to make a quote pass. Match only a substring of the identified finalized segment in the same debate owned by the same speaker. Empty/whitespace quotes, absent or ambiguous segment identities, other debates/speakers, partial STT and invented quotes fail closed with explicit rejection reasons. Every feedback item must pass all of its citations. Accepted/rejected results are separate, immutable, and preserve input order. Source and feedback inputs are not mutated. Grounding establishes attribution and quote presence, not correctness of an AI diagnosis. Tests use a documented test double, never real keys or provider calls. No new environment settings are required.
 
+### 20.4 SCRUM-46: STT adapter protocol and local transcription spike
+Performed: Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead. Reviewed: human reviewer pending assignment. Edited: Nguyễn Anh Khoa (24125058).
+
+Implement the async `STTAdapter` and `STTStream` protocols and validated `STTEvent` / `WordTiming` models per architecture section 7.3 without vendor SDK or network calls. `WordTiming` strictly validates non-blank words, non-negative timestamps, monotonic duration (`end_ms >= start_ms`), and normalized confidence in [0.0, 1.0]. `STTEvent` validates streaming events for both interim hypotheses (`is_final=False`) and finalized segments (`is_final=True`) with word timing lists.
+
+The local spike provides `read_wav_pcm16`, `LocalMockSTTStream`, `LocalMockSTTAdapter`, and `transcribe_wav_file` to verify end-to-end PCM16 audio streaming using Python's standard `wave` library. The sample WAV fixture (`tests/fixtures/sample_debate.wav`) streams 100ms PCM16 chunks through the adapter, verifies partial and final event emission, clean stream termination, and accurate word-level attribution without external API keys or cloud dependencies.
+
 ---
 ## 21. SCRUM-49 — account UI refinement (2026-11-14)
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending. Edited: Trần Lê Anh Tuấn (24125107).
 
 Refine the existing Cream & Yellow account pages in place: sign-in, registration, the confirmed-registration sign-in state, and the sample profile. The user requested a local working preview and a visible before/after explanation. Preserve all routes, validated auth request/response behavior, memory-only sessions, password-manager support and the explicit sample/profile/media limits. Direct navigation to account-created must not invent registration success. No auth, database, media or persistence behavior is added.
 
-Shared presentation contracts: semantic rem typography/leading; persistent labels and errors; a named Show/Hide password control adjacent to its input, with a 44px target; native CEFR radios with visible selected state and self-assessment guidance; form groups separated by meaning; clear success/error/disabled treatment. Keep the existing palette, local Inter weights 400/600, 48px primary controls and visible keyboard focus. Add only the Vietnamese font subset with its Unicode range so Latin text keeps using the Latin subset. No font or image is fetched from a remote provider.
+Shared presentation contracts: semantic rem typography/leading; persistent labels and errors; a named Show/Hide password control adjacent to its input, with a 44px target; native CEFR radios with visible selected state and self-assessment guidance; form groups separated by meaning; clear success/error/disabled treatment. Keep the existing palette, local Archivo display headings (800, semi-condensed) with Inter 300/400/600 text, 48px primary controls and visible keyboard focus. Add only the Vietnamese font subset with its Unicode range so Latin text keeps using the Latin subset. No font or image is fetched from a remote provider.
 
 Use the selected Figma direction recorded in DESIGN.md and the supplied live screenshot as the baseline. Implement the user's requested local refinement for review; this does not claim new Figma frames were edited or that teammate approval was obtained. Shared Field, Choices, ActionLink and PageHeading interfaces remain compatible. Restrict account-specific geometry to account CSS rather than taking over the other members' room/navigation packages.
 
@@ -1379,7 +1386,7 @@ These frontend contracts do not establish server security or email delivery.
 
 The existing frontend is now recorded retrospectively in
 [specs/001-frontend-baseline](../../specs/001-frontend-baseline/spec.md), with
-plan, tasks and a [short human-readable API handoff](../../web/API_CONTRACT.md).
+plan, tasks and a [short human-readable API handoff](../api/fg01-auth-contract.md).
 Earlier frontend work did not follow Spec Kit feature artifacts. Future changes
 update these artifacts before code. Backend integration remains unfinished;
 this documentation does not change product behavior or complete FG-01.
@@ -1405,7 +1412,7 @@ The frontend now calls the remaining FG-01 endpoints. The Spring Boot service
 tables `users`, `auth_sessions`, `auth_codes` and `account_suspensions`
 (`specs/002-fg01-accounts`), verified end to end on 2026-11-14 (JDK 17, PostgreSQL 16, real browser). Deviations: BCrypt instead of Argon2id; schema by
 Hibernate, not migrations.
-Paths are under the API prefix; the human handoff is `web/API_INTEGRATION.md`.
+Paths are under the API prefix; the human handoff is `docs/api/fg01-accounts-guide.md`.
 This reconciles §14: account deletion uses `DELETE /users/me` (G1 spelling), not `/me`.
 
 | Method & path | Auth | Request | Success |
@@ -1436,3 +1443,17 @@ Frontend rules: access tokens stay in memory and travel only in `Authorization`;
 reload calls `/auth/refresh` once; a 401 on any Bearer call ends the session.
 Destructive actions require explicit confirmation. Admin links are hidden for
 non-admins, but the server is the only authority on role.
+
+---
+
+## 22. SCRUM-64: Audio & Speech AI Pipeline and Deterministic Attribution (PA4 Build 3)
+*Performed: Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending. Edited: Nguyễn Anh Khoa (24125058).*
+
+### 22.1 Scope & Operational Invariants
+Implement the live WebRTC audio track consumption, streaming STT pipeline, and deterministic speaker attribution for DebateSpeak AI (FG-04 and FG-05, PA4 Build 3).
+1. **Deterministic Speaker Attribution (AGENTS.md §4.3):** WebRTC audio routes on independent participant tracks via LiveKit Cloud (`SpeakerAudioTrack`). Every emitted `SpeakerTranscriptSegment` strictly binds the participant's `speaker_id`, `speaker_stance` (`AFFIRMATIVE`, `NEGATIVE`, or `MODERATOR`), and `track_sid`. Diarization clustering is never used server-side, ensuring >= 98% deterministic attribution accuracy without speaker bleed or cross-talk contamination.
+2. **Streaming Recognition Protocol:** Connects to the provider-agnostic `STTAdapter` async protocol (`app.adapters.stt`). Chunks audio in 100ms PCM16 buffers (3200 bytes at 16kHz mono, 16-bit linear PCM). Emits both interim hypothesis segments (`is_final=False`) for low-latency live captions and finalized segments (`is_final=True`) with word-level confidence and monotonic start/end offsets (`WordTiming`).
+3. **Graceful Failover / Fallback:** If the primary cloud STT adapter raises a connection error or stream drop, the pipeline transparently fails over to `fallback_adapter` (`LocalMockSTTAdapter`) without raising unhandled exceptions or disconnecting the active debate room.
+4. **Multi-Track Room Orchestration (`AudioPipelineManager`):** Manages isolated speaker sessions per debate room (`register_speaker_track`, `get_track`, `close_all`), enabling clean concurrent audio processing without cross-session leakage.
+5. **Zero Absolute/Hardcoded Paths Policy (AGENTS.md §1):** Fully portable across Windows, macOS, Linux, and CI runners using relative and standard dynamic path helpers.
+

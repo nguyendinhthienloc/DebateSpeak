@@ -250,7 +250,7 @@ Read these bounded ticket contracts alongside the original proposal above.
 ## 7. SCRUM-49 — account presentation refinement
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending. Edited: Trần Lê Anh Tuấn (24125107).
 
-The local UI increment refines sign-in, registration, confirmed-registration sign-in and sample profile using the selected Cream & Yellow identity. Improve text hierarchy, related field grouping, adjacent password visibility, selected CEFR feedback and explicit profile-saving limitations. Keep Inter 400/600 and add Unicode-scoped Vietnamese glyph coverage without changing the Latin font or shrinking body text. Existing auth contracts, real-response validation and memory-only credentials remain unchanged; room/audio previews and disabled profile saving remain explicit.
+The local UI increment refines sign-in, registration, confirmed-registration sign-in and sample profile using the selected Cream & Yellow identity. Improve text hierarchy, related field grouping, adjacent password visibility, selected CEFR feedback and explicit profile-saving limitations. Use Archivo for display headings and Inter 300/400/600 for text (SCRUM-53), each with Unicode-scoped Vietnamese glyph coverage, without shrinking body text. Registration is two steps on one route (account, then learning profile), and a main menu at `#/home` is the landing page after sign-in. Existing auth contracts, real-response validation and memory-only credentials remain unchanged; room/audio previews and disabled profile saving remain explicit.
 
 Acceptance evidence includes desktop/mobile before/after views, keyboard and enlarged-text checks, font-fallback checks and the existing mocked-boundary auth tests. The requested result is a local browser preview for user review, not a deployed service or a new Figma approval. Backend integration, microphone capture and teammate review are outside this presentation change.
 
@@ -269,7 +269,7 @@ instruction. This is frontend delivery, not complete FG-01 acceptance.
 
 The [Spec Kit frontend baseline](../../specs/001-frontend-baseline/spec.md)
 records implemented account forms and room/profile previews retrospectively.
-Its [API handoff](../../web/API_CONTRACT.md) is the short
+Its [API handoff](../api/fg01-auth-contract.md) is the short
 integration reference for the backend developer. Real account/email integration
 remains open; existing preview screens are not completed product increments.
 
@@ -288,5 +288,13 @@ The frontend now covers every FG-01 use case: profile editing (FR-02), sign out,
 active sessions and refresh-on-reload (FR-01, FR-03), account deletion (FR-04)
 and admin suspend/reactivate (FR-05). The Spring Boot backend on `backend-tai`
 implements the endpoints listed in SOFTWARE_ARCHITECTURE_SPEC.md and
-`web/API_INTEGRATION.md` with PostgreSQL. FG-01 is the PA3 Part E slice
+`docs/api/fg01-accounts-guide.md` with PostgreSQL. FG-01 is the PA3 Part E slice
 (`specs/002-fg01-accounts`); it was verified end to end on 2026-11-14 (JDK 17, PostgreSQL 16, real browser).
+
+## FG-03/FG-04 backend delivery scope (2026-11-28)
+
+This increment adds the authenticated two-person room state machine, seeded
+topics, dual consent, server-authoritative time limit, typed turns, and
+conditional LiveKit token issuance. It persists room state in PostgreSQL but
+does not claim browser audio capture, working media connectivity, transcription,
+feedback, or reports without their separately configured services.
