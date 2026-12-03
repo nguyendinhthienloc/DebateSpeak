@@ -58,3 +58,17 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
     await expect(page.locator('.stage-motion')).toBeInViewport();
   });
 }
+
+test('at 320px the dock buttons break between words, never inside one', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openLiveRoom(page);
+  for (const label of ['Type', 'Mute']) {
+    const lines = await page.getByRole('button', { name: label, exact: true }).evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element.firstChild!);
+      return range.getClientRects().length;
+    });
+    expect(lines, label).toBe(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

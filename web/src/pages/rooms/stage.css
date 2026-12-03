@@ -178,9 +178,9 @@
 @media (max-width: 560px) {
   .spotlight-both { grid-template-columns: minmax(0, 1fr); }
   .dock-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; gap: 8px; }
-  .dock-actions .action { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
+  .dock-actions .action { flex: 1 1 auto; padding-inline: 8px; }
   .dock-actions .stage-gear { flex: 0 0 44px; }
-  .dock-actions .action { line-height: 1.2; }
+  .dock-actions .action { min-width: min-content; line-height: 1.2; overflow-wrap: normal; }
   .point-card { align-self: stretch; }
   .dock-actions[role="group"] { flex-wrap: wrap; }
   /* The end questions need the height more than the connection line does. */
