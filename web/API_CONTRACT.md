@@ -114,7 +114,7 @@ every 5 s.
 
 Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
 `extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
-the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), and captions and the transcript (built on `feature/SCRUM-xx-transcript`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), captions and the transcript (built on `feature/SCRUM-xx-transcript`), and feedback and flags (built on `feature/SCRUM-xx-feedback-report`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -129,6 +129,10 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 | `POST /topics` | admin | `motion`, `category`, `cefr_level`, `vocabulary` | AdminTopic | 403, 422 | FR-07 |
 | `PATCH /topics/{id}` | admin | `version` and any of the fields above or `is_active` | AdminTopic | 403, 404, 409 old `version`, 422 | FR-07 |
 | `GET /rooms/{id}/transcript` | participant, `ENDED` | | Transcript | 403, 404 | FR-27, UC-05-02 |
+| `GET /rooms/{id}/feedback` | participant, `ENDED` | | Feedback, the caller's own | 403, 404 | FG-06 to FG-10 |
+| `POST /rooms/{id}/feedback/retry` | participant, `can_retry` | `{}` | Feedback | 409, 429 | UC-10-01 |
+| `PUT /rooms/{id}/transcript/{line_id}/flag` | the speaker of a `SPOKEN` line | | the line, `flagged: true` | 403, 404 | Architecture §7.5 |
+| `DELETE /rooms/{id}/transcript/{line_id}/flag` | the same person | | the line, `flagged: false` | 403, 404 | Architecture §7.5 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
@@ -165,6 +169,24 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
   `participants`: `[{"user_id","display_name","side"}]` (`display_name` is `null` for a deleted account) and
   `lines`: `[{"id","user_id","at_ms","source":"TYPED"|"SPOKEN","text","unclear"}]` in time order. `unclear` is a list of
   `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
+  Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
+- An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
+  report when it is `READY` or `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+- `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or
+  `"READY"` with every field below. `Quote` is `{"line_id","text"}`.
+  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`.
+  - `language`: `metrics`, `notes`, `scores`. `metrics`: `words`, `words_per_minute`, `fillers_per_100_words`, `pauses`,
+    `longest_pause_ms`, `talk_share` (0 to 1), `lexical_diversity` (0 to 1), `words_per_sentence`. Each is a number, or `null`
+    for "not enough data", never 0 in its place.
+  - `argument`: `points`, `notes`. Point: `id`, `quote`, `outcome` (`ANSWERED`, `CONCEDED`, `NO_ANSWER`), `answer` (Quote from the
+    other person, or `null`), `comment` (may be empty).
+  - `evidence`: `claims`. Claim: `id`, `quote`, `claim`, `verdict` (the five values in architecture §9.2), `contested`,
+    `assessments` `[{"by":"EVALUATOR"|"SKEPTIC","verdict","confidence","reason"}]`, `sources` `[{"title","publisher","url","snippet"}]`.
+  - `practice`: `drills` `[{"id","title","task","note_id"}]`.
+  - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
+    Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
+  - Score: `name`, `score` (0 to 100), `reason`, `contested`. Names in `language`: `GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`. Names in
+    `summary`: `ARGUMENT_QUALITY`, `RELEVANCE`, `EVIDENCE`, `REASONING`, `REBUTTAL`, `COUNTERARGUMENTS`. The caller's only.
 - No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
@@ -242,6 +264,21 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
      in a confidence of 0.95 when there is none. In a real room that would invent a learner's words: on failure
      it must save nothing and the snapshot must say `UNAVAILABLE`.
    - **Until then:** no `captions` and no `has_transcript`, so the UI offers neither. This frontend can merge first.
+
+7. **Can a finished debate get a feedback report?** (asked 2026-12-03, FG-06 to FG-10, for Tài, Khoa and Tuấn)
+   - **Why:** it is what PA5 promises, and the page for it exists now. It needs question 6 first: no transcript, no report.
+   - **Change:** analysis jobs that start when a room ends, one status per part; the four endpoints and the fields above.
+     Until a real report exists, send `report_status: "UNAVAILABLE"`, or leave it out.
+   - **Who sees what:** only the caller's own report. The partner's notes and scores must not be in the answer at all.
+   - **Quotes:** copy the words from the line exactly. The browser checks them letter for letter, as architecture §20.3
+     says, and leaves out what does not match. The risk table in §16 says "normalized whitespace/case"; a quote
+     accepted that way would be dropped on the page. Which one is right?
+   - **Notes:** at most 3 for A2, 5 for B1, 7 for B2 and 10 for C1 (architecture §10.1). No language note on unclear words.
+   - **Flagged lines:** only the speaker can flag, so nobody can remove the partner's words (the spec says any participant). The
+     page hides what quotes the line at once. A later analysis or retry must leave the line out.
+   - **Retry:** only the missing parts, a limited number of times, and pressing it twice must not start two jobs.
+   - **Evidence:** no source means no verdict; the page shows "Insufficient evidence" whatever is sent.
+   - **Until then:** no `report_status`, so nothing opens the page. This frontend can merge first.
 
 ## Check against the frontend
 

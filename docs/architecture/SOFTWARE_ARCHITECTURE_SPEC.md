@@ -1147,10 +1147,9 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /debates/rooms/{id}/end` | `LIVE → ENDED`, enqueue analysis | Participant |
 | `GET /debates` | List my debates | Learner |
 | `GET /rooms/{id}/transcript` | Full transcript (*proposed 2026-12-03, was `/debates/{id}/transcript`; see `web/API_CONTRACT.md`*) | Participant |
-| `GET /debates/{id}/analysis` | Language, argument and claim analysis plus stage statuses | Participant |
-| `GET /debates/{id}/report` | Personalized learning report | Participant |
-| `POST /debates/{id}/report/regenerate` | Retry failed stages | Participant |
-| `POST /debates/{id}/segments/{seg}/flag` | Flag mis-transcribed segment | Participant |
+| `GET /rooms/{id}/feedback` | The caller's own learning report with a status per part (*proposed 2026-12-03, was `/debates/{id}/analysis` and `/debates/{id}/report`; see `web/API_CONTRACT.md`*) | Participant |
+| `POST /rooms/{id}/feedback/retry` | Retry failed stages (*proposed 2026-12-03, was `/debates/{id}/report/regenerate`*) | Participant |
+| `PUT`, `DELETE /rooms/{id}/transcript/{line}/flag` | Flag a mis-transcribed segment, or undo it (*proposed 2026-12-03, was `POST /debates/{id}/segments/{seg}/flag`*) | The speaker of the segment |
 | `GET /me/progress` | Score and error trends | Learner |
 | `POST /rooms/{id}/reports` | Report abuse (*proposed 2026-12-03, see `web/API_CONTRACT.md`*) | Participant |
 | `GET /admin/reports`, `GET /admin/reports/{id}`, `POST /admin/reports/{id}/resolve` | Moderation queue (*proposed 2026-12-03*) | Admin |

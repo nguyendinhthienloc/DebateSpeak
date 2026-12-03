@@ -1,15 +1,16 @@
 # How the web app is built, and how its audio works
 
 For teammates who read, review or present the frontend. Written 2026-12-03 from the
-code on `feature/SCRUM-xx-web-guide`. Other guides: how to run it
+code on `feature/SCRUM-xx-web-guide`, updated on `feature/SCRUM-xx-feedback-report`. Other guides: how to run it
 ([DEV_GUIDE.md](DEV_GUIDE.md)), how to check it ([REVIEW.md](REVIEW.md)), what the
 backend must answer ([API_CONTRACT.md](API_CONTRACT.md)), how it looks
 ([DESIGN.md](../DESIGN.md)).
 
 **Status in one paragraph.** The screens for accounts, rooms, the live debate, reports,
-motions, captions and transcripts are built. They are tested against a mocked server.
+motions, captions, transcripts and the feedback report are built. They are tested against a mocked server.
 Real LiveKit audio, the Spring Boot room endpoints with this frontend, and
-speech-to-text have not been tested together. **Nothing turns speech into text yet.**
+speech-to-text have not been tested together. **Nothing turns speech into text yet, and no AI
+writes feedback yet.**
 
 ## 1. What we use
 
@@ -33,7 +34,7 @@ flowchart TD
   App["App.tsx, routes.ts<br/>shell, hash routes, sign-in state"] --> Pages["pages/, pages/rooms/<br/>screens"]
   Pages --> Components["components/<br/>headers, fields, buttons"]
   Pages --> Hooks["hooks in rooms/ and auth/<br/>loading, polling, timers"]
-  Pages --> Rules["pure rules in rooms/<br/>clock, spotlight, captions, transcriptFile"]
+  Pages --> Rules["pure rules in rooms/<br/>clock, spotlight, captions, transcriptFile, feedback"]
   Hooks --> Api["rooms/api.ts, auth/api.ts<br/>HTTP"]
   Pages --> Api
   Api --> Contracts["contracts.ts<br/>types and checks on every answer"]
@@ -45,7 +46,7 @@ flowchart TD
 | Folder | What is in it |
 | --- | --- |
 | `src/App.tsx`, `src/routes.ts` | Picks the page from the `#/` address. Also page titles, focus, session restore and the invite kept through sign-in |
-| `src/pages/` | Welcome, Home, account, admin, motions, history, transcript |
+| `src/pages/` | Welcome, Home, account, admin, motions, history, transcript, feedback report |
 | `src/pages/rooms/` | Create room, join, lobby, live stage, wrap-up, report form |
 | `src/components/` | Shared UI: `ui.tsx`, headers, account menu |
 | `src/auth/` | Account requests, answer checks, the session |
@@ -81,6 +82,7 @@ stateDiagram-v2
 | `useMicCheck` | The lobby microphone test. It stays in the browser |
 | `useTrackLevel` | Loudness of a track that is already open |
 | `useTopics`, `useDebates` | The motions, and the debate history a page at a time |
+| `useFeedback` | The feedback report and its transcript together, check again, retry |
 
 React's own: `useState`, `useEffect`, `useRef`, `useCallback`, `useId`, `useSyncExternalStore`.
 
@@ -94,8 +96,9 @@ React's own: `useState`, `useEffect`, `useRef`, `useCallback`, `useId`, `useSync
 | Pure state functions, reducer style | `nextSpotlight`, `nextCaptions`, `nextOffset`, `phaseAt` | Rules about time are tested without a browser |
 | Custom hooks | section 3 | Loading, timers and clean-up live in one place |
 | Server is the authority | Room status, clock, sides, roles | The browser shows a snapshot and asks for changes. Admin pages hide links, but the server must refuse |
+| Check every quote | `shownFeedback` in `feedback.ts` | A note whose quote is not in the transcript, letter for letter, is left out and counted. It proves the words, not that the criticism is right |
 | Check every answer | `isRoomSnapshot` and the others in `contracts.ts` | A wrong answer becomes an error message, not a broken screen |
-| Hidden until the server sends it | `extension`, `can_report`, `captions`, `has_transcript` | The frontend can merge before the backend without dead buttons |
+| Hidden until the server sends it | `extension`, `can_report`, `captions`, `has_transcript`, `report_status`, `flagged` | The frontend can merge before the backend without dead buttons |
 | State lifted to the shared parent | `setup` in `App`, the report draft in `RoomPage` | Browsing motions, or the debate ending, loses no input |
 | Cancel on leave | `AbortController` in effects | An old answer never changes a new screen |
 
@@ -190,6 +193,8 @@ flowchart LR
 | Browser: show captions, transcript page, download | Built, works on the mock |
 | `workers/audio_pipeline.py` | Classes only. Nothing joins a LiveKit room, and no worker runs in `docker-compose.yml` |
 | Saving spoken lines, `GET /rooms/{id}/transcript` | Not built. Typed turns are saved |
+| Browser: feedback report page, marking a wrong line | Built, works on the mock with sample reports |
+| AI analysis, `GET /rooms/{id}/feedback` | Not built. Question 7 in API_CONTRACT.md, not agreed |
 
 ## 7. Known problems
 
