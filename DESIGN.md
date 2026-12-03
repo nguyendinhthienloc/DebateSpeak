@@ -210,7 +210,7 @@ Recovery pages reuse account geometry and expose Change password after email
 verification and from Profile. That action requests a separate password-reset
 code; verification alone never grants password-change authorization.
 
-## SCRUM-xx debate controls — November 29, 2026 (proposed, not built)
+## SCRUM-xx debate controls — November 29, 2026 (proposed; built items are marked)
 
 Supersedes older room, motion and layout notes below where they conflict. Requested
 by the user on 2026-11-29. Details: `docs/superpowers/specs/2026-11-29-debate-controls-design.md`;
@@ -224,10 +224,16 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   sanctioned live element (see Motion). Reduced motion: bars freeze and the word
   "Speaking" shows. *Built 2026-11-29 on `feature/SCRUM-xx-debate-features`.*
 - **Turn-muted state.** In timed turns the off-turn Mute button reads "Muted · Sam's turn",
-  drawn disabled (dashed). A polite status warns "Your turn ends in 5 seconds"; nothing flashes.
+  drawn disabled (dashed). A polite status warns "Your turn ends in 5 seconds" and "Your mic opens
+  in 5 seconds"; nothing flashes, and the line keeps its height so nothing moves. Before anyone speaks,
+  a turn reads "Sam has the floor"; "The floor is open" is for cross-talk and free flow.
+  *Built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`.*
 - **Offer cards.** Point of information and Extend time requests appear as a small White
   card with an Ink edge above the dock (dark-stage drop), with Accept and Decline or Not now.
-  They never cover the spotlight, never take focus and close themselves (10 s and 20 s).
+  They never cover the spotlight, never take focus and close themselves (10 s and 20 s). With the
+  phone type sheet open, the card sits under the motion and pushes the spotlight down. An accepted
+  point shows a slim draining bar: on the partner chip, and in your own dock when the point is yours.
+  *Point of information built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`; Extend time is not.*
 - **End dialog.** End debate opens three choices: End for both of you, Concede the motion,
   Keep debating; Ask for 2 more minutes sits in the same dialog in free flow. End debate in
   the dock is an outline control, not the stage's filled action.
