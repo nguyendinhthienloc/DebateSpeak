@@ -67,8 +67,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      livekit:
-        condition: service_healthy
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-debatespeak}
       DATABASE_USERNAME: ${POSTGRES_USER:-debatespeak}
@@ -76,7 +74,8 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-}
       JWT_SECRET: ${JWT_SECRET:-${APP_JWT_SECRET:-}}
-      LIVEKIT_URL: ${LIVEKIT_URL:-http://localhost:7880}
+      # LiveKit Cloud from .env; the fallbacks point at the local dev server above.
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://localhost:7880}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
@@ -97,6 +96,30 @@ services:
       - "5173:80"
     depends_on:
       - api
+    networks:
+      - debatespeak-network
+
+  worker:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: workers/Dockerfile
+    container_name: debatespeak-worker
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     networks:
       - debatespeak-network
 
