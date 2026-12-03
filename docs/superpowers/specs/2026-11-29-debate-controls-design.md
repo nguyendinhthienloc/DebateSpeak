@@ -49,7 +49,7 @@ Timed turns run Opening (60 s each) → Rebuttal (45 s each) → Cross-talk (2 m
 - **Who:** in Opening, Rebuttal and Closing, the voice debater who does not hold the turn. Cross-talk and free flow never mute anyone.
 - **How:** the off-turn browser mutes its own published track at the phase boundary (LiveKit `setMicrophoneEnabled(false)`). **This is a soft mute.** A modified client can bypass it. It keeps the format; it is not a security control. Server-side enforcement would need a backend change and is out of scope.
 - **Warning:** five seconds before your turn ends, a polite status reads "Your turn ends in 5 seconds". No flash, no colour change, no sound.
-- **While muted by the turn:** the Mute button reads "Muted · Sam's turn" and is disabled with that explanation. The level mark is replaced by the muted state. Point of information (below) is the only way to speak.
+- **While muted by the turn:** ~~the Mute button reads "Muted · Sam's turn" and is disabled with that explanation.~~ *Changed 2026-12-03, user's decision:* the status line reads "Muted · Sam's turn" and Mute becomes a **Stay muted** toggle. Pressed, your mic does not open when the turn mute lifts. The level mark is replaced by the muted state. Point of information (below) is the only way to speak.
 - **Turn returns:** your mic reopens only if you were unmuted when the turn muted you. If you had muted yourself, you stay muted. The status reads "Your turn · mic on" or "Your turn · you are muted".
 - **Typed debaters:** Send is disabled off-turn in turn phases, with "You can send when it's your turn". Typing a draft is still allowed.
 - **Reload:** follows UC-04-03: rejoin muted, whatever the phase.
@@ -60,7 +60,6 @@ Added 2026-12-03, before the build:
 - **Typing:** the off-turn Send lock applies to everyone, because a voice debater can type too.
 - **Time is up:** the last turn's mute holds until the server ends the room.
 - **Starting off-turn:** the mic is first opened at your first turn, on the microphone picked in the lobby.
-- **Known limit:** while the turn mutes you, Mute is disabled, so you cannot choose in advance to stay muted. You can mute as soon as the turn starts.
 
 ### 3. Point of information (timed turns only)
 

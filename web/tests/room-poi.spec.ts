@@ -32,7 +32,7 @@ test('an accepted point opens your mic for 15 seconds, then the turn mute return
   await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeEnabled();
   expect(await muteCalls(page)).toEqual([false]);
 
-  await expect(page.getByRole('button', { name: "Muted · Sam's turn", exact: true })).toBeVisible({ timeout: 17_000 });
+  await expect(page.getByRole('button', { name: 'Stay muted', exact: true })).toBeVisible({ timeout: 17_000 });
   expect(await muteCalls(page)).toEqual([false, true]);
   await expect(offer(page)).toHaveCount(0);
 });

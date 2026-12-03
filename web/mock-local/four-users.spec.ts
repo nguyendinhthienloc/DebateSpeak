@@ -129,7 +129,7 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
 
   // Opening, For: Linh speaks and Sam is muted by the turn.
   await expect(linh.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(sam.getByRole('button', { name: "Muted · Linh's turn", exact: true })).toBeDisabled();
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible();
   await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
   await shot(sam, '1-turn-muted');
 
@@ -142,12 +142,12 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await expect(linh.getByTestId('partner-chip')).toContainText('Live');
   await shot(sam, '3-point-open');
   await shot(linh, '4-point-partner');
-  await expect(sam.getByRole('button', { name: "Muted · Linh's turn", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
 
   // Opening, Against: the two swap.
   await expect(sam.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 45_000 });
-  await expect(linh.getByRole('button', { name: "Muted · Sam's turn", exact: true })).toBeVisible();
+  await expect(linh.getByText("Muted · Sam's turn", { exact: true })).toBeVisible();
   await expect(linh.getByTestId('partner-chip')).toContainText('Live');
   await sam.getByRole('button', { name: 'End debate', exact: true }).click();
   await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();

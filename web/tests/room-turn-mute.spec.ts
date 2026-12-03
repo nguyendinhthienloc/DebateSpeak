@@ -6,16 +6,29 @@ import { fakeMic, linhSeat, openLiveRoom, openReadyRoom, roomId, samSeat, snapsh
 const openAt = (page: Page, elapsed: number, options: Parameters<typeof openLiveRoom>[1] = {}) =>
   openLiveRoom(page, { format: 'TIMED_TURNS', secondsLeft: 390 - elapsed, ...options });
 const muteCalls = (page: Page) => page.evaluate(() => window.__audio.muted);
-const turnMuted = (page: Page) => page.getByRole('button', { name: "Muted · Sam's turn", exact: true });
+const turnMuted = (page: Page) => page.getByRole('button', { name: 'Stay muted', exact: true });
 const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
-test("in Sam's turn your mic connects muted and Mute says why", async ({ page }) => {
+test("in Sam's turn your mic connects muted and the status says why", async ({ page }) => {
   await openAt(page, 70);
   expect(await page.evaluate(() => window.__audio.connects[0].startMuted)).toBe(true);
-  await expect(turnMuted(page)).toBeDisabled();
+  await expect(status(page, "Muted · Sam's turn")).toBeVisible();
+  await expect(turnMuted(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.stage-dock').getByTestId('level-mark')).toHaveCount(0);
-  await turnMuted(page).click({ force: true });
+});
+
+test('Stay muted keeps your mic closed at your turn, and can be taken back', async ({ page }) => {
+  await openAt(page, 108);
+  await turnMuted(page).click();
+  await expect(turnMuted(page)).toHaveAttribute('aria-pressed', 'true');
+  await turnMuted(page).click();
+  await expect(turnMuted(page)).toHaveAttribute('aria-pressed', 'false');
+  await turnMuted(page).click();
+  await expect(status(page, 'Your turn · you are muted')).toBeVisible({ timeout: 14_000 });
+  // Nothing ever reached the mic: the choice only decides what the turn change does.
   expect(await muteCalls(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Unmute', exact: true }).click();
+  expect(await muteCalls(page)).toEqual([false]);
 });
 
 test('your turn warns before it ends, then the mic closes', async ({ page }) => {
@@ -81,12 +94,13 @@ test('when the time is up the last turn mute holds', async ({ page }) => {
   await expect(turnMuted(page)).toBeVisible();
 });
 
-test('audio settings cannot lift the turn mute', async ({ page }) => {
+test('audio settings offers Stay muted too, and cannot lift the turn mute', async ({ page }) => {
   await openAt(page, 70);
   await page.getByRole('button', { name: 'Audio settings', exact: true }).click();
-  const toggle = page.getByRole('region', { name: 'Audio settings' }).getByRole('button', { name: "Muted · Sam's turn", exact: true });
-  await expect(toggle).toBeDisabled();
-  await toggle.click({ force: true });
+  const toggle = page.getByRole('region', { name: 'Audio settings' }).getByRole('button', { name: 'Stay muted', exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
   expect(await muteCalls(page)).toEqual([]);
 });
 
@@ -161,7 +175,8 @@ for (const [width, height] of [[390, 844], [360, 640], [320, 700]]) {
   test(`at ${width} × ${height} the turn-muted dock keeps one row`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openAt(page, 62, { partnerName: 'Nguyen Thi Minh Khai Very Long Name' });
-    await expect(page.getByRole('button', { name: "Muted · Nguyen Thi Minh Khai Very Long Name's turn", exact: true })).toBeVisible();
+    await expect(turnMuted(page)).toBeVisible();
+    expect((await page.locator('.turn-status').boundingBox())!.height).toBeLessThanOrEqual(24);
     const boxes = await page.locator('.dock-actions .action').evaluateAll(buttons => buttons.map(button => {
       const { top, height: tall } = button.getBoundingClientRect();
       return [Math.round(top), tall];
@@ -180,13 +195,3 @@ test('before anyone speaks the stage names who has the floor', async ({ page }) 
   room.jumpTo(220);
   await expect(page.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 9000 });
 });
-
-for (const width of [390, 360]) {
-  test(`at ${width}px a short name is not cut from the turn label`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 780 });
-    await openAt(page, 62, { partnerName: 'Linh' });
-    const label = page.locator('.stage-dock .turn-muted');
-    await expect(label).toHaveText("Muted · Linh's turn");
-    expect(await label.evaluate(element => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
-  });
-}

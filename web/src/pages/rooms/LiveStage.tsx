@@ -220,9 +220,10 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   }, []);
 
   function toggleMute() {
-    if (turnMuted) return;
     const next = !muted;
     setMuted(next);
+    // Off-turn this only chooses what happens when the turn mute lifts; the mic stays closed either way.
+    if (turnMuted) return;
     audio.current?.setMuted(next).catch(() => { setMicStopped(true); setMuted(true); });
   }
 
@@ -245,7 +246,6 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   const idleText = !turn?.phase.side ? 'The floor is open' : offTurn ? `${holderOf(turn.phase.side)} has the floor` : 'You have the floor';
   // Phase changes are announced to screen readers; the turn line already shows them on screen.
   const phaseNews = turn ? `${turn.phase.label}: ${holderOf(turn.phase.side)}` : '';
-  const turnMutedText = turnMuted && partner ? `Muted · ${partner.display_name}'s turn` : undefined;
   // "mic on" is only said about a mic that is really connected.
   const micState = !publishMic || audioFailed || connection === 'connecting' ? '' : muted ? ' · you are muted' : ' · mic on';
   function turnNewsNow() {
@@ -256,7 +256,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     if (point.mineLeft > 0) return publishMic ? `Your point${micState}` : pointTyped ? 'Point sent' : 'Your point · send one typed turn';
     if (point.mine === 'offered') return `Waiting for ${partner?.display_name ?? 'your partner'}`;
     if (point.mine === 'declined' && turn.turnLeft > 5) return 'Not taken';
-    return opensNext && turn.turnLeft <= 5 && micState && !muted ? 'Your mic opens in 5 seconds' : '';
+    if (opensNext && turn.turnLeft <= 5 && micState && !muted) return 'Your mic opens in 5 seconds';
+    return micState && `Muted · ${holderOf(turn.phase.side)}'s turn`;
   }
   const canOffer = offTurn && turn !== undefined && pointTurn !== undefined && !point.mine && partnerPresent === true && !audioFailed
     && turn.phase.seconds - turn.turnLeft >= 10 && turn.turnLeft > 10;
@@ -346,14 +347,14 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         : <div className="dock-actions">
           <button type="button" className="action stage-quiet stage-type" aria-expanded={panelOpen} aria-controls="type-panel"
             onClick={() => setPanelOpen(open => !open)}>Type</button>
-          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} aria-disabled={turnMuted} onClick={toggleMute}>
-            {turnMutedText ? <span className="turn-muted">{turnMutedText}</span> : muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
+          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} aria-pressed={turnMuted ? muted : undefined} onClick={toggleMute}>
+            {turnMuted ? 'Stay muted' : muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
           <button ref={gear} type="button" className="action stage-quiet stage-gear" aria-label="Audio settings" aria-expanded={audioOpen}
             aria-controls="audio-panel" disabled={!started} onClick={() => setAudioOpen(open => !open)}><Settings size={20} aria-hidden="true" /></button>
           <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming(true)}>End debate</button>
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
-        muted={muted} turnMuted={turnMutedText} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
+        muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
         {partner && <PartnerVolume name={partner.display_name} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
       </AudioPanel>}

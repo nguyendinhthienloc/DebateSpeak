@@ -113,7 +113,7 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | Both click **I'm ready** | A 3-second countdown in both windows, then the stage |
 | Watch the clock | A progress bar and exact digits, the same in both windows |
 | Create the room with **Timed turns** | The phase and who holds the turn: Opening, Rebuttal, Cross-talk, Closing (390 seconds in all) |
-| Timed turns, both with a microphone | Off-turn, Mute reads "Muted · Linh's turn". "Your turn ends in 5 seconds" and "Your mic opens in 5 seconds" come before each change |
+| Timed turns, both with a microphone | Off-turn, the status reads "Muted · Linh's turn" and Mute becomes **Stay muted**; press it and your mic does not open at your turn. "Your turn ends in 5 seconds" and "Your mic opens in 5 seconds" come before each change |
 | Off-turn in Opening or Rebuttal, after 10 seconds: **Offer a point** | The partner gets a card with **Accept** and **Decline** for 10 seconds. Accept opens your mic for 15 seconds |
 | **End debate**, then **Keep debating** | The question closes; nothing ends |
 | **End debate**, then **End for both of you** | Both see **Debate finished**, "You ended the debate." for the one who ended it |

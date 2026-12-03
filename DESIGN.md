@@ -223,8 +223,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   own Mute button; never for a muted, disconnected or typed debater. It is the third
   sanctioned live element (see Motion). Reduced motion: bars freeze and the word
   "Speaking" shows. *Built 2026-11-29 on `feature/SCRUM-xx-debate-features`.*
-- **Turn-muted state.** In timed turns the off-turn Mute button reads "Muted · Sam's turn",
-  drawn disabled (dashed). A polite status warns "Your turn ends in 5 seconds" and "Your mic opens
+- **Turn-muted state.** In timed turns the status line reads "Muted · Sam's turn" and Mute
+  becomes a Stay muted toggle (White fill when pressed), so nobody's mic opens against their will. A polite status warns "Your turn ends in 5 seconds" and "Your mic opens
   in 5 seconds"; nothing flashes, and the line keeps its height so nothing moves. Before anyone speaks,
   a turn reads "Sam has the floor"; "The floor is open" is for cross-talk and free flow.
   *Built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`.*
