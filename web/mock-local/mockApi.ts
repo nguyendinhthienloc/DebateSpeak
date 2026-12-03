@@ -19,7 +19,7 @@ interface Room {
   id: string; code: string | null; status: 'LOBBY' | 'READY' | 'LIVE' | 'ENDED' | 'CANCELLED'; motion: string;
   format: 'FREE_FLOW' | 'TIMED_TURNS'; duration_seconds: number; random_sides: boolean; expires_at: number;
   started_at: number | null; ended_at: number | null; end_reason: string | null; ended_by: string | null; seats: Seat[];
-  turns: { seq: number; user_id: string; text: string; at_ms: number }[];
+  turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][] }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
   report?: 'READY' | 'PROCESSING';
 }
@@ -74,6 +74,14 @@ for (let past = 1; past <= 23; past += 1) {
   });
 }
 
+rooms[0].turns = ([
+  [0, 4_000, 'Um, private cars are very noisy, and they, they fill the streets.', [[26, 31]]],
+  [1, 21_000, 'Noise is not a reason to ban something. Buses are noisy too.'],
+  [0, 38_000, 'One bus carries fifty people. One car carries one.'],
+  [1, 60_000, 'You are too slow to debate me.'],
+  [0, 65_000, 'Please keep to the motion.'],
+] as [number, number, string, [number, number][]?][]).map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
+
 /** Applies expiry and the time limit before every read and write, like RoomService.settle. */
 function settle(room: Room) {
   if ((room.status === 'LOBBY' || room.status === 'READY') && now() > room.expires_at) {
@@ -85,12 +93,17 @@ function settle(room: Room) {
   if (room.extension?.status === 'PENDING' && now() >= room.extension.expires_at) room.extension.status = 'DECLINED';
 }
 
+/** Typed debates only: the mock has no speech-to-text. Linh's latest debate has a spoken sample. */
+const hasTranscript = (room: Room) => room.status === 'ENDED' && room.turns.length > 0;
+
 function view(room: Room) {
   return {
     id: room.id, code: room.code, status: room.status, motion: room.motion, format: room.format,
     duration_seconds: room.duration_seconds, expires_at: iso(room.expires_at),
     started_at: room.started_at ? iso(room.started_at) : null, ended_at: room.ended_at ? iso(room.ended_at) : null,
     end_reason: room.end_reason, ended_by: room.ended_by, server_now: iso(now()),
+    ...(room.status === 'LIVE' && room.seats.some(seat => seat.input === 'VOICE') ? { captions: 'ON' } : {}),
+    ...(hasTranscript(room) ? { has_transcript: true } : {}),
     extension: room.extension && { ...room.extension, expires_at: iso(room.extension.expires_at) },
     participants: room.seats.map(seat => ({ ...seat, display_name: users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner' })),
   };
@@ -207,6 +220,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       room_id: item.id, motion: item.motion, side: item.seats.find(seat => seat.user_id === me.id)?.side,
       partner_name: users.find(user => user.id !== me.id && item.seats.some(seat => seat.user_id === user.id))?.display_name ?? null,
       started_at: iso(item.started_at ?? 0), ended_at: iso(item.ended_at ?? 0), end_reason: item.end_reason, report_status: item.report ?? 'UNAVAILABLE',
+      ...(hasTranscript(item) ? { has_transcript: true } : {}),
     })) }];
   }
 
@@ -309,6 +323,12 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const turn = { seq: room.turns.length + 1, user_id: me.id, text, at_ms: Math.max(0, now() - (room.started_at ?? now())) };
     room.turns.push(turn);
     return [201, turn];
+  }
+  if (action === '/transcript' && method === 'GET') {
+    if (!hasTranscript(room)) return fail(404, 'no_transcript');
+    return [200, { status: room === rooms[0] ? 'PARTIAL' : 'COMPLETE', motion: room.motion, started_at: iso(room.started_at ?? 0),
+      participants: room.seats.map(item => ({ user_id: item.user_id, side: item.side, display_name: users.find(user => user.id === item.user_id)?.display_name ?? null })),
+      lines: room.turns.map(turn => ({ id: String(turn.seq), user_id: turn.user_id, at_ms: turn.at_ms, text: turn.text, source: turn.spoken ? 'SPOKEN' : 'TYPED', ...(turn.unclear ? { unclear: turn.unclear } : {}) })) }];
   }
   if (action === '/turns' && method === 'GET') {
     const after = Number(url.searchParams.get('after') ?? 0);
