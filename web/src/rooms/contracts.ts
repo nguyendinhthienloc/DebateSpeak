@@ -75,6 +75,8 @@ export interface Topic {
   motion: string;
   category: string;
   cefr_level: string;
+  /** Useful words for the debate. Missing when the server does not send them. */
+  vocabulary?: string[];
 }
 
 export interface CreateRoomInput {
@@ -84,9 +86,14 @@ export interface CreateRoomInput {
   side: Side | 'RANDOM';
 }
 
+/** What is chosen on Create room, as the words on the page. No `topicId` yet means the first motion. */
+export interface RoomSetup { topicId?: string; length: string; format: string; side: string }
+export const defaultSetup: RoomSetup = { length: '10 min', format: 'Free flow', side: 'Random' };
+
 function isTopic(value: unknown): value is Topic {
   return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string'
-    && typeof value.category === 'string' && typeof value.cefr_level === 'string';
+    && typeof value.category === 'string' && typeof value.cefr_level === 'string'
+    && (value.vocabulary === undefined || (Array.isArray(value.vocabulary) && value.vocabulary.every(word => typeof word === 'string')));
 }
 
 export function isTopicList(value: unknown): value is { topics: Topic[] } {

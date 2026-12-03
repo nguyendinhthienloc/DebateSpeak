@@ -1,0 +1,18 @@
+/* Browse motions: filters in one row, then Home's topic cards in a grid. */
+.topics { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.topics-filters { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 1.4fr) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; }
+/* A legend sits higher than a label; this puts the three controls on one line. */
+.topics-filters legend { margin-bottom: 8px; padding: 0; }
+.topics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.topics-grid .home-topic { height: 100%; overflow-wrap: anywhere; }
+.topics-grid .home-topic-meta { margin-top: auto; padding-top: .5rem; }
+.topics-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: clamp(1.25rem, 2.5vw, 2rem); border: var(--edge); border-style: dashed; border-radius: var(--surface-radius); }
+.topics-empty .action { width: auto; }
+.action.topics-back { align-self: flex-start; padding-inline: 0; }
+@media (max-width: 900px) {
+  .topics-filters { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 379px) {
+  .topics-filters .choices { flex-wrap: wrap; }
+  .topics-filters .choice { flex: 1 0 auto; min-width: 3.5rem; }
+}

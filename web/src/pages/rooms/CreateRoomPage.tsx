@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { Check } from 'lucide-react';
 import { ActionLink, Choices, PageHeading } from '../../components/ui';
-import { createRoom } from '../../rooms/api';
-import type { RoomFormat, Side, Topic } from '../../rooms/contracts';
+import { createRoom, RoomApiError } from '../../rooms/api';
+import { defaultSetup, type RoomFormat, type RoomSetup, type Side, type Topic } from '../../rooms/contracts';
 import { useTopics } from '../../rooms/useTopics';
 import './rooms.css';
 
@@ -19,7 +19,7 @@ const formats: Record<string, RoomFormat> = { 'Free flow': 'FREE_FLOW', 'Timed t
 const sides: Record<string, Side | 'RANDOM'> = { For: 'FOR', Random: 'RANDOM', Against: 'AGAINST' };
 const topicMeta = (topic: Topic) => `${topic.category} · ${topic.cefr_level}`;
 
-function MotionList({ topics, value, onPick }: { topics: Topic[]; value: string; onPick: (id: string) => void }) {
+function MotionList({ topics, value, onPick }: { topics: Topic[]; value?: string; onPick: (id: string) => void }) {
   return <fieldset className="motion-list">
     <legend className="sr-only">Motion</legend>
     {topics.map((topic, index) => <label key={topic.id} className="motion-option" style={{ '--i': index } as CSSProperties}>
@@ -31,13 +31,10 @@ function MotionList({ topics, value, onPick }: { topics: Topic[]; value: string;
 }
 
 /** Pick a motion and the room terms on one screen, then create the room and open it. */
-export function CreateRoomPage({ initialTopicId }: { initialTopicId?: string }) {
+export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: (next: RoomSetup) => void }) {
   const { topics, failed, retry } = useTopics();
   const narrow = useNarrow();
-  const [topicId, setTopicId] = useState(initialTopicId);
-  const [length, setLength] = useState('10 min');
-  const [format, setFormat] = useState('Free flow');
-  const [side, setSide] = useState('Random');
+  const { topicId, length, format, side } = setup;
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -45,8 +42,9 @@ export function CreateRoomPage({ initialTopicId }: { initialTopicId?: string }) 
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
 
-  const topic = topics?.find(item => item.id === topicId) ?? topics?.[0];
-  if (!topics || !topic) {
+  // A chosen motion that was retired meanwhile is never swapped for another one.
+  const topic = topicId ? topics?.find(item => item.id === topicId) : topics?.[0];
+  if (!topics?.length) {
     return <div className="stack-20">
       <PageHeading title="Create a room" />
       {failed || topics
@@ -54,42 +52,50 @@ export function CreateRoomPage({ initialTopicId }: { initialTopicId?: string }) 
         : <p className="small muted" role="status">Loading motions…</p>}
     </div>;
   }
-  const chosen = topic;
-
   function pick(id: string) {
-    setTopicId(id);
+    onSetup({ ...setup, topicId: id });
+    setError(false);
     if (narrow) { setOpen(false); toggle.current?.focus(); }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !topic) return;
     setPending(true);
     setError(false);
     const request = new AbortController();
     controller.current = request;
-    createRoom({ topic_id: chosen.id, format: formats[format], duration_minutes: parseInt(length, 10), side: sides[side] }, request.signal).then(
-      room => { window.location.hash = `/rooms/${room.id}`; },
-      () => { if (!request.signal.aborted) { setPending(false); setError(true); } });
+    createRoom({ topic_id: topic.id, format: formats[format], duration_minutes: parseInt(length, 10), side: sides[side] }, request.signal).then(
+      room => { onSetup(defaultSetup); window.location.hash = `/rooms/${room.id}`; },
+      failure => {
+        if (request.signal.aborted) return;
+        setPending(false);
+        setError(true);
+        // 422: most likely the motion was retired after this list was loaded.
+        if (failure instanceof RoomApiError && failure.status === 422) { onSetup({ ...setup, topicId: topic.id }); retry(); }
+      });
   }
 
-  const list = <MotionList topics={topics} value={chosen.id} onPick={pick} />;
+  const list = <MotionList topics={topics} value={topic?.id} onPick={pick} />;
+  const browse = <ActionLink to="/topics" variant="text" className="topics-link">Browse all motions</ActionLink>;
   return <div className="create">
     <form className="create-form" data-testid="create-form" noValidate onSubmit={submit}>
       <div className="create-motion">
         <p className="label">Motion</p>
-        <h1>{chosen.motion}</h1>
-        <p className="small muted">{topicMeta(chosen)}</p>
+        <h1>{topic?.motion ?? 'Choose a motion'}</h1>
+        {topic ? <p className="small muted">{topicMeta(topic)}</p>
+          : <p role="alert" className="small field-error">That motion is no longer available. Choose another one.</p>}
+        {topic?.vocabulary?.length ? <p className="small">Useful words: {topic.vocabulary.join(', ')}</p> : null}
         {narrow && <button ref={toggle} type="button" className="action action-secondary short-action" aria-expanded={open}
           aria-controls="motion-pane" onClick={() => setOpen(value => !value)}>Choose another motion</button>}
       </div>
-      {narrow && open && <div id="motion-pane" className="create-pane" data-testid="motion-pane">{list}</div>}
+      {narrow && open && <div id="motion-pane" className="create-pane" data-testid="motion-pane">{list}{browse}</div>}
       {format === 'Timed turns'
         ? <div className="field"><p className="label">Length</p><p>About 7 minutes</p><p className="small muted">Timed turns have fixed phases.</p></div>
-        : <Choices label="Length" options={lengths} value={length} onChange={setLength} />}
-      <Choices label="Format" options={Object.keys(formats)} value={format} onChange={setFormat} />
-      <Choices label="Your side" options={Object.keys(sides)} value={side} onChange={setSide} />
-      {error && <p role="alert" className="small field-error">The room could not be created. Try again.</p>}
+        : <Choices label="Length" options={lengths} value={length} onChange={next => onSetup({ ...setup, length: next })} />}
+      <Choices label="Format" options={Object.keys(formats)} value={format} onChange={next => onSetup({ ...setup, format: next })} />
+      <Choices label="Your side" options={Object.keys(sides)} value={side} onChange={next => onSetup({ ...setup, side: next })} />
+      {error && topic && <p role="alert" className="small field-error">The room could not be created. Try again.</p>}
       <div className="action-bar action-bar-sticky create-actions">
         <button type="submit" className="action action-primary">Create room</button>
         <ActionLink to="/home" variant="text">Back to home</ActionLink>
@@ -98,6 +104,7 @@ export function CreateRoomPage({ initialTopicId }: { initialTopicId?: string }) 
     {!narrow && <section className="create-pane" data-testid="motion-pane" aria-labelledby="motions-heading">
       <h2 id="motions-heading">Choose a motion</h2>
       {list}
+      {browse}
     </section>}
   </div>;
 }
