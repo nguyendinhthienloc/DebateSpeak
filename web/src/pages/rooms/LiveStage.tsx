@@ -7,6 +7,7 @@ import { countdownLeft, formatClock, phaseAt, secondsLeft, serverOffsetMs, timed
 import type { Participant, RoomSnapshot } from '../../rooms/contracts';
 import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
 import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../rooms/spotlight';
+import { useExtension } from '../../rooms/useExtension';
 import { pointSeconds, usePoint } from '../../rooms/usePoint';
 import { useTypedTurns } from '../../rooms/useTypedTurns';
 import { AudioPanel, PartnerVolume } from './AudioPanel';
@@ -114,6 +115,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   const turnMuted = offTurn && point.mineLeft === 0;
   const typingLocked = offTurn && (point.mineLeft === 0 || pointTyped);
   const turnMutedNow = useRef(turnMuted);
+  const more = useExtension({ room, meId: me?.user_id, partnerName: partner?.display_name, serverNow, onChange });
+  const canAskTime = !timed && started && left > 15 && more.unused && partner && partnerPresent !== false;
 
   const typed = useTypedTurns(room.id, {
     announce: seq => { void audio.current?.announceTurn(seq); },
@@ -263,6 +266,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   const canOffer = offTurn && turn !== undefined && pointTurn !== undefined && !point.mine && partnerPresent === true && !audioFailed
     && turn.phase.seconds - turn.turnLeft >= 10 && turn.turnLeft > 10;
   const askText = point.asked && partner ? `${partner.display_name} offers a point` : '';
+  const moreText = more.asked && partner ? `${partner.display_name} asks for 2 more minutes` : '';
   const minuteNews = left > 0 && left <= 60 ? '1 minute left' : '';
   // A typed debate has no audio to report on; a dropped link shows one state, never "connected" beside "not connected".
   const dockText = bothType ? 'Typed debate · no audio' : !started ? 'Audio opens at the start'
@@ -296,8 +300,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     </div>
     {turn && <p className="turn-line" data-testid="turn-line">{turn.phase.label} · {holderOf(turn.phase.side)} · {turnTime(turn.turnLeft)}</p>}
     <p className="sr-only" role="status">{phaseNews}</p>
-    {timed && <p className="sr-only" role="status">{askText}</p>}
-    <p className="stage-status" role="status">{minuteNews}</p>
+    <p className="sr-only" role="status">{askText || moreText}</p>
+    <p className="stage-status" role="status">{more.news || minuteNews}</p>
     {timed && <p className="stage-status turn-status" role="status">{turnNewsNow()}</p>}
     <h1 className="stage-motion">{room.motion}</h1>
 
@@ -317,6 +321,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       {audioFailed && !bothType && <p className="stage-alert" role="alert">Audio is not connected. <button type="button" className="stage-link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
       {endFailed && <p className="stage-alert" role="alert">{endFailed === 'end' ? 'The debate could not be ended. Try again.'
         : 'Conceding did not work. The debate is still on, and you can still end it.'}</p>}
+      {more.error && <p className="stage-alert" role="alert">{more.error}</p>}
     </div>
 
     {partner && <div className="partner-chip" data-testid="partner-chip">
@@ -335,6 +340,14 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       </div>
     </div>}
 
+    {moreText && <div className="point-card" role="group" aria-label={moreText}>
+      <p>{moreText}</p>
+      <div className="point-actions">
+        <button type="button" className="action action-primary" onClick={() => more.act('ACCEPT')}>Accept</button>
+        <button type="button" className="action action-secondary" onClick={() => more.act('DECLINE')}>Not now</button>
+      </div>
+    </div>}
+
     <div className="stage-dock">
       <p className="dock-connection">{dockText}</p>
       {(canOffer || point.mine === 'offered') && <button type="button" className="action stage-quiet point-offer"
@@ -344,6 +357,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
           <p id="end-question" className="dock-question">End for both of you?</p>
           <button ref={confirmButton} type="button" className="action stage-primary" onClick={() => end('end')}>End for both of you</button>
           {started && partner && <button type="button" className="action stage-quiet" onClick={() => setConfirming('concede')}>Concede the motion</button>}
+          {canAskTime && <button type="button" className="action stage-quiet"
+            onClick={() => { setConfirming(undefined); more.act('REQUEST'); }}>Ask for 2 more minutes</button>}
           <button type="button" className="action stage-quiet" onClick={() => setConfirming(undefined)}>Keep debating</button>
         </div>
         : confirming === 'concede' ? <div key="concede" className="dock-actions" role="group" aria-labelledby="concede-question">

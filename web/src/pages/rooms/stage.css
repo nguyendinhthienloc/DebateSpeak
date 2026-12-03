@@ -185,7 +185,7 @@
   .dock-actions[role="group"] { flex-wrap: wrap; }
   /* The end questions need the height more than the connection line does. */
   .stage-dock:has(> [role="group"]) .dock-connection { display: none; }
-  .stage-col:has(> .stage-dock > [role="group"]) .stage-floor { min-height: 8rem; }
+  .stage-col:has(> .stage-dock > [role="group"], > .point-card) .stage-floor { min-height: 5rem; }
   .dock-actions .dock-question { flex: 1 0 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

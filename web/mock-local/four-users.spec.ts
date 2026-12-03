@@ -99,6 +99,21 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await sam.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(linh.getByTestId('spotlight-text')).toHaveText('Cities were here before cars.', { timeout: 8000 });
   await shot(linh, '6-live');
+
+  // Linh asks for more time; Sam accepts, and both clocks move past the 10 minutes they started with.
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await shot(linh, '6a-end-choices');
+  await linh.getByRole('button', { name: 'Ask for 2 more minutes', exact: true }).click();
+  await expect(linh.getByText('Asked Sam for 2 more minutes', { exact: true })).toBeVisible();
+  await linh.screenshot({ path: info.outputPath('6b-asked.png') });
+  const more = sam.getByRole('group', { name: 'Linh asks for 2 more minutes', exact: true });
+  await expect(more).toBeVisible({ timeout: 7000 });
+  await shot(sam, '6c-more-time');
+  await more.getByRole('button', { name: 'Accept', exact: true }).click();
+  for (const page of [linh, sam]) {
+    await expect(page.getByText('2 minutes added', { exact: true })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByTestId('clock-digits')).toHaveText(/^1[01]:/);
+  }
   await linh.getByRole('button', { name: 'End debate', exact: true }).click();
   await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
   await expect(sam.getByText('Linh ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });

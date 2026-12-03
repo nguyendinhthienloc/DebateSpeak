@@ -78,6 +78,15 @@ Added 2026-12-03, before the build:
 - **Accepted:** the server moves `ends_at` by 120 seconds; both clocks follow the next snapshot. The status reads "2 minutes added".
 - **Server:** needed, because the clock is server-owned. See API below.
 
+Added 2026-12-03, before the build:
+
+- **One request per debate, from either side.** A request that is accepted, declined or missed uses it up, so nobody is asked twice.
+- **Only when the server can do it:** the item shows only if the snapshot has the `extension` field. A backend without it simply never offers more time.
+- **Not offered** during the countdown, or while the partner has lost connection.
+- **Asker sees:** "Asked Sam for 2 more minutes", then "2 minutes added" or "No extra time this time" for 6 seconds. The answer always comes from the server, never from the asker's own timer, so the two can never disagree.
+- **Delay:** the card arrives with the next poll, up to 5 seconds late, so the partner has 15 to 20 seconds. While a request is open both sides poll every 2 seconds.
+- **Failures:** "Asking for more time did not work." or "The 2 minutes were not added." After a failed Accept the card stays until it expires. A failed Not now needs no message: the request expires anyway.
+
 ### 5. Concede
 
 The user asked for "forfeit". Forfeit means a loser. PRODUCT.md puts learning ahead of winning, and the Vision Document defers rankings, so this is **Concede**: conceding is a normal debate move, and FG-07 already tracks concessions.

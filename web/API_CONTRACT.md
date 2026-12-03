@@ -126,7 +126,9 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
 - Snapshot gains `extension`: `null` or `{"requested_by","status":"PENDING"|"ACCEPTED"|"DECLINED","expires_at"}`.
-  A request expires after 20 s. Accepting moves the end time by 120 s, once per room.
+  A request expires after 20 s; from then on every read returns it as `DECLINED`. One request per room,
+  whatever the answer. Accepting adds 120 to `duration_seconds`, which moves the end time.
+  The field must be present (`null` before any request): the UI offers more time only when it is.
 - `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
@@ -147,6 +149,19 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
    - **Until then:** the server refuses the reason. The UI says "Conceding did not work.
      The debate is still on, and you can still end it." Merge the frontend with or
      after the backend change, so the button never ships broken.
+
+2. **Can free flow get `POST /rooms/{id}/extension`?** (asked 2026-12-03, FR-63)
+   - **Why:** a good argument is cut off at 00:00. The server owns the clock, so two
+     debaters who both want to finish have no way to add time, and the browser must not
+     do it alone.
+   - **Change:** three nullable columns on `RoomEntity` (who asked, status, expiry; `ddl-auto=update` adds them);
+     the `extension` field in the snapshot; and the endpoint, under the same row lock and
+     `applyTime` as `end`. `REQUEST`: `LIVE`, `FREE_FLOW`, countdown over, more than 15 s left,
+     no earlier request. `ACCEPT` and `DECLINE`: the other debater, before the expiry.
+     Anything else is 409. `ACCEPT` adds 120 to `durationSeconds`; `applyTime` already ends
+     the room from it, so the timer needs no change. Please test a late accept and a second request.
+   - **Until then:** the snapshot has no `extension` field, so the UI never offers it.
+     This frontend can merge first.
 
 ## Check against the frontend
 
