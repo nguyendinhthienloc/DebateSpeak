@@ -258,8 +258,11 @@ They reuse a dev server already on port 5173.
 **Four people on the mock API.** This walk signs in all four accounts, runs two
 rooms at once, and tries a full room, a typed debate, timed turns by voice with
 a point of information, sessions, suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
-pictures of each screen in `test-results/mock/`:
+pictures of each screen in `ui-review/` (not committed):
 
 ```powershell
 npx playwright test --config mock-local/playwright.config.ts
 ```
+
+`node scripts/review.mjs` runs all of the above and makes `ui-review/index.html` to
+look through the pictures. The steps to check by hand are in [REVIEW.md](REVIEW.md).

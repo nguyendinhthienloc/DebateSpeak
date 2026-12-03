@@ -8,6 +8,9 @@ stage with LiveKit audio, and wrap up) are built against the room API but wait f
 its backend; see [the room API contract](API_CONTRACT.md). Transcription
 and AI feedback are not built yet.
 
+How it is built and how the audio works: [ARCHITECTURE.md](ARCHITECTURE.md).
+How to review it: [REVIEW.md](REVIEW.md).
+
 ## Run
 
 Use Node.js 20 or newer. From `web/`:
