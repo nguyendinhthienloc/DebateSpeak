@@ -4,7 +4,7 @@ import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
 import { endRoom, getMediaToken } from '../../rooms/api';
 import { captionHoldMs, nextCaptions, type Caption, type Captions } from '../../rooms/captions';
-import { countdownLeft, formatClock, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
+import { countdownLeft, formatClock, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
 import { emptyReport, type Participant, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
 import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
 import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../rooms/spotlight';
@@ -132,7 +132,10 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   });
   const refreshTurns = typed.refresh;
 
-  useEffect(() => { setOffset(serverOffsetMs(room, Date.now())); }, [room]);
+  useEffect(() => {
+    const fresh = serverOffsetMs(room, Date.now());
+    setOffset(last => nextOffset(last, fresh));
+  }, [room]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);

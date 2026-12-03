@@ -19,6 +19,14 @@ export function serverOffsetMs(room: RoomSnapshot, clientNowMs: number): number 
   return Date.parse(room.server_now) - clientNowMs;
 }
 
+/**
+ * The offset to use after another answer. An answer's travel time only ever makes the server look behind, so the larger
+ * offset is the truer one, and a slow poll cannot step the clock back over a turn change. A big drop is a changed device clock.
+ */
+export function nextOffset(lastMs: number, freshMs: number): number {
+  return freshMs < lastMs && lastMs - freshMs < 2000 ? lastMs : freshMs;
+}
+
 /** Whole seconds of debate left, from the shared start time. */
 export function secondsLeft(room: RoomSnapshot, serverNowMs: number): number {
   if (!room.started_at) return room.duration_seconds;
