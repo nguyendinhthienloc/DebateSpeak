@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, §7 (history) built in the frontend on `feature/SCRUM-xx-debate-history`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.

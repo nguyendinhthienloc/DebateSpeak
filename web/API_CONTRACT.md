@@ -112,8 +112,8 @@ every 5 s.
 
 ## Proposed: debate controls (2026-11-29, not built)
 
-Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`) and
-`extension` (built on `feature/SCRUM-xx-extend-time`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
+`extension` (built on `feature/SCRUM-xx-extend-time`) and `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |

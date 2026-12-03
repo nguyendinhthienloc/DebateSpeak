@@ -245,7 +245,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   streak wording on the wrap-up, Profile or Home.
 - **Profile history.** Below the form and links pane, a full-width Debate history list
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
-  with See all. Empty state: a dashed placeholder like the open seat.
+  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards,
+  because a row opens nothing yet. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`.*
 
 ## SCRUM-61 room flow — November 19, 2026
 
