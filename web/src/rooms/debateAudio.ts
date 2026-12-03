@@ -1,5 +1,9 @@
 import type { Participant, RemoteTrack, Room } from 'livekit-client';
 
+/** Point of information messages between the two browsers (FR-62). Nothing is saved. */
+export type PointAction = 'offer' | 'accept' | 'decline';
+const pointActions: unknown[] = ['offer', 'accept', 'decline'];
+
 /** What the stage hears from the audio layer. Participant identity is the user id. */
 export type AudioEvent =
   | { type: 'speakers'; ids: string[] }
@@ -7,6 +11,7 @@ export type AudioEvent =
   | { type: 'partner'; present: boolean; muted: boolean }
   | { type: 'playback-blocked' }
   | { type: 'turn'; seq: number }
+  | { type: 'point'; action: PointAction; turn: number }
   | { type: 'dropped' }
   /** Our own mic: `stopped` when LiveKit or the device stopped it without the debater pressing Mute. */
   | { type: 'mic'; state: 'live' | 'stopped' };
@@ -24,6 +29,8 @@ export interface DebateAudio {
   setMuted(muted: boolean): Promise<void>;
   resumePlayback(): Promise<void>;
   announceTurn(seq: number): Promise<void>;
+  /** Rejects when there is no connection to send it on. `turn` is the index in `timedPhases`. */
+  sendPoint(action: PointAction, turn: number): Promise<void>;
   disconnect(): Promise<void>;
   /** Devices of one kind, without asking for permission. */
   listDevices(kind: DeviceKind): Promise<AudioDevice[]>;
@@ -82,11 +89,16 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
     .on(RoomEvent.TrackUnpublished, () => partnerState())
     .on(RoomEvent.AudioPlaybackStatusChanged, () => { if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' }); })
     .on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
-      if (topic !== 'turn') return;
+      if (topic !== 'turn' && topic !== 'poi') return;
       try {
-        const seq = Number(JSON.parse(new TextDecoder().decode(payload)).seq);
+        const message = JSON.parse(new TextDecoder().decode(payload));
+        if (topic === 'poi') {
+          if (pointActions.includes(message.action) && Number.isInteger(message.turn)) emit({ type: 'point', action: message.action, turn: message.turn });
+          return;
+        }
+        const seq = Number(message.seq);
         if (Number.isInteger(seq)) emit({ type: 'turn', seq });
-      } catch { /* not a turn message */ }
+      } catch { /* not a message we know */ }
     })
     .on(RoomEvent.TrackSubscribed, (track: RemoteTrack, _publication, participant) => {
       if (track.kind !== Track.Kind.Audio) return;
@@ -138,6 +150,10 @@ function liveKitAudio(): DebateAudio {
     },
     async announceTurn(seq) {
       await room?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ seq })), { reliable: true, topic: 'turn' });
+    },
+    async sendPoint(action, turn) {
+      if (!room) throw new Error('Not connected');
+      await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ action, turn })), { reliable: true, topic: 'poi' });
     },
     async disconnect() {
       closed = true;
