@@ -180,6 +180,7 @@
   .dock-actions .action { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
   .dock-actions .stage-gear { flex: 0 0 44px; }
   /* The turn label takes the spare width on two lines; the other buttons keep their words. */
+  .dock-actions:has(.turn-muted) .action { flex-grow: 0; }
   .dock-actions .action:has(.turn-muted) { flex: 1 1 0; min-width: 5.5rem; }
   .dock-actions .action { line-height: 1.2; }
   .point-card { align-self: stretch; }

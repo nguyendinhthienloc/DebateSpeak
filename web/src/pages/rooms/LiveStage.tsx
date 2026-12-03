@@ -23,12 +23,12 @@ const connectionText: Record<Connection, string> = {
 const partnerWaitMs = 60_000;
 const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-function Spotlight({ spot, room, me, markFor }: {
-  spot: SpotlightState; room: RoomSnapshot; me?: Participant; markFor: (person: Participant) => ReactNode;
+function Spotlight({ spot, room, me, idle, markFor }: {
+  spot: SpotlightState; room: RoomSnapshot; me?: Participant; idle: string; markFor: (person: Participant) => ReactNode;
 }) {
   const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
   if (spot.mode === 'idle' || people.length === 0) {
-    return <div className="spotlight"><p className="spot-open">The floor is open</p></div>;
+    return <div className="spotlight"><p className="spot-open">{idle}</p></div>;
   }
   return <div className={`spotlight${spot.mode === 'both' ? ' spotlight-both' : ''}`}>
     {people.map(person => <div className="spot-person" key={person.user_id}>
@@ -242,6 +242,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     const holder = room.participants.find(person => person.side === side);
     return holder === me ? 'You' : holder?.display_name ?? side;
   };
+  const idleText = !turn?.phase.side ? 'The floor is open' : offTurn ? `${holderOf(turn.phase.side)} has the floor` : 'You have the floor';
   // Phase changes are announced to screen readers; the turn line already shows them on screen.
   const phaseNews = turn ? `${turn.phase.label}: ${holderOf(turn.phase.side)}` : '';
   const turnMutedText = turnMuted && partner ? `Muted · ${partner.display_name}'s turn` : undefined;
@@ -300,7 +301,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
 
     <div className="stage-floor">
       {started
-        ? <Spotlight spot={spot} room={room} me={me} markFor={markFor} />
+        ? <Spotlight spot={spot} room={room} me={me} idle={idleText} markFor={markFor} />
         : <div className="stage-countdown" data-testid="countdown"><p className="spot-label">Starting in</p><p className="countdown-number">{countdown}</p></div>}
     </div>
 

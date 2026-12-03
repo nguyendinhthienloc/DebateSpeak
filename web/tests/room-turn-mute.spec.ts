@@ -171,3 +171,22 @@ for (const [width, height] of [[390, 844], [360, 640], [320, 700]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+test('before anyone speaks the stage names who has the floor', async ({ page }) => {
+  const room = await openAt(page, 20);
+  await expect(page.getByText('You have the floor', { exact: true })).toBeVisible();
+  room.jumpTo(70);
+  await expect(page.getByText('Sam has the floor', { exact: true })).toBeVisible({ timeout: 9000 });
+  room.jumpTo(220);
+  await expect(page.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 9000 });
+});
+
+for (const width of [390, 360]) {
+  test(`at ${width}px a short name is not cut from the turn label`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await openAt(page, 62, { partnerName: 'Linh' });
+    const label = page.locator('.stage-dock .turn-muted');
+    await expect(label).toHaveText("Muted · Linh's turn");
+    expect(await label.evaluate(element => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+  });
+}
