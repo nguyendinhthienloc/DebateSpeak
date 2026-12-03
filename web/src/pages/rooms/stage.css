@@ -18,6 +18,8 @@
 .turn-line { font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage-status:empty { display: none; }
 .stage-status { font-size: var(--type-label); color: rgb(255 255 255 / .8); }
+/* The turn line always keeps its height, so a warning never moves the stage. */
+.turn-status, .turn-status:empty { display: block; min-height: 1.5em; line-height: 1.5; color: var(--on-ink); }
 .stage-motion { max-width: 48rem; font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem); font-weight: 700; line-height: 1.25; color: rgb(255 255 255 / .85); }
 
 /* Floor: the speaker's name at giant size in Yellow. */
@@ -73,6 +75,9 @@
 .dock-question { font-weight: 700; }
 .stage .stage-quiet { color: var(--on-ink); border: 1px solid rgb(255 255 255 / .5); background: transparent; }
 .stage .stage-quiet:hover:not(:disabled) { border-color: var(--on-ink); }
+.stage .stage-quiet[aria-disabled="true"] { color: rgb(255 255 255 / .8); border-style: dashed; }
+/* A long partner name is cut on screen only; the button's accessible name keeps all of it. */
+.turn-muted { display: block; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage .stage-primary { color: var(--ink); border: 1px solid var(--surface); background: var(--surface); }
 .stage .stage-primary:hover { color: var(--ink); background: var(--accent); border-color: var(--accent); }
 
@@ -156,6 +161,10 @@
   .dock-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; gap: 8px; }
   .dock-actions .action { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
   .dock-actions .stage-gear { flex: 0 0 44px; }
+  /* The turn label takes the spare width on two lines; the other buttons keep their words. */
+  .dock-actions .action:has(.turn-muted) { flex: 1 1 0; min-width: 5.5rem; }
+  .dock-actions .action { line-height: 1.2; }
+  .turn-muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
   .dock-actions[role="group"] { flex-wrap: wrap; }
   .dock-actions .dock-question { flex: 1 0 100%; }
 }

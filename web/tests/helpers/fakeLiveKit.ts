@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-type FakeRoom = { emit(event: string, ...args: unknown[]): void };
+type FakeRoom = { emit(event: string, ...args: unknown[]): void; options: { audioCaptureDefaults?: { deviceId?: string } } };
 
 declare global {
   interface Window {
@@ -9,6 +9,8 @@ declare global {
       devices: { deviceId: string; label: string; kind: string }[]; switched: [string, string][];
       /** setVolume calls on remote participants, as [identity, volume]. */
       volumes: [string, number][];
+      /** Data messages sent, as [topic, decoded JSON]. */
+      sent: [string, unknown][];
     };
   }
 }
@@ -21,14 +23,15 @@ export const RoomEvent = new Proxy({}, { get: (_, name) => name });
 export const Track = { Kind: { Audio: 'audio' }, Source: { Microphone: 'microphone' } };
 export class Room {
   static async getLocalDevices(kind) { return lk.devices.filter(device => device.kind === kind); }
-  constructor() {
+  constructor(options) {
+    this.options = options;
     this.handlers = {};
     this.remoteParticipants = new Map();
     this.canPlaybackAudio = true;
     this.active = { audioinput: 'default', audiooutput: 'default' };
     this.localParticipant = {
       async setMicrophoneEnabled(on) { lk.mic = on; if (on) lk.micEverOn = true; },
-      async publishData() {},
+      async publishData(bytes, { topic }) { lk.sent.push([topic, JSON.parse(new TextDecoder().decode(bytes))]); },
       getTrackPublication() { return undefined; },
     };
     lk.rooms.push(this);
@@ -55,7 +58,7 @@ export async function installFakeLiveKit(page: Page, { hold = false } = {}) {
       { deviceId: 'mic-1', label: 'Built-in microphone', kind: 'audioinput' }, { deviceId: 'mic-2', label: 'USB headset', kind: 'audioinput' },
       { deviceId: 'spk-1', label: 'Speakers', kind: 'audiooutput' }, { deviceId: 'spk-2', label: 'Headphones', kind: 'audiooutput' },
     ];
-    Object.assign(window, { __lk: { rooms: [], connected: 0, mic: false, micEverOn: false, gate, open: () => release(), devices, switched: [], volumes: [] } });
+    Object.assign(window, { __lk: { rooms: [], connected: 0, mic: false, micEverOn: false, gate, open: () => release(), devices, switched: [], volumes: [], sent: [] } });
   }, hold);
   await page.route('**/node_modules/.vite/deps/livekit-client.js*', route =>
     route.fulfill({ contentType: 'text/javascript', body: fakeModule }));

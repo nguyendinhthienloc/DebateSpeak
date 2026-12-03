@@ -86,6 +86,19 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   const askedToEnd = useRef(false);
   const mutedNow = useRef(muted);
   mutedNow.current = muted;
+
+  const serverNow = now + offset;
+  const countdown = countdownLeft(room, serverNow);
+  const started = countdown === 0;
+  const left = secondsLeft(room, serverNow);
+  const timed = room.format === 'TIMED_TURNS';
+  const turn = timed && started ? phaseAt(room.duration_seconds - left) : undefined;
+  // Timed turns mute the off-turn mic in this browser only (FR-61). At 00:00 the last turn's mute holds until the server ends the room.
+  const floor = timed && started ? phaseAt(Math.min(room.duration_seconds - left, room.duration_seconds - 1))?.phase.side : undefined;
+  const offTurn = Boolean(floor && me?.side && floor !== me.side);
+  const turnMuted = offTurn;
+  const turnMutedNow = useRef(turnMuted);
+
   const typed = useTypedTurns(room.id, {
     announce: seq => { void audio.current?.announceTurn(seq); },
     onArrive: turn => setSpot(state => nextSpotlight(state, { type: 'typed', id: turn.user_id, text: turn.text }, Date.now())),
@@ -102,11 +115,6 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     const timer = window.setInterval(() => setSpot(state => nextSpotlight(state, { type: 'speakers', ids: speakers.current }, Date.now())), 400);
     return () => window.clearInterval(timer);
   }, []);
-
-  const serverNow = now + offset;
-  const countdown = countdownLeft(room, serverNow);
-  const started = countdown === 0;
-  const left = secondsLeft(room, serverNow);
 
   useEffect(() => {
     if (!started) return;
@@ -137,7 +145,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         if (controller.signal.aborted) return;
         connected = true;
         audio.current = instance;
-        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current, deviceId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
+        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current || turnMutedNow.current, deviceId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
       })
       .catch(() => { if (!controller.signal.aborted) setAudioFailed(true); });
     return () => {
@@ -148,6 +156,13 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       if (connected) void instance.disconnect();
     };
   }, [started, room.id, publishMic, attempt, refreshTurns, deviceId]);
+
+  // The turn mute never touches your own choice: someone who muted themselves stays muted when it lifts.
+  useEffect(() => {
+    if (turnMutedNow.current === turnMuted) return;
+    turnMutedNow.current = turnMuted;
+    if (publishMic && !mutedNow.current) audio.current?.setMuted(turnMuted).catch(() => { setMicStopped(true); setMuted(true); });
+  }, [turnMuted, publishMic]);
 
   // A partner who drops gets 60 seconds to come back before the debate ends for both.
   useEffect(() => {
@@ -188,6 +203,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   }, []);
 
   function toggleMute() {
+    if (turnMuted) return;
     const next = !muted;
     setMuted(next);
     audio.current?.setMuted(next).catch(() => { setMicStopped(true); setMuted(true); });
@@ -198,8 +214,6 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     endRoom(room.id, 'MANUAL', new AbortController().signal).then(onChange, () => { setEndFailed(true); setConfirming(false); });
   }
 
-  const timed = room.format === 'TIMED_TURNS';
-  const turn = timed && started ? phaseAt(room.duration_seconds - left) : undefined;
   const holderOf = (side: Participant['side']) => {
     if (!side) return 'Both';
     const holder = room.participants.find(person => person.side === side);
@@ -207,12 +221,22 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   };
   // Phase changes are announced to screen readers; the turn line already shows them on screen.
   const phaseNews = turn ? `${turn.phase.label}: ${holderOf(turn.phase.side)}` : '';
+  const turnMutedText = turnMuted && partner ? `Muted · ${partner.display_name}'s turn` : undefined;
+  // "mic on" is only said about a mic that is really connected.
+  const micState = !publishMic || audioFailed || connection === 'connecting' ? '' : muted ? ' · you are muted' : ' · mic on';
+  function turnNewsNow() {
+    if (!turn || left === 0) return '';
+    const opensNext = timedPhases[turn.index + 1] && timedPhases[turn.index + 1].side !== turn.phase.side;
+    if (turn.phase.side === null) return micState && `${turn.phase.label}${micState}`;
+    if (!offTurn) return turn.turnLeft <= 5 ? 'Your turn ends in 5 seconds' : `Your turn${micState}`;
+    return opensNext && turn.turnLeft <= 5 && micState && !muted ? 'Your mic opens in 5 seconds' : '';
+  }
   const minuteNews = left > 0 && left <= 60 ? '1 minute left' : '';
   // A typed debate has no audio to report on; a dropped link shows one state, never "connected" beside "not connected".
   const dockText = bothType ? 'Typed debate · no audio' : !started ? 'Audio opens at the start'
     : audioFailed ? 'Audio not connected' : connectionText[connection];
   // The level mark appears only for a mic that is really live: never muted, dropped, stopped or typed.
-  const myMicLive = publishMic && started && !muted && !micStopped && !audioFailed;
+  const myMicLive = publishMic && started && !muted && !turnMuted && !micStopped && !audioFailed;
   const partnerMicLive = partner?.input !== 'TYPE' && partnerPresent === true && !partnerMuted && !audioFailed;
   const markFor = (person: Participant, large = true) => {
     if (person === me) return myMicLive ? <MicLevel track={settingsAudio?.micTrack()} large={large} /> : null;
@@ -241,6 +265,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     {turn && <p className="turn-line" data-testid="turn-line">{turn.phase.label} · {holderOf(turn.phase.side)} · {turnTime(turn.turnLeft)}</p>}
     <p className="sr-only" role="status">{phaseNews}</p>
     <p className="stage-status" role="status">{minuteNews}</p>
+    {timed && <p className="stage-status turn-status" role="status">{turnNewsNow()}</p>}
     <h1 className="stage-motion">{room.motion}</h1>
 
     <div className="stage-floor">
@@ -278,20 +303,20 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         : <div className="dock-actions">
           <button type="button" className="action stage-quiet stage-type" aria-expanded={panelOpen} aria-controls="type-panel"
             onClick={() => setPanelOpen(open => !open)}>Type</button>
-          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} onClick={toggleMute}>
-            {muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
+          {publishMic && <button type="button" className="action stage-quiet" disabled={!started} aria-disabled={turnMuted} onClick={toggleMute}>
+            {turnMutedText ? <span className="turn-muted">{turnMutedText}</span> : muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
           <button ref={gear} type="button" className="action stage-quiet stage-gear" aria-label="Audio settings" aria-expanded={audioOpen}
             aria-controls="audio-panel" disabled={!started} onClick={() => setAudioOpen(open => !open)}><Settings size={20} aria-hidden="true" /></button>
           <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming(true)}>End debate</button>
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
-        muted={muted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
+        muted={muted} turnMuted={turnMutedText} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
         {partner && <PartnerVolume name={partner.display_name} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
       </AudioPanel>}
     </div>
    </div>
     {panelOpen && <TypePanel turns={typed.turns} participants={room.participants} meId={me?.user_id} send={typed.send}
-      sending={typed.sending} error={typed.error} onClose={() => { setPanelOpen(false); setTypeFocus(false); }} autoFocus={typeFocus} />}
+      sending={typed.sending} locked={offTurn ? "You can send when it's your turn" : undefined} error={typed.error} onClose={() => { setPanelOpen(false); setTypeFocus(false); }} autoFocus={typeFocus} />}
   </div>;
 }
