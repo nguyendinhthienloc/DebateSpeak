@@ -32,6 +32,13 @@ export function countdownLeft(room: RoomSnapshot, serverNowMs: number): number {
   return Math.max(0, Math.ceil((Date.parse(room.started_at) - serverNowMs) / 1000));
 }
 
+/** How long a finished debate ran, in words. */
+export function debateLength(startedAt: string, endedAt: string): string {
+  const minutes = Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000);
+  if (minutes < 1) return 'Under a minute';
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
 export function formatClock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
