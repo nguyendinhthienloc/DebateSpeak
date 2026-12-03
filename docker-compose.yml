@@ -67,6 +67,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      livekit:
+        condition: service_healthy
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-debatespeak}
       DATABASE_USERNAME: ${POSTGRES_USER:-debatespeak}
@@ -74,8 +76,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-}
       JWT_SECRET: ${JWT_SECRET:-${APP_JWT_SECRET:-}}
-      # LiveKit Cloud from .env; the fallbacks point at the local dev server above.
-      LIVEKIT_URL: ${LIVEKIT_URL:-ws://localhost:7880}
+      LIVEKIT_URL: ${LIVEKIT_URL:-http://localhost:7880}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
