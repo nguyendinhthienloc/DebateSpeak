@@ -19,6 +19,7 @@ function Row({ row }: { row: DebateRow }) {
     <p className="history-motion">{row.motion}</p>
     <p className="small muted">You argued {row.side === 'FOR' ? 'For' : 'Against'}{row.partner_name && `, with ${row.partner_name}`}</p>
     <p className="small muted"><time dateTime={row.ended_at}>{formatDate(row.ended_at)}</time> · {debateLength(row.started_at, row.ended_at)} · {endings[row.end_reason]}</p>
+    {row.has_transcript && <a className="history-link small" href={`#/transcripts/${row.room_id}`}>Read transcript<span className="sr-only"> of {row.motion}</span></a>}
     <p className="history-report">{reports[row.report_status]}</p>
   </li>;
 }

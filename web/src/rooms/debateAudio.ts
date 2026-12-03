@@ -13,6 +13,8 @@ export type AudioEvent =
   | { type: 'turn'; seq: number }
   | { type: 'point'; action: PointAction; turn: number }
   | { type: 'dropped' }
+  /** Live speech-to-text of one person. A partial is replaced by the next message with the same `segment`. */
+  | { type: 'caption'; userId: string; segment: number; text: string; final: boolean }
   /** Our own mic: `stopped` when LiveKit or the device stopped it without the debater pressing Mute. */
   | { type: 'mic'; state: 'live' | 'stopped' };
 
@@ -88,12 +90,19 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
     .on(RoomEvent.TrackPublished, () => partnerState())
     .on(RoomEvent.TrackUnpublished, () => partnerState())
     .on(RoomEvent.AudioPlaybackStatusChanged, () => { if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' }); })
-    .on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
-      if (topic !== 'turn' && topic !== 'poi') return;
+    .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+      if (topic !== 'turn' && topic !== 'poi' && topic !== 'caption') return;
+      // Captions come from the server, which has no participant. One from a debater would put words in the other's mouth.
+      if (topic === 'caption' && participant) return;
       try {
         const message = JSON.parse(new TextDecoder().decode(payload));
         if (topic === 'poi') {
           if (pointActions.includes(message.action) && Number.isInteger(message.turn)) emit({ type: 'point', action: message.action, turn: message.turn });
+          return;
+        }
+        if (topic === 'caption') {
+          const { user_id: userId, segment, text, final } = message;
+          if (typeof userId === 'string' && Number.isInteger(segment) && typeof text === 'string') emit({ type: 'caption', userId, segment, text, final: final === true });
           return;
         }
         const seq = Number(message.seq);

@@ -18,6 +18,12 @@ function mockAudio(): DebateAudio {
   let heard = 0;
   let wasSpeaking = '';
   let timer = 0;
+  // No speech-to-text runs here: the caption says so and only follows who is making sound.
+  const captionOf: Record<string, number> = {};
+  const fakeCaption = (userId: string, final: boolean) => {
+    if (!final) captionOf[userId] = (captionOf[userId] ?? 0) + 1;
+    emit({ type: 'caption', userId, segment: captionOf[userId] ?? 1, final, text: `Mock caption ${captionOf[userId] ?? 1}: what was said shows here${final ? '.' : ''}` });
+  };
 
   const post = async (event: Relayed | { type: 'state'; muted: boolean }) => {
     const reply = await fetch(`/mock-audio?${query}`, { method: 'POST', body: JSON.stringify(event) });
@@ -70,7 +76,13 @@ function mockAudio(): DebateAudio {
         const level = myLevel();
         if (level !== last) { last = level; post({ type: 'level', value: level }).catch(() => {}); }
         const ids = [...(level > speech ? [me] : []), ...(heard > speech ? [partner] : [])];
-        if (ids.join() !== wasSpeaking) { wasSpeaking = ids.join(); emit({ type: 'speakers', ids }); }
+        if (ids.join() !== wasSpeaking) {
+          const before = wasSpeaking.split(',').filter(Boolean);
+          ids.filter(id => !before.includes(id)).forEach(id => fakeCaption(id, false));
+          before.filter(id => !ids.includes(id)).forEach(id => fakeCaption(id, true));
+          wasSpeaking = ids.join();
+          emit({ type: 'speakers', ids });
+        }
       }, 200);
     },
     setMuted,

@@ -36,6 +36,7 @@ export function WrapUp({ room, userId, report, onReport }: {
       </dl>
       <p className="wrap-report">Feedback report: coming in a later release</p>
       <div className="dock-actions">
+        {room.has_transcript && <a className="action stage-quiet wrap-transcript" href={`#/transcripts/${room.id}`}>Read the transcript</a>}
         <ActionLink to="/home" className="stage-primary">Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
       </div>

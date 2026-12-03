@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
 import { endRoom, getMediaToken } from '../../rooms/api';
+import { captionHoldMs, nextCaptions, type Caption, type Captions } from '../../rooms/captions';
 import { countdownLeft, formatClock, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
 import { emptyReport, type Participant, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
 import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
@@ -25,15 +26,16 @@ const connectionText: Record<Connection, string> = {
 const partnerWaitMs = 60_000;
 const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-function Spotlight({ spot, room, me, idle, markFor }: {
+function Spotlight({ spot, room, me, idle, markFor, captionOf }: {
   spot: SpotlightState; room: RoomSnapshot; me?: Participant; idle: string; markFor: (person: Participant) => ReactNode;
+  captionOf: (id: string) => Caption | undefined;
 }) {
   const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
   if (spot.mode === 'idle' || people.length === 0) {
     return <div className="spotlight"><p className="spot-open">{idle}</p></div>;
   }
   return <div className={`spotlight${spot.mode === 'both' ? ' spotlight-both' : ''}`}>
-    {people.map(person => <div className="spot-person" key={person.user_id}>
+    {people.map(person => { const caption = spot.mode === 'typed' ? undefined : captionOf(person.user_id); return <div className="spot-person" key={person.user_id}>
       <p className="spot-label">
         {person.side && <SideTag side={person.side} />}
         <span>{spot.mode === 'quiet' ? 'Quiet' : spot.mode === 'typed' ? 'Typed' : 'Speaking'}</span>
@@ -42,7 +44,9 @@ function Spotlight({ spot, room, me, idle, markFor }: {
       </p>
       <p className="spot-name" data-testid="spotlight-name">{person.display_name}</p>
       {spot.mode === 'typed' && <p className="spot-text" data-testid="spotlight-text">{spot.text}</p>}
-    </div>)}
+      {/* Never a live region: a screen reader must not talk over the debate. */}
+      {caption && <p className="spot-caption" data-testid="spotlight-caption" data-final={caption.final}><span>{caption.text}</span></p>}
+    </div>; })}
   </div>;
 }
 
@@ -81,6 +85,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   const [partnerMuted, setPartnerMuted] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [spot, setSpot] = useState(initialSpotlight);
+  const [showCaptions, setShowCaptions] = useState(false);
+  const [captions, setCaptions] = useState<Captions>({});
   const [confirming, setConfirming] = useState<'end' | 'concede'>();
   const [endFailed, setEndFailed] = useState<'end' | 'concede'>();
   const [panelOpen, setPanelOpen] = useState(!publishMic);
@@ -152,6 +158,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       else if (event.type === 'playback-blocked') setBlocked(true);
       else if (event.type === 'turn') refreshTurns();
       else if (event.type === 'point') receivePoint(event.action, event.turn);
+      else if (event.type === 'caption') setCaptions(state => nextCaptions(state, event, Date.now()));
       else if (event.type === 'dropped') setAudioFailed(true);
       // The button shows what is true: a stopped mic reads Unmute, and Unmute retries it.
       else if (event.type === 'mic') {
@@ -288,11 +295,17 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   const partnerText = partnerPresent === false ? 'Lost connection' : partner?.input === 'TYPE' ? 'Typing'
     : partnerPresent === undefined ? 'Connecting…' : partnerMuted ? 'Muted' : 'Live';
 
+  const captionOf = (id: string) => {
+    const caption = showCaptions && room.captions ? captions[id] : undefined;
+    return caption && now - caption.at < captionHoldMs ? caption : undefined;
+  };
+  const notTranscribing = room.captions === 'UNAVAILABLE';
+
   let start = 0;
   return <div className={`stage${panelOpen ? ' stage-with-panel' : ''}`}>
    <div className="stage-col">
     <StageBar className="stage-head">
-      <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : 'Live · Transcribing · Audio not saved'}</p>
+      <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : notTranscribing ? 'Live · Not transcribing · Audio not saved' : 'Live · Transcribing · Audio not saved'}</p>
     </StageBar>
     <div className="stage-clock">
       <div className="clock-bar" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={room.duration_seconds}
@@ -314,7 +327,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
 
     <div className="stage-floor">
       {started
-        ? <Spotlight spot={spot} room={room} me={me} idle={idleText} markFor={markFor} />
+        ? <Spotlight spot={spot} room={room} me={me} idle={idleText} markFor={markFor} captionOf={captionOf} />
         : <div className="stage-countdown" data-testid="countdown"><p className="spot-label">Starting in</p><p className="countdown-number">{countdown}</p></div>}
     </div>
 
@@ -328,6 +341,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       {audioFailed && !bothType && <p className="stage-alert" role="alert">Audio is not connected. <button type="button" className="stage-link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
       {endFailed && <p className="stage-alert" role="alert">{endFailed === 'end' ? 'The debate could not be ended. Try again.'
         : 'Conceding did not work. The debate is still on, and you can still end it.'}</p>}
+      {notTranscribing && <p className="stage-note" role="status">Transcription stopped. The debate goes on.</p>}
       {more.error && <p className="stage-alert" role="alert">{more.error}</p>}
     </div>
 
@@ -387,6 +401,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
         {partner && <PartnerVolume name={partner.display_name} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
+        {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
         {room.can_report && partner && <button type="button" className="action action-text report-open"
           onClick={() => { closeAudio(false); if (!report || report === 'sent') onReport(emptyReport); }}>Report a problem</button>}
       </AudioPanel>}
