@@ -271,13 +271,55 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const after = Number(url.searchParams.get('after') ?? 0);
     return [200, { turns: room.turns.filter(turn => turn.seq > after) }];
   }
+  if (action === '/token' && method === 'POST') {
+    if (room.status !== 'LIVE') return fail(409, 'room_not_live');
+    return [200, { token: [room.id, me.id, room.seats.find(item => item !== seat)?.user_id].join(':'), url: 'mock' }];
+  }
   return fail(501, 'not_in_mock');
+}
+
+// Who is listening in each room, for mockAudio.ts. Keyed by "room:user".
+const listeners = new Map<string, { response: ServerResponse; muted: boolean }>();
+
+/** GET streams the partner's events; POST passes one event on to the partner. */
+async function relay(request: IncomingMessage, response: ServerResponse) {
+  const [room, me, partner] = (new URL(request.url ?? '/', 'http://local').searchParams.get('token') ?? '').split(':');
+  const seats = rooms.find(item => item.id === room)?.seats.map(seat => seat.user_id) ?? [];
+  if (!seats.includes(me) || !seats.includes(partner)) { response.statusCode = 403; return response.end(); }
+  const mine = `${room}:${me}`;
+  const theirs = `${room}:${partner}`;
+  const tell = (key: string, event: unknown) => listeners.get(key)?.response.write(`data: ${JSON.stringify(event)}\n\n`);
+  if (request.method === 'POST') {
+    const event = await body(request);
+    const self = listeners.get(mine);
+    if (event.type === 'state') {
+      if (self) self.muted = event.muted === true;
+      tell(theirs, { type: 'partner', present: true, muted: event.muted === true });
+    } else tell(theirs, event);
+    response.statusCode = self ? 204 : 409;
+    return response.end();
+  }
+  response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+  response.write(': open\n\n');
+  const entry = { response, muted: true };
+  listeners.set(mine, entry);
+  const other = listeners.get(theirs);
+  if (other) tell(mine, { type: 'partner', present: true, muted: other.muted });
+  tell(theirs, { type: 'partner', present: true, muted: true });
+  request.on('close', () => {
+    if (listeners.get(mine) !== entry) return;
+    listeners.delete(mine);
+    tell(theirs, { type: 'partner', present: false, muted: false });
+  });
 }
 
 export function mockApi(): Plugin {
   return {
     name: 'debatespeak-mock-api',
+    // Before the app, so debateAudio.ts finds the stand-in for LiveKit.
+    transformIndexHtml: () => [{ tag: 'script', attrs: { type: 'module', src: '/mock-local/mockAudio.ts' }, injectTo: 'head-prepend' }],
     configureServer(server) {
+      server.middlewares.use('/mock-audio', (request, response) => { void relay(request, response); });
       server.middlewares.use('/api/v1', (request, response) => {
         request.url = `/api/v1${request.url ?? ''}`;
         handle(request, response).then(([status, payload]) => {

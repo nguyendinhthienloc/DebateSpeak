@@ -15,7 +15,7 @@ Branch `feature/SCRUM-xx-typed-turns`. It builds on
 | Wrap up (SCRUM-63) | **Debate finished** on the stage: how it ended, partner, length; the feedback report is marked "coming in a later release" | `room-wrap.spec.ts` |
 | Live audio settings (SCRUM-63) | Gear in the dock: microphone and speaker pickers, live mic meter, partner volume; "Your microphone stopped" alert with a truthful Mute button; a **No microphone found** notice offering **Type instead** (lobby and stage); the lobby test only needs the mic allowed, and the mic picked there is used in the debate | `room-audio-settings.spec.ts`, `room-audio.spec.ts`, `room-agree.spec.ts` |
 | Typed turns | **Type instead** of the microphone test; a **Typed turns** panel (500 characters, plain text, kept after reload); a voice debater can open it with **Type** | `room-type.spec.ts` |
-| Mock API | `web/mock-local/`: auth, accounts, admin, rooms and typed turns in memory, four accounts | Used by sections 2 to 5 |
+| Mock API | `web/mock-local/`: auth, accounts, admin, rooms, typed turns and a stand-in for LiveKit in memory, four accounts | Used by sections 2 to 5 |
 | Docs | [API_CONTRACT.md](API_CONTRACT.md) lists every room endpoint the backend must build; auth docs moved to [docs/api/](../docs/api/fg01-auth-contract.md); this guide | |
 
 Nothing here needs a backend change to merge: all room endpoints are still
@@ -68,9 +68,11 @@ register more accounts.
 - Mocked: sign in, register, refresh, sign out, profile, sessions and signing
   one out, account deletion, admin find/suspend/reactivate, topics, every room
   endpoint and typed turns.
-- Not mocked: the LiveKit token, so the live stage always says
-  "Audio is not connected. Try again" (a typed debate says "no audio" instead).
-  Also account recovery by email.
+- Mocked without sound: the LiveKit connection (`mock-local/mockAudio.ts`). The
+  browser opens the real microphone and shows its level, and the partner sees
+  who is here, muted or speaking, and points of information. **You cannot hear
+  each other**; that needs LiveKit.
+- Not mocked: account recovery by email.
 - Rooms waiting for a partner or for Ready expire after 30 minutes.
 
 ## 3. Demo the microphone check
@@ -111,14 +113,15 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | Both click **I'm ready** | A 3-second countdown in both windows, then the stage |
 | Watch the clock | A progress bar and exact digits, the same in both windows |
 | Create the room with **Timed turns** | The phase and who holds the turn: Opening, Rebuttal, Cross-talk, Closing (390 seconds in all) |
+| Timed turns, both with a microphone | Off-turn, Mute reads "Muted · Linh's turn". "Your turn ends in 5 seconds" and "Your mic opens in 5 seconds" come before each change |
+| Off-turn in Opening or Rebuttal, after 10 seconds: **Offer a point** | The partner gets a card with **Accept** and **Decline** for 10 seconds. Accept opens your mic for 15 seconds |
 | **End debate**, then **Keep debating** | The question closes; nothing ends |
 | **End debate**, then **End for both of you** | Both see **Debate finished**, "You ended the debate." for the one who ended it |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
 | On **Debate finished** | Partner and length, "Feedback report: coming in a later release", **Back to home** and **Set up another room** |
 
 Needs LiveKit, so only the automated tests cover it for now: hearing the
-partner, **Mute**, the speaking spotlight, connection quality, the 60-second
-partner wait, and **Turn on sound** when the browser blocks playback. Run
+partner, partner volume, connection quality, and **Turn on sound** when the browser blocks playback. Run
 `npx playwright test tests/room-live.spec.ts tests/room-audio.spec.ts`.
 
 ## 5. Demo typed turns
@@ -245,8 +248,8 @@ watch). Tests mock all HTTP, the microphone and LiveKit, so no API is needed.
 They reuse a dev server already on port 5173.
 
 **Four people on the mock API.** This walk signs in all four accounts, runs two
-rooms at once, and tries a full room, a typed debate, sessions, suspension and
-deletion. It starts its own mock on port 5175 and saves desktop and phone
+rooms at once, and tries a full room, a typed debate, timed turns by voice with
+a point of information, sessions, suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
 pictures of each screen in `test-results/mock/`:
 
 ```powershell
