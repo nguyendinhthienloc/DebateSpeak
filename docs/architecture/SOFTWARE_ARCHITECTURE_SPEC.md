@@ -392,7 +392,7 @@ All values are **project targets** to be verified in testing, not guarantees.
 | Analysis workers | Run asynchronous AI stages after or during the debate | Python workers consuming a Redis-backed queue |
 | Database | System of record for users, rooms, transcripts, analyses, reports | PostgreSQL 16 |
 | Cache/queue | Job queue, pub/sub for transcript fan-out, rate limiting | Redis |
-| Adapters | Vendor isolation for STT, LLM, search | Python `Protocol` interfaces |
+| Adapters | Vendor isolation for STT, LLM, search | Python `Protocol` interfaces; FG-08 uses Java `SearchAdapter` and `LLMAdapter` inside the API service (§9.5) |
 
 ### 5.3 Deterministic Software vs AI
 
@@ -689,6 +689,24 @@ Policy: **a verdict is never shown without at least one source or an explicit st
 - Search results may be incomplete, outdated or biased.
 - Verdicts reflect only the retrieved evidence, not absolute truth.
 - Fact-checking is limited to selected claims and is intended as a **critical-thinking aid**.
+
+### 9.5 Build 4 Implementation (FG-08, 2026-12-04)
+
+Performed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead.
+
+FG-08 runs inside the Spring Boot API service, not in a Python worker, after the
+room is `ENDED`. `POST /api/v1/rooms/{id}/fact-check` runs steps 1–6 and 9 of
+§9.1 synchronously and stores one result per room in `fact_checks`. Steps 7–8
+(Skeptic, Consensus) belong to FG-09 and are not built yet.
+
+| Component | Responsibility |
+|---|---|
+| `SearchAdapter` | Search interface; `TavilySearchAdapter` or offline `FakeSearchAdapter` (`SEARCH_PROVIDER`) |
+| `LLMAdapter` | JSON-completion interface; `GeminiLLMAdapter` or offline `FakeLLMAdapter` (`LLM_PROVIDER`) |
+| `FactCheckService` | Participant and state checks, claim extraction, grounding guard (quote must be a verbatim transcript substring), search, evaluation, verdict mapping, persistence |
+| `FactCheckPanel` | Wrap-up screen view: verdict, quote, uncertainty, sources, limits |
+
+Details: [specs/008-fg08-fact-check](../../specs/008-fg08-fact-check/spec.md).
 
 ---
 

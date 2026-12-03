@@ -1,4 +1,4 @@
-# Room API contract (FG-03, FG-04)
+# Room API contract (FG-03, FG-04, FG-08)
 
 What the backend needs to build next. The room screens are finished and call
 every endpoint below; their tests mock them. `api/authify` has none of them yet.
@@ -37,6 +37,8 @@ optional (`{"code":"room_full"}` is fine); the UI reads only the status.
 | `POST /rooms/{id}/token` | participant, `LIVE` | `{}` | `{"token","url"}` | 409 not live | SCRUM-62 |
 | `POST /rooms/{id}/turns` | participant, `LIVE` | `{"text"}`, 1–500 chars | TypedTurn | 422, 409 | typed turns |
 | `GET /rooms/{id}/turns?after={seq}` | participants | | `{"turns":[TypedTurn]}`, `seq > after`, ascending | | typed turns |
+| `POST /rooms/{id}/fact-check` | participant, `ENDED` | `{}` | FactCheck (runs once, then returns the stored one) | 403, 404, 409 not ended, 503 unavailable | FG-08 |
+| `GET /rooms/{id}/fact-check` | participants | | FactCheck | 403, 404 (`fact_check_not_found` before the first run) | FG-08 |
 
 `side` is `FOR`, `AGAINST` or `RANDOM`. `format` is `FREE_FLOW` or
 `TIMED_TURNS`. `duration_minutes` is 5, 10, 15 or 20; for `TIMED_TURNS` ignore it
@@ -109,6 +111,37 @@ text in `transcript_segments` with `source = 'TYPED'`: it is debate content and
 is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
+
+## Fact check (FG-08)
+
+Runs only after the debate ends; the wrap-up screen calls `POST` once. Spec:
+[specs/008-fg08-fact-check](../specs/008-fg08-fact-check/spec.md). UI shapes:
+`src/rooms/factCheck.ts`.
+
+```json
+{
+  "room_id": "6f1c…", "mode": "LIVE", "checked_at": "2026-12-04T10:12:00Z",
+  "claims": [
+    {
+      "seq": 3, "speaker_id": "d817…", "speaker_name": "Linh",
+      "quote": "cars cause 40 percent of city air pollution",
+      "claim": "Cars cause 40 percent of urban air pollution.",
+      "verdict": "PARTIALLY_SUPPORTED", "confidence": "MEDIUM",
+      "explanation": "Sources link traffic to a large share of urban NO2, but the share varies by city.",
+      "sources": [{ "title": "Air quality in Europe", "url": "https://www.eea.europa.eu/…" }]
+    }
+  ]
+}
+```
+
+- `verdict`: `SUPPORTED`, `PARTIALLY_SUPPORTED`, `CONTRADICTED`,
+  `INSUFFICIENT_EVIDENCE`, `NOT_VERIFIABLE`. `confidence`: `LOW`, `MEDIUM`, `HIGH`.
+- `quote` is always a verbatim part of the speaker's transcript; claims whose
+  quote is not found are dropped. `claims` may be empty.
+- `mode` is `DEMO` when the offline fake ran (`SEARCH_PROVIDER` / `LLM_PROVIDER`
+  empty or `fake`); the UI labels those results as a demo.
+- 503 `fact_check_unavailable`: provider not configured, timed out or failed.
+  Nothing is stored, so the UI offers Try again.
 
 ## Check against the frontend
 
