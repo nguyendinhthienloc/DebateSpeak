@@ -1146,7 +1146,7 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /debates/rooms/{id}/start` | `READY → LIVE` (both consented) | Participant |
 | `POST /debates/rooms/{id}/end` | `LIVE → ENDED`, enqueue analysis | Participant |
 | `GET /debates` | List my debates | Learner |
-| `GET /debates/{id}/transcript` | Full transcript | Participant |
+| `GET /rooms/{id}/transcript` | Full transcript (*proposed 2026-12-03, was `/debates/{id}/transcript`; see `web/API_CONTRACT.md`*) | Participant |
 | `GET /debates/{id}/analysis` | Language, argument and claim analysis plus stage statuses | Participant |
 | `GET /debates/{id}/report` | Personalized learning report | Participant |
 | `POST /debates/{id}/report/regenerate` | Retry failed stages | Participant |
@@ -1162,7 +1162,7 @@ routes below remain proposals and must be reconciled before their implementation
 
 | Endpoint | Direction | Purpose |
 |---|---|---|
-| `WS /debates/{room_id}/transcript` | Server → client | Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
+| `WS /debates/{room_id}/transcript` | Server → client | *Proposed 2026-12-03: captions come as LiveKit data on topic `caption` instead, see the transcript design.* Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
 | `WS /debates/{room_id}/audio` | Client → server | **Fallback/stretch only** (mixed-audio path, FR-28). In the primary design, audio goes through LiveKit and never through the application API. |
 
 **Event envelope:**
