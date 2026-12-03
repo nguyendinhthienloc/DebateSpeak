@@ -256,7 +256,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (action === '/end' && method === 'POST') {
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
-    Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' ? 'DISCONNECT' : 'MANUAL', ended_by: me.id, ended_at: now() });
+    Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' || input.reason === 'CONCEDED' ? input.reason : 'MANUAL', ended_by: me.id, ended_at: now() });
     return [200, view(room)];
   }
   if (action === '/turns' && method === 'POST') {

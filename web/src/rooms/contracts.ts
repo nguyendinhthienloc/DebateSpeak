@@ -3,7 +3,7 @@ export const roomStatuses = ['LOBBY', 'READY', 'LIVE', 'ENDED', 'CANCELLED'] as 
 export type RoomStatus = typeof roomStatuses[number];
 export type Side = 'FOR' | 'AGAINST';
 export type InputMode = 'VOICE' | 'TYPE';
-export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CANCELLED' | 'EXPIRED';
+export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'CANCELLED' | 'EXPIRED';
 export type RoomFormat = 'FREE_FLOW' | 'TIMED_TURNS';
 
 export interface Participant {
