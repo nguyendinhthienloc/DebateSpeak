@@ -78,14 +78,23 @@ Per-claim columns (on the claim row): `verdict`, `contested`, `evaluator_verdict
 ```python
 from workers.analysis.fact_check import ClaimInput, adapters_from_env, check_claims
 
-search, llm, demo = adapters_from_env()           # reads the env vars below
+search, llm, demo = adapters_from_env()  # reads the env vars below
 report = await check_claims(
-    [ClaimInput(claim_id=c.id, speaker_id=c.speaker_id, quote=c.quote,
-                normalized_text=c.normalized_text, claim_type=c.claim_type)
-     for c in detected_claims],
-    search=search, llm=llm, demo=demo,
+    [
+        ClaimInput(
+            claim_id=c.id,
+            speaker_id=c.speaker_id,
+            quote=c.quote,
+            normalized_text=c.normalized_text,
+            claim_type=c.claim_type,
+        )
+        for c in detected_claims
+    ],
+    search=search,
+    llm=llm,
+    demo=demo,
 )
-for result in report.results:                     # persist with Tài's repository
+for result in report.results:  # persist with Tài's repository
     ...
 ```
 
