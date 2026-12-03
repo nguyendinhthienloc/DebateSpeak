@@ -66,6 +66,7 @@ coverage.xml
 .pytest_cache/
 playwright-report/
 test-results/
+ui-review/
 
 # LaTeX Build Artifacts
 *.aux
