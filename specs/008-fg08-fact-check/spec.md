@@ -54,8 +54,8 @@ As a debater who has finished a debate, I want to see which factual claims were 
 | `SEARCH_PROVIDER` and `LLM_PROVIDER` empty or `fake` | Offline fake adapters run. The response has `"mode": "DEMO"` and the panel says the results are a demo, not a real check. |
 | Provider set (`tavily` / `gemini`) but key empty, or unknown provider name | `503 fact_check_unavailable`. Nothing is stored. The panel shows "Fact-checking is unavailable right now" with Try again. |
 | Provider timeout (15 s per call), HTTP error, rate limit or unreadable JSON | `503 fact_check_unavailable`. Nothing is stored, so a retry can succeed. |
-| Empty transcript | `200` with `claims: []`, stored. No provider is called. Panel: "No transcript was saved for this debate, so there was nothing to check." |
-| Transcript has no check-worthy claim, or every quote fails the guard | `200` with `claims: []`, stored. Panel: "No checkable factual claims were found." |
+| Empty transcript | `200` with `claims: []`, stored. No provider is called. Panel: "No checkable factual claims were found in this debate." |
+| Transcript has no check-worthy claim, or every quote fails the guard | Same as above. |
 | Room not ended | `409 room_not_ended` |
 | Non-participant | `403 not_participant` |
 | Two participants press at once | Both may run; the database keeps one row per room (`room_id` unique). The losing request returns the stored row. |

@@ -1,6 +1,7 @@
 import { StageBar } from '../../components/Headers';
 import { ActionLink } from '../../components/ui';
 import type { RoomSnapshot } from '../../rooms/contracts';
+import { FactCheckPanel } from './FactCheckPanel';
 import './stage.css';
 
 function howItEnded(room: RoomSnapshot, userId?: string) {
@@ -33,6 +34,7 @@ export function WrapUp({ room, userId }: { room: RoomSnapshot; userId?: string }
         {duration && <div><dt>Length</dt><dd>{duration}</dd></div>}
       </dl>
       <p className="wrap-report">Feedback report: coming in a later release</p>
+      <FactCheckPanel roomId={room.id} />
       <div className="dock-actions">
         <ActionLink to="/home" className="stage-danger">Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
