@@ -40,9 +40,11 @@ export interface RoomSnapshot {
   captions?: 'ON' | 'UNAVAILABLE';
   /** A finished debate with a transcript to read. */
   has_transcript?: boolean;
+  /** The feedback report of a finished debate. Missing means the server makes none. */
+  report_status?: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function isParticipant(value: unknown): value is Participant {
@@ -129,8 +131,11 @@ export function isDebatePage(value: unknown): value is DebatePage {
     && (value.next_page === null || typeof value.next_page === 'number');
 }
 
-/** `unclear` lists the [start, end] character positions in `text` the recogniser was unsure of. */
-export interface TranscriptLine { id: string; user_id: string; at_ms: number; source: 'TYPED' | 'SPOKEN'; text: string; unclear?: [number, number][] }
+/**
+ * `unclear` lists the [start, end] character positions in `text` the recogniser was unsure of.
+ * `flagged`: the speaker says these are not their words. Missing when the server does not support it, and then it is never offered.
+ */
+export interface TranscriptLine { id: string; user_id: string; at_ms: number; source: 'TYPED' | 'SPOKEN'; text: string; unclear?: [number, number][]; flagged?: boolean }
 export interface Transcript {
   status: 'COMPLETE' | 'PARTIAL' | 'PROCESSING';
   motion: string;
@@ -141,9 +146,10 @@ export interface Transcript {
 
 const isSpan = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
 
-function isTranscriptLine(value: unknown): value is TranscriptLine {
+export function isTranscriptLine(value: unknown): value is TranscriptLine {
   return isRecord(value) && typeof value.id === 'string' && typeof value.user_id === 'string' && typeof value.at_ms === 'number'
     && (value.source === 'TYPED' || value.source === 'SPOKEN') && typeof value.text === 'string'
+    && (value.flagged === undefined || typeof value.flagged === 'boolean')
     && (value.unclear === undefined || (Array.isArray(value.unclear) && value.unclear.every(isSpan)));
 }
 

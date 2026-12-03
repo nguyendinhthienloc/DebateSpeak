@@ -6,6 +6,10 @@
 .transcript-who { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: .25rem .5rem; min-width: 0; }
 .transcript-who > * { min-width: 0; }
 .transcript-words { white-space: pre-wrap; }
+.transcript-said { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.transcript-said .transcript-words { max-width: 100%; }
+.transcript-flag .action { padding-inline: 0; }
+.transcript-lines .flagged .transcript-words { text-decoration: line-through; }
 .unclear { text-decoration: underline dotted 2px; text-underline-offset: 4px; }
 .transcript-gap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: 1rem; border: var(--edge); border-style: dashed; border-radius: var(--surface-radius); }
 .transcript-gap .action { width: auto; }

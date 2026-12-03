@@ -21,6 +21,8 @@ async function submit(page: Page, name: string, secret = password) {
 
 /** One desktop and one phone picture of the same screen. */
 async function bothSizes(page: Page, path: (size: string) => string) {
+  // A full-page picture of a scrolled page shows the hidden skip link in the middle of it.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path('desktop'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: path('phone'), fullPage: true });
@@ -206,8 +208,10 @@ test('a moderator changes the motions, and a learner browses them', async ({ con
 test('a finished debate can be read and downloaded', async ({ context }) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => picture('6-transcript', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
-  // The oldest of the three on Home is the seeded debate with spoken lines.
-  await linh.getByRole('link', { name: /^Read transcript/ }).last().click();
+  // Two seeded debates have spoken lines; this is the newer one.
+  await expect(linh).toHaveURL(/#\/home$/);
+  await go(linh, '/profile/history');
+  await linh.getByRole('link', { name: /^Read transcript/ }).nth(-2).click();
   await expect(linh.getByRole('list', { name: 'Transcript' }).getByRole('listitem')).toHaveCount(5);
   await shot(linh, '1-transcript');
   const [file] = await Promise.all([linh.waitForEvent('download'), linh.getByRole('button', { name: 'Download Markdown', exact: true }).click()]);
@@ -232,6 +236,50 @@ test('a finished debate can be read and downloaded', async ({ context }) => {
   await expect(mai).toHaveURL(/#\/home$/);
   await go(mai, new URL(sam.url()).hash.slice(1));
   await expect(mai.getByText('This transcript is not available.', { exact: true })).toBeVisible();
+});
+
+test('a feedback report opens from history, and a wrong line can be marked', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('8-feedback', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  await expect(linh).toHaveURL(/#\/home$/);
+  await go(linh, '/profile/history');
+  const reports = linh.getByRole('link', { name: /^Open report/ });
+  await expect(reports).toHaveCount(2);
+  await shot(linh, '1-history');
+  await reports.first().click();
+  const evidence = linh.getByRole('region', { name: 'Evidence', exact: true });
+  await expect(evidence).toContainText('This part could not be made.');
+  await shot(linh, '2-parts-missing');
+  await linh.getByRole('button', { name: 'Try the missing parts again', exact: true }).click();
+  await expect(evidence).toContainText('This part is still being written.');
+  await linh.getByRole('button', { name: 'Check again', exact: true }).click();
+  await expect(evidence.getByRole('article')).toHaveCount(2);
+
+  await go(linh, '/profile/history');
+  await reports.last().click();
+  // The sample has one note with words nobody said.
+  await expect(linh.getByText('1 item was left out because its quote is not in the transcript.', { exact: true })).toBeVisible();
+  await expect(linh.getByText('Must not be shown.')).toHaveCount(0);
+  await shot(linh, '3-report');
+  await linh.getByText('Show scores', { exact: true }).first().click();
+  await shot(linh, '4-scores');
+  const line = linh.getByRole('list', { name: 'Transcript', exact: true }).getByRole('listitem').first();
+  await line.getByRole('button', { name: /^Not what I said/ }).click();
+  await expect(line).toContainText('Marked as wrong.');
+  await expect(linh.getByText(/left out because their line is marked as wrong/)).toBeVisible();
+  await shot(linh, '5-line-marked');
+  await line.getByRole('button', { name: /^Undo/ }).click();
+
+  // Sam gets notes about Sam's lines, and cannot mark Linh's. Mai was not there.
+  const sam = await signIn(context, 'sam');
+  await expect(sam).toHaveURL(/#\/home$/);
+  await go(sam, new URL(linh.url()).hash.slice(1));
+  await expect(sam.getByRole('region', { name: 'Language', exact: true }).getByRole('article')).toContainText('Tired students can still do');
+  await expect(sam.getByRole('list', { name: 'Transcript', exact: true }).getByRole('button', { name: /^Not what I said/ })).toHaveCount(2);
+  const mai = await signIn(context, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+  await go(mai, new URL(linh.url()).hash.slice(1));
+  await expect(mai.getByText('This feedback report is not available.', { exact: true })).toBeVisible();
 });
 
 test('a report reaches the moderator, who ends the debate for both', async ({ context }) => {

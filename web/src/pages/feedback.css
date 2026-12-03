@@ -1,0 +1,45 @@
+/* The feedback report: quiet Cream page, one Ink pane for the summary, White cards for what can be acted on. */
+.feedback { gap: 1.5rem; }
+.feedback-part { display: flex; flex-direction: column; gap: 1rem; min-width: 0; margin-top: 1rem; }
+.feedback-part > h2 { font-size: 1.5rem; font-weight: var(--weight-display); scroll-margin-top: 1rem; }
+.feedback h3 { font-size: var(--type-medium); font-weight: 700; line-height: 1.35; }
+.feedback dl, .feedback dd { margin: 0; }
+.feedback dt { font-size: var(--type-label); font-weight: 600; }
+.feedback .action-text { align-self: flex-start; padding-inline: 0; text-align: start; }
+.feedback-missing { padding: 1rem; border: var(--edge); border-style: dashed; border-radius: var(--surface-radius); }
+
+.feedback-nav { display: flex; flex-direction: column; gap: .75rem; }
+.feedback-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+.feedback-nav li button { min-height: 44px; color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.feedback-more { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.feedback-summary { padding: clamp(1.25rem, 3vw, 2rem); color: var(--on-ink); border-radius: var(--surface-radius); background: var(--ink); }
+.feedback-summary :focus-visible { outline-color: var(--accent); }
+.feedback-summary > h2 { color: var(--accent); }
+.feedback-summary .feedback-missing { border-color: rgb(255 255 255 / .6); }
+.feedback-lead { font-size: 1.125rem; line-height: 1.5; }
+
+.feedback-scores summary { display: list-item; min-height: 44px; padding-block: .625rem; font-size: var(--type-label); font-weight: 600; cursor: pointer; }
+.feedback-scores dl { display: flex; flex-direction: column; margin-top: .75rem; }
+.feedback-scores dl > div { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: .25rem 1.5rem; padding-block: .75rem; border-top: 1px solid var(--line); }
+.feedback-summary .feedback-scores dl > div { border-color: rgb(255 255 255 / .3); }
+.feedback-scores strong { font-size: var(--type-section); font-variant-numeric: tabular-nums; }
+
+.feedback-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem 1.5rem; }
+
+.feedback-card { display: flex; flex-direction: column; align-items: stretch; gap: .75rem; min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised); }
+.feedback-card > dl { display: flex; flex-direction: column; gap: .75rem; }
+.feedback-quote { display: flex; flex-direction: column; min-width: 0; }
+.feedback-quote blockquote { align-self: flex-start; max-width: 100%; margin: .25rem 0 0; padding: .5rem .75rem; border-radius: var(--control-radius); background: var(--accent); font-weight: 600; }
+.feedback-verdict { display: inline-flex; align-items: center; align-self: flex-start; gap: .375rem; max-width: 100%; padding: .25rem .625rem; border: 1px solid var(--ink); border-radius: 999px; font-size: var(--type-label); font-weight: 600; }
+.feedback-verdict svg { flex-shrink: 0; }
+.feedback-checks, .feedback-sources, .feedback-points, .feedback-drills { display: flex; flex-direction: column; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.feedback-sources blockquote { margin: .25rem 0 0; }
+.feedback-sources a { color: var(--link); font-weight: 600; }
+.feedback-points > li, .feedback-drills > li { display: flex; flex-direction: column; gap: .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.feedback-points blockquote { background: var(--surface); outline: 1px solid var(--border); outline-offset: -1px; }
+
+@media (max-width: 560px) {
+  .feedback-scores dl > div { grid-template-columns: minmax(0, 1fr); }
+  .feedback-more .action { flex: 1 1 12rem; }
+}
