@@ -22,6 +22,8 @@
 .account-page .action-primary { width: 100%; }
 .account-page .field > input { min-height: 3.25rem; }
 .account-page .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: .625rem; }
+/* A card is narrower than the page: on a phone four levels still fit one row. */
+.account-page .report-card .choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr)); }
 .account-page .choice span { min-height: 3.25rem; }
 
 .field-control {
