@@ -162,6 +162,8 @@ interface LiveOptions {
   liveKit?: boolean;
   /** The server supports Extend time: snapshots carry `extension`, `null` at first. */
   extension?: boolean;
+  /** Extra snapshot fields, such as `can_report`. */
+  fields?: Record<string, unknown>;
 }
 
 /** An open request for 2 more minutes, running out in `seconds`. */
@@ -184,7 +186,7 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
     { ...samSeat, display_name: options.partnerName ?? 'Sam', ready: true, input: options.partnerInput ?? 'VOICE' },
   ];
   let current: Record<string, unknown> = snapshot({ status: 'READY', format: options.format ?? 'FREE_FLOW', duration_seconds: duration, participants: seats,
-    ...(options.extension ? { extension: null } : {}) });
+    ...(options.extension ? { extension: null } : {}), ...options.fields });
   let ended = 0;
   let endReason: string | undefined;
   const sent: unknown[] = [];
