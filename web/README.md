@@ -101,9 +101,11 @@ code. Real email/password changes require the documented backend endpoints.
 
 ## Waiting on the backend
 
-The backend has every auth and account endpoint. The room endpoints are not
-built yet; [API_CONTRACT.md](API_CONTRACT.md) lists each one with its request,
-response and rules.
+The backend on `pa5` has every auth and account endpoint and the rooms core
+(create, join, ready, end, typed turns, LiveKit token). What the frontend calls
+beyond that is in [API_CONTRACT.md](API_CONTRACT.md), questions 1 to 9. For the AI
+parts (captions, transcript, report, progress), [AI_HANDOFF.md](AI_HANDOFF.md) says
+who sends what and how to check an answer with `npm run check:contract`.
 
 ## Not yet available (FG-01, 2026-11-14)
 

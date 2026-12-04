@@ -1,9 +1,13 @@
 # Room API contract (FG-03, FG-04)
 
-What the backend needs to build next. The room screens are finished and call
-every endpoint below; their tests mock them. `api/authify` has none of them yet.
+What the web app calls on the server. The **Endpoints** table is built in
+`api/authify` on `pa5`. The section after it, **Called by the web, not on the
+server yet**, is what the frontend already calls and the backend still has to
+build (questions 1 to 9 at its end).
 
-- Shapes the UI accepts: `src/rooms/contracts.ts`. Calls: `src/rooms/api.ts`.
+- Shapes the UI accepts: `src/rooms/contracts.ts`, `src/rooms/feedback.ts`, `src/rooms/progress.ts`. Calls: `src/rooms/api.ts`.
+- AI parts (captions, transcript, report, progress): who sends what, and how to check an answer:
+  [AI_HANDOFF.md](AI_HANDOFF.md). Complete example answers: [contract/](contract/).
 - Behaviour and wording: [room flow spec](../docs/superpowers/specs/2026-11-19-room-flow-design.md).
 - Auth and accounts are built; their contract moved to [docs/api/](../docs/api/fg01-auth-contract.md).
 
@@ -110,11 +114,12 @@ is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
 
-## Proposed: debate controls (2026-11-29, not built)
+## Called by the web, not on the server yet
 
-Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
-`extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
-the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), captions and the transcript (built on `feature/SCRUM-xx-transcript`), feedback and flags (built on `feature/SCRUM-xx-feedback-report`), and progress (built on `feature/SCRUM-xx-progress-trends`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+The frontend calls every row below; the branches are listed in [REVIEW.md](REVIEW.md) section 4.
+Until the server has a row, the page hides or explains it (a missing field or a 404), so each
+backend change can merge before or after the frontend. The exception is `CONCEDED` (question 1).
+Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -299,6 +304,19 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
    - **No judgement:** the page says up, down or about the same, never better, worse, a level or a grade. Keep `label` the same way.
    - **Until then:** a 404 hides the section, as for `GET /me/debates`. This frontend can merge first.
 
+9. **Which fact-check shape goes to the learner?** (asked 2026-12-04, FG-08, for Lộc and Tài)
+   - **Why:** PR #93 adds `POST /rooms/{id}/fact-check` and its own panel on the wrap-up; PR #94 adds a Python
+     stage with another shape; and the report already has an Evidence part (`evidence` in `Feedback`). If all
+     three merge as they are, a learner sees the same claims checked twice, in two different ways.
+   - **Proposal:** one result per debate, made by the stage when the room ends, stored in `claims` and
+     `evidence_sources` (SCRUM-73), and sent only as `evidence` in `GET /rooms/{id}/feedback`. The wrap-up then
+     links to the report and runs no check of its own. The field mapping is in
+     [AI_HANDOFF.md](AI_HANDOFF.md) section 4. The page already accepts `confidence` as a word or not at all,
+     no `publisher` and an empty `snippet`, so nothing else has to change.
+   - **One gap either way:** the page finds a quote by its transcript line `id`. The Python stage has no
+     line id (`ClaimInput` has `quote` only), so the claim detector must pass it through.
+   - **Until then:** PR #93 and the report do not depend on each other. Decide before both are merged.
+
 ## Check against the frontend
 
 Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, run
@@ -306,3 +324,7 @@ Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, ru
 Ready, talk or type, end). The exact request bodies the UI sends are in
 `tests/helpers/rooms.ts` and `tests/room-*.spec.ts`. Those tests mock the API, so
 passing them does not prove the backend works.
+
+For the answers the page reads after a debate, `npm run check:contract` runs the page's
+own checking code against your server and lists what it would refuse or hide. How to
+run it: [AI_HANDOFF.md](AI_HANDOFF.md) section 5.

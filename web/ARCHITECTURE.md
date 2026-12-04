@@ -177,6 +177,7 @@ when their turn comes. After a reload you rejoin muted.
 **Nothing in this section runs yet.** It is the plan in the
 [architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (sections 6 and 7) and
 question 6 in [API_CONTRACT.md](API_CONTRACT.md). Tài and Khoa have not agreed to question 6.
+Who sends what for the AI parts, and how to check it: [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ```mermaid
 flowchart LR

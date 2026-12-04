@@ -4,22 +4,12 @@ How to start the frontend, run the mock API, demo the microphone check, the live
 stage and typed turns, and what is built today. Commands are for PowerShell and
 run from `web/` unless a step says otherwise.
 
-## What this branch adds to `pa4`
+## Where things are
 
-Branch `feature/SCRUM-xx-typed-turns`. It builds on
-`feature/SCRUM-63-fg04-livekit-frontend` (PR #71), so merging it brings both.
-
-| Part | What it adds | Tests |
-| --- | --- | --- |
-| Live debate stage (SCRUM-63) | Shared 3-second countdown; clock as a progress bar with exact digits; timed-turn phases; speaker spotlight; mute; LiveKit audio with **Try again** when it drops; reload rejoins muted; 60-second wait when the partner drops; **End debate** with confirmation | `room-live.spec.ts`, `room-rules.spec.ts`, `room-audio.spec.ts` |
-| Wrap up (SCRUM-63) | **Debate finished** on the stage: how it ended, partner, length; the feedback report is marked "coming in a later release" | `room-wrap.spec.ts` |
-| Live audio settings (SCRUM-63) | Gear in the dock: microphone and speaker pickers, live mic meter, partner volume; "Your microphone stopped" alert with a truthful Mute button; a **No microphone found** notice offering **Type instead** (lobby and stage); the lobby test only needs the mic allowed, and the mic picked there is used in the debate | `room-audio-settings.spec.ts`, `room-audio.spec.ts`, `room-agree.spec.ts` |
-| Typed turns | **Type instead** of the microphone test; a **Typed turns** panel (500 characters, plain text, kept after reload); a voice debater can open it with **Type** | `room-type.spec.ts` |
-| Mock API | `web/mock-local/`: auth, accounts, admin, rooms, typed turns and a stand-in for LiveKit in memory, four accounts | Used by sections 2 to 5 |
-| Docs | [API_CONTRACT.md](API_CONTRACT.md) lists every room endpoint the backend must build; auth docs moved to [docs/api/](../docs/api/fg01-auth-contract.md); this guide | |
-
-Nothing here needs a backend change to merge: all room endpoints are still
-missing on the server (SCRUM-60, SCRUM-62), so the stage runs against the mock.
+The frontend work since PA4 is a stack of branches on `pa5`, one pull request each,
+merged in the order in [REVIEW.md](REVIEW.md) section 4. Section 6 below says what
+runs where today. What the server still has to build is in
+[API_CONTRACT.md](API_CONTRACT.md), and the AI parts in [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ## 1. Start the frontend
 
@@ -37,9 +27,9 @@ the mock (section 2) or the real backend (section 7).
 
 ## 2. Run the mock API
 
-The backend has no room endpoints yet, so rooms run only against
-`web/mock-local/`, a Vite plugin that fakes auth, rooms and typed turns in
-memory. It runs only with the dev server and is never part of `npm run build`.
+`web/mock-local/` is a Vite plugin that fakes the whole API in memory, including
+everything the real backend does not have yet (section 6). It runs only with the
+dev server and is never part of `npm run build`.
 `npm run dev` can stay running; the mock uses another port:
 
 ```powershell
@@ -66,8 +56,11 @@ register more accounts.
   `linh` to `sam` before opening it as Sam, or use the code.
 - Data lives in memory and resets when the server restarts.
 - Mocked: sign in, register, refresh, sign out, profile, sessions and signing
-  one out, account deletion, admin find/suspend/reactivate, topics, every room
-  endpoint and typed turns.
+  one out, account deletion, admin find/suspend/reactivate, topics and managing
+  them, every room endpoint, typed turns, extra time, concede, abuse reports and
+  the moderator's queue, debate history, transcripts, feedback reports and progress.
+- **Reports and captions are samples, and say so.** No AI and no speech-to-text
+  run. Only Linh's four latest seeded debates have a report.
 - Mocked without sound: the LiveKit connection (`mock-local/mockAudio.ts`). The
   browser opens the real microphone and shows its level, and the partner sees
   who is here, muted or speaking, and points of information. **You cannot hear
@@ -162,17 +155,20 @@ No microphone needed.
 
 ## 6. What is available now
 
-As of 2026-11-26, once this branch is merged into `pa4`:
+As of 2026-12-04. "Branch" means built on the frontend stack, not yet merged into `pa5`.
 
-| Area | Frontend | Backend | How to test |
+| Area | Frontend | Backend on `pa5` | How to test |
 | --- | --- | --- | --- |
-| FG-01 accounts: sign in, register, profile, sessions, sign out, delete, admin suspend | Built | Built (`api/authify`) | Real backend (section 7) |
+| FG-01 accounts: sign in, register, profile, sessions, sign out, delete, admin suspend | Merged | Built | Real backend (section 7) |
 | FG-01 recovery: forgot, verify, reset password | Off: "Account recovery is not available in this build" | Endpoints exist | Not testable in the UI |
-| FG-03 rooms: topics, create, invite code and link, join, full room, leave, cancel, agree, mic check, ready | Built | None yet (SCRUM-60) | Mock API (sections 2 and 3) |
-| FG-04 live stage: countdown, clock, end, wrap up | Built | None yet (SCRUM-60) | Mock API (section 4) |
-| FG-04 live audio: LiveKit, mute, spotlight, reconnect | Built | No token endpoint yet (SCRUM-62) | Automated tests only |
-| Typed turns | Built | None yet | Mock API (section 5) |
-| FG-02, FG-05 to FG-10: transcription, feedback, reports and the rest | Not built | Not built | Not available |
+| FG-03 rooms: create, invite, join, full room, leave, cancel, agree, mic check, ready | Merged | Built | Real backend or mock |
+| FG-04 live stage, LiveKit audio, typed turns, wrap-up | Merged | Built | Real backend for typed debates; voice needs LiveKit keys |
+| Speaking mark, turn mute, point of information | Branch | Nothing needed | Mock |
+| Concede, extra time | Branch | Questions 1, 2 | Mock |
+| Debate history, abuse reports, managing motions | Branch | Questions 3 to 5 | Mock |
+| Captions, transcript, marking a wrong line | Branch | Question 6 | Mock (fake captions) |
+| Feedback report, progress | Branch | Questions 7 to 9 | Mock (sample reports); `npm run check:contract` for a server's answers |
+| Fact-check | Branch (report's Evidence part) | PR #93 and #94, open | See question 9 |
 
 More room checks with the mock:
 
@@ -184,27 +180,27 @@ More room checks with the mock:
 | Open `#/rooms/<made-up id>` | "This room is not available" with a way home |
 | **Copy code** / **Copy invite link** | Copied confirmation |
 
-## 7. Real backend for FG-01 (two terminals)
+## 7. Real backend (two terminals)
 
 Run the API from a second worktree, a separate folder on the same repository.
 It keeps running while you switch branches in your main folder.
 
 **Create the worktree** (once, from the repository root). `--detach` means
-nothing can be committed to `pa4` from it:
+nothing can be committed to `pa5` from it:
 
 ```powershell
 git fetch origin
-git worktree add --detach ..\DebateSpeak-pa4 origin/pa4
+git worktree add --detach ..\DebateSpeak-pa5 origin/pa5
 ```
 
 Update it later with `git fetch origin` then
-`git -C ..\DebateSpeak-pa4 checkout --detach origin/pa4`. Remove it with
-`git worktree remove ..\DebateSpeak-pa4`.
+`git -C ..\DebateSpeak-pa5 checkout --detach origin/pa5`. Remove it with
+`git worktree remove ..\DebateSpeak-pa5`.
 
 **Terminal 1, backend:**
 
 ```powershell
-cd ..\DebateSpeak-pa4
+cd ..\DebateSpeak-pa5
 docker compose up -d db
 cd api\authify
 $env:DATABASE_URL="jdbc:postgresql://localhost:5432/debatespeak"
@@ -265,6 +261,11 @@ pictures of each screen in `ui-review/` (not committed):
 ```powershell
 npx playwright test --config mock-local/playwright.config.ts
 ```
+
+**A server's answers.** `npm run check:contract` runs the page's own checks on
+the transcript, report and progress a server sends; see
+[AI_HANDOFF.md](AI_HANDOFF.md) section 5. `tests/contract-examples.spec.ts` keeps
+the examples in `contract/` true to the page.
 
 `node scripts/review.mjs` runs all of the above and makes `ui-review/index.html` to
 look through the pictures. The steps to check by hand are in [REVIEW.md](REVIEW.md).
