@@ -4,6 +4,7 @@ import { ActionLink, Field } from '../components/ui';
 import { useSession } from '../auth/session';
 import { normalizeInviteCode } from '../inviteCode';
 import { useTopics } from '../rooms/useTopics';
+import { RecentDebates } from './DebateHistory';
 import './home.css';
 
 const order = (index: number) => ({ '--i': index }) as CSSProperties;
@@ -64,10 +65,7 @@ export function HomePage({ onPickTopic }: { onPickTopic: (topicId: string) => vo
           </li>)}
         </ul> : <p className="small" role="status">{failed ? 'Topics could not be loaded. You can still set up a room.' : 'Loading topics…'}</p>}
       </section>
-      <section className="home-section home-history" aria-labelledby="history-heading">
-        <h2 id="history-heading">Recent debates</h2>
-        <p className="muted">Your past debates will appear here in a later release.</p>
-      </section>
+      <RecentDebates />
     </div>
   </div>;
 }

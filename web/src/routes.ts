@@ -12,6 +12,7 @@ export const routes = [
   { path: '/verify-email', label: 'Verify email' },
   { path: '/rooms/new', label: 'Create room' },
   { path: '/profile', label: 'Profile' },
+  { path: '/profile/history', label: 'Debate history' },
   { path: '/account/sessions', label: 'Active sessions' },
   { path: '/account/delete', label: 'Delete account' },
   { path: '/admin/users', label: 'Manage accounts' },

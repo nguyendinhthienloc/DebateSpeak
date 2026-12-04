@@ -115,7 +115,8 @@ export default function App() {
       case '/welcome': return <WelcomePage />;
       case '/home': return <RequireSession title="Home"><HomePage onPickTopic={pickTopic} /></RequireSession>;
       case '/rooms/new': return <RequireSession title="Create room"><CreateRoomPage initialTopicId={topicId} /></RequireSession>;
-      case '/profile': return <ProfilePage onSignOut={signOut} />;
+      case '/profile':
+      case '/profile/history': return <ProfilePage atHistory={path === '/profile/history'} onSignOut={signOut} />;
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
       case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;
       case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage onSignOut={signOut} /></RequireSession>;
