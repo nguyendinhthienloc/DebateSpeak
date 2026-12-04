@@ -72,6 +72,25 @@ export interface Report extends ReportRow {
   context: { name: string; text: string }[];
 }
 
+/** A motion as admins manage it: retired ones included. `version` rises with every save. */
+export interface AdminTopic {
+  id: string;
+  motion: string;
+  category: string;
+  cefr_level: string;
+  vocabulary: string[];
+  is_active: boolean;
+  version: number;
+}
+
+export type TopicInput = Pick<AdminTopic, 'motion' | 'category' | 'vocabulary'> & { cefr_level: CefrLevel };
+
+export function isAdminTopic(value: unknown): value is AdminTopic {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string' && typeof value.category === 'string'
+    && typeof value.cefr_level === 'string' && typeof value.is_active === 'boolean' && typeof value.version === 'number'
+    && Array.isArray(value.vocabulary) && value.vocabulary.every(word => typeof word === 'string');
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type: 'bearer';
@@ -80,7 +99,7 @@ export interface TokenResponse {
 }
 
 export type AuthField = 'action' | 'email' | 'password' | 'display_name' | 'cefr_level' | 'code'
-  | 'native_language' | 'goals' | 'reason';
+  | 'native_language' | 'goals' | 'reason' | 'motion' | 'category' | 'vocabulary';
 export type FieldErrors = Partial<Record<AuthField, string>>;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

@@ -242,6 +242,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
 - **Report a problem.** A quiet text action at the bottom of the audio settings panel and on
   the wrap-up; never in the dock. The form takes the panel's place; on phones it carries its own End debate,
   because the sheet covers the dock. *Built 2026-12-03 on `feature/SCRUM-xx-report-problem`, hidden until the server supports it.*
+- **Motions.** Browse uses Home's topic cards on Cream, filters in one row above them; the motion list for
+  admins uses the account layout. A level match reads "Your level", never recommended or certified. *Built 2026-12-03 on `feature/SCRUM-xx-topics`.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
   streak wording on the wrap-up, Profile or Home.
 - **Profile history.** Below the form and links pane, a full-width Debate history list

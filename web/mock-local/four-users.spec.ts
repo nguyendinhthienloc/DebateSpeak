@@ -148,6 +148,48 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await expect(linh.locator('.history-row')).toHaveCount(24);
 });
 
+test('a moderator changes the motions, and a learner browses them', async ({ context }, info) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  const alex = await signIn(context, 'alex');
+  for (const page of [linh, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await go(linh, '/rooms/new');
+  await linh.getByRole('radio', { name: /Homework should be optional/ }).check({ force: true });
+  await shot(linh, '1-create');
+
+  await go(alex, '/admin/topics');
+  await shot(alex, '2-manage');
+  const row = alex.getByRole('listitem').filter({ hasText: 'Homework should be optional' });
+  await row.getByRole('button', { name: /^Retire/ }).click();
+  await row.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(alex.getByText('Motion retired.', { exact: true })).toBeVisible();
+  await alex.getByRole('button', { name: 'Add a motion', exact: true }).click();
+  await alex.getByLabel('Motion', { exact: true }).fill('Zoos should close');
+  await alex.getByLabel('Category', { exact: true }).fill('Environment');
+  await alex.getByRole('radio', { name: 'B1', exact: true }).check({ force: true });
+  await alex.getByLabel('Useful words (optional)', { exact: true }).fill('captivity\nwildlife');
+  await shot(alex, '3-add');
+  await alex.getByRole('button', { name: 'Save motion', exact: true }).click();
+  await expect(alex.getByText('Motion added.', { exact: true })).toBeVisible();
+
+  // Linh still has the old list: the server refuses, and nothing is chosen for Linh.
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.getByText('That motion is no longer available. Choose another one.', { exact: true })).toBeVisible();
+  await shot(linh, '4-retired');
+  await linh.getByRole('link', { name: 'Browse all motions', exact: true }).click();
+  await shot(linh, '5-browse');
+  await linh.getByRole('searchbox', { name: 'Search motions', exact: true }).fill('zebra');
+  await shot(linh, '6-no-match');
+  await linh.getByRole('searchbox', { name: 'Search motions', exact: true }).fill('zoo');
+  await linh.getByRole('button', { name: /Zoos should close/ }).click();
+  await expect(linh.getByText('Useful words: captivity, wildlife', { exact: true })).toBeVisible();
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.locator('.invite-code')).toBeVisible();
+  // Finished debates keep the motion that was retired.
+  await go(linh, '/profile/history');
+  await expect(linh.locator('.history-row').filter({ hasText: 'Homework should be optional' }).first()).toBeVisible();
+});
+
 test('a report reaches the moderator, who ends the debate for both', async ({ context }, info) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
   const linh = await signIn(context, 'linh');

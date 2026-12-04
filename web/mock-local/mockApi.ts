@@ -52,7 +52,7 @@ const topics = [
   ['Schools should teach financial literacy', 'Education', 'A2'],
   ['Governments should fund ocean research before space travel', 'Science', 'C1'],
   ['Artificial intelligence will create more jobs than it destroys', 'Technology', 'C1'],
-].map(([motion, category, cefr_level], index) => ({ id: `topic-${index + 1}`, motion, category, cefr_level }));
+].map(([motion, category, cefr_level], index) => ({ id: `topic-${index + 1}`, motion, category, cefr_level, vocabulary: index ? [] : ['peer pressure', 'screen time'], is_active: true, version: 1 }));
 
 const codeLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() {
@@ -221,6 +221,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       if (input.action === 'SUSPEND') { suspended.add(item.reported.id); endSessions(entry => entry.user_id === item.reported.id); }
       return [200, { status: 'resolved' }];
     }
+    if (path === '/admin/topics' && method === 'GET') return [200, { topics }];
     const action = /^\/admin\/users\/([0-9a-f-]{36})\/(suspend|reactivate)$/.exec(path);
     const target = users.find(user => (action ? user.id === action[1] : user.email === url.searchParams.get('email')?.toLowerCase()));
     if (!target) return fail(404, 'user_not_found');
@@ -231,7 +232,23 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     const { id, email, display_name, role, created_at } = target;
     return [200, { id, email, display_name, role, created_at, is_suspended: suspended.has(id) }];
   }
-  if (path === '/topics' && method === 'GET') return [200, { topics }];
+  if (path === '/topics' && method === 'GET') {
+    return [200, { topics: topics.filter(topic => topic.is_active).map(({ id, motion, category, cefr_level, vocabulary }) => ({ id, motion, category, cefr_level, vocabulary })) }];
+  }
+  if (path.startsWith('/topics')) {
+    if (me.role !== 'ADMIN') return fail(403, 'forbidden');
+    const { version, ...fields } = input;
+    if (path === '/topics' && method === 'POST') {
+      const topic = { id: `topic-${topics.length + 1}`, is_active: true, version: 1, ...fields } as typeof topics[number];
+      topics.push(topic);
+      return [201, topic];
+    }
+    const topic = topics.find(item => `/topics/${item.id}` === path);
+    if (!topic || method !== 'PATCH') return fail(404, 'topic_not_found');
+    if (version !== topic.version) return fail(409, 'stale_version');
+    Object.assign(topic, fields, { version: topic.version + 1 });
+    return [200, topic];
+  }
   if (path === '/me/debates' && method === 'GET') {
     rooms.forEach(settle);
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
@@ -245,7 +262,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
 
   if (path === '/rooms' && method === 'POST') {
-    const topic = topics.find(item => item.id === input.topic_id);
+    const topic = topics.find(item => item.id === input.topic_id && item.is_active);
     const minutes = Number(input.duration_minutes);
     if (!topic || ![5, 10, 15, 20].includes(minutes)) return fail(422, 'invalid_room');
     const side = input.side === 'FOR' || input.side === 'AGAINST' ? input.side : null;
