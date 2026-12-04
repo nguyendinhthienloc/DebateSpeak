@@ -12,6 +12,7 @@ const endings: Record<DebateRow['end_reason'], string> = {
 const reports: Record<DebateRow['report_status'], string> = {
   READY: 'Report ready', PROCESSING: 'Report in progress', UNAVAILABLE: 'Report not available',
 };
+const later = 'Your past debates will appear here in a later release.';
 const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 function Row({ row }: { row: DebateRow }) {
@@ -46,14 +47,14 @@ export function RecentDebates() {
       <h2 id="history-heading">Recent debates</h2>
       {debates.length > 0 && <ActionLink to="/profile/history" variant="text">See all</ActionLink>}
     </div>
-    {state === 'unsupported' ? <p className="muted">Your past debates will appear here in a later release.</p>
+    {state === 'unsupported' ? <p className="muted">{later}</p>
       : debates.length > 0 ? <ul className="history-list">{debates.slice(0, 3).map(row => <Row key={row.room_id} row={row} />)}</ul>
       : <Placeholder state={state} retry={retry} />}
   </section>;
 }
 
-/** Profile: every finished debate. `goTo` moves to the heading once everything above it has settled. */
-export function ProfileHistory({ goTo }: { goTo: boolean }) {
+/** The Debate history page: every finished debate. Moves to its heading once the list has settled. */
+export function ProfileHistory() {
   const { debates, state, retry, hasMore, more, showMore } = useDebates();
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -62,10 +63,10 @@ export function ProfileHistory({ goTo }: { goTo: boolean }) {
   useEffect(() => {
     // Never take the focus from someone who is already using the page.
     const idle = [null, document.body, document.getElementById('main')].includes(document.activeElement as HTMLElement | null);
-    if (!goTo || state === 'loading' || !idle) return;
+    if (state === 'loading' || !idle) return;
     heading.current?.focus();
     heading.current?.scrollIntoView();
-  }, [goTo, state]);
+  }, [state]);
 
   // Show more can disappear under the focus, so focus moves to the first new row.
   useEffect(() => {
@@ -73,10 +74,10 @@ export function ProfileHistory({ goTo }: { goTo: boolean }) {
     shown.current = debates.length;
   }, [debates]);
 
-  if (state === 'unsupported') return null;
   return <section className="profile-history" aria-labelledby="profile-history-heading">
-    <h2 id="profile-history-heading" ref={heading} tabIndex={-1}>Debate history</h2>
-    {debates.length > 0 ? <>
+    <h1 id="profile-history-heading" ref={heading} tabIndex={-1}>Debate history</h1>
+    {state === 'unsupported' ? <p className="muted">{later}</p>
+    : debates.length > 0 ? <>
       <ul className="history-list" ref={list}>{debates.map(row => <Row key={row.room_id} row={row} />)}</ul>
       {more === 'failed' && <p className="small" role="status">More debates could not be loaded.</p>}
       {hasMore && <button type="button" className="action action-secondary history-more" aria-disabled={more === 'loading'} onClick={showMore}>

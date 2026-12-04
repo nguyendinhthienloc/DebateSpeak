@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AccountNav } from '../components/AccountNav';
+import { AccountShell } from '../components/AccountNav';
 import { Note, PageHeading } from '../components/ui';
 import { AuthApiError, getReport, listReports, resolveReport } from '../auth/api';
 import type { Report, ReportAction, ReportRow } from '../auth/contracts';
@@ -41,7 +41,7 @@ export function AdminReportsPage({ onSignOut }: { onSignOut: () => void }) {
     document.getElementById('main')?.focus();
   }
 
-  return <div className="account-page profile-page account-form">
+  return <AccountShell current="/admin/reports" onSignOut={onSignOut}><div className="account-page account-form">
     <PageHeading title="Reports" />
     {!admin ? <p className="muted">Only administrators can review reports.</p>
       : report ? <ReportCard key={report.id} report={report} onBack={back} />
@@ -62,8 +62,7 @@ export function AdminReportsPage({ onSignOut }: { onSignOut: () => void }) {
           </li>)}
         </ul>)}
       </>}
-    <AccountNav current="/admin/reports" onSignOut={onSignOut} />
-  </div>;
+  </div></AccountShell>;
 }
 
 function ReportCard({ report, onBack }: { report: Report; onBack: (message?: string) => void }) {

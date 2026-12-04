@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AccountNav } from '../components/AccountNav';
+import { AccountShell } from '../components/AccountNav';
 import { Choices, Field, Note, PageHeading } from '../components/ui';
 import { AuthApiError, createTopic, listAdminTopics, updateTopic } from '../auth/api';
 import { cefrLevels, type AdminTopic, type CefrLevel, type FieldErrors } from '../auth/contracts';
@@ -43,7 +43,7 @@ export function AdminTopicsPage({ onSignOut }: { onSignOut: () => void }) {
   }
 
   const sorted = topics && [...topics].sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.motion.localeCompare(b.motion));
-  return <div className="account-page profile-page account-form">
+  return <AccountShell current="/admin/topics" onSignOut={onSignOut}><div className="account-page account-form">
     <PageHeading title="Manage motions" />
     {!admin ? <p className="muted">Only administrators can manage motions.</p>
       : editing ? <TopicForm key={editing === 'new' ? 'new' : editing.id} topic={editing === 'new' ? undefined : editing}
@@ -73,8 +73,7 @@ export function AdminTopicsPage({ onSignOut }: { onSignOut: () => void }) {
           </li>)}</ul>
         </>}
       </>}
-    <AccountNav current="/admin/topics" onSignOut={onSignOut} />
-  </div>;
+  </div></AccountShell>;
 }
 
 function TopicForm({ topic, categories, onBack }: { topic?: AdminTopic; categories: string[]; onBack: (message?: string) => void }) {
