@@ -9,7 +9,7 @@ Jira: SCRUM-85. Severity and status rules: [TEST_PLAN.md §7](TEST_PLAN.md#7-def
 
 | Bug ID | Title | Severity | Status | Linked test cases | Found by | Fix |
 |---|---|---|---|---|---|---|
-| BUG-01 | A stranger learns a LOBBY room's state from the ready endpoint | Low | Open | TC-SEC-03 | Lộc, 2026-12-04 | Pending (owner: Tài) |
+| BUG-01 | A stranger learns a LOBBY room's state from the ready endpoint | Low | Open | TC-SEC-03 | Lộc, 2026-12-04 | Pending (owner: Tài; Jira SCRUM-99) |
 
 ## Bug details
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
