@@ -254,6 +254,10 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   happened", "Try this". Quotes in points and answers are plain White chips. Scores stay closed under "Show scores": own
   only, no total. Verdicts are a word and an icon in a pill, never a colour. A missing part keeps its heading and a dashed
   box. *Built 2026-12-03 on `feature/SCRUM-xx-feedback-report`, hidden until the server supports it.*
+- **Progress.** At the top of Debate history, under "Your progress": one plain sentence per speaking measure (up, down or
+  about the same, first and last value) after 3 or more reports, then up to 3 patterns that came back, each linking to its
+  reports, then a Muted note that these are not a level or a grade. No charts, no score trends. *Built 2026-12-04 on
+  `feature/SCRUM-xx-progress-trends`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
   streak wording on the wrap-up, Profile or Home.
 - **Profile history.** Its own account page, Debate history, opened from the account menu

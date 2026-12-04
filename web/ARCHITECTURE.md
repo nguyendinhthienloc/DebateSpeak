@@ -194,6 +194,7 @@ flowchart LR
 | `workers/audio_pipeline.py` | Classes only. Nothing joins a LiveKit room, and no worker runs in `docker-compose.yml` |
 | Saving spoken lines, `GET /rooms/{id}/transcript` | Not built. Typed turns are saved |
 | Browser: feedback report page, marking a wrong line | Built, works on the mock with sample reports |
+| Browser: progress over the last reports (FR-51) | Built, works on the mock with sample reports |
 | AI analysis, `GET /rooms/{id}/feedback` | Not built. Question 7 in API_CONTRACT.md, not agreed |
 
 ## 7. Known problems

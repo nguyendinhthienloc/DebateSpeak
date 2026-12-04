@@ -114,7 +114,7 @@ every 5 s.
 
 Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
 `extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
-the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), captions and the transcript (built on `feature/SCRUM-xx-transcript`), and feedback and flags (built on `feature/SCRUM-xx-feedback-report`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), captions and the transcript (built on `feature/SCRUM-xx-transcript`), feedback and flags (built on `feature/SCRUM-xx-feedback-report`), and progress (built on `feature/SCRUM-xx-progress-trends`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -134,6 +134,7 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 | `PUT /rooms/{id}/transcript/{line_id}/flag` | the speaker of a `SPOKEN` line | | the line, `flagged: true` | 403, 404 | Architecture §7.5 |
 | `DELETE /rooms/{id}/transcript/{line_id}/flag` | the same person | | the line, `flagged: false` | 403, 404 | Architecture §7.5 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
+| `GET /me/progress` | signed in | | Progress, the caller's own | | FR-51 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
 - Snapshot gains `extension`: `null` or `{"requested_by","status":"PENDING"|"ACCEPTED"|"DECLINED","expires_at"}`.
@@ -187,6 +188,12 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
     Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
   - Score: `name`, `score` (0 to 100), `reason`, `contested`. Names in `language`: `GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`. Names in
     `summary`: `ARGUMENT_QUALITY`, `RELEVANCE`, `EVIDENCE`, `REASONING`, `REBUTTAL`, `COUNTERARGUMENTS`. The caller's only.
+- `Progress`: `reports`, `metrics`, `recurring`. `reports` is `[{"room_id","ended_at"}]`: the caller's last 5 `READY`
+  reports at most, **oldest first**. `metrics` has `words_per_minute`, `fillers_per_100_words`, `longest_pause_ms` and
+  `lexical_diversity`, each a list with one entry per report in the same order, a number or `null` (the same meaning as in
+  `Feedback`). `recurring` is `[{"kind","label","room_ids"}]`: a note kind that came back in 2 or more of those reports, most
+  frequent first, at most 3. `kind` is a note kind, `label` one plain sentence (no level, grade or score), `room_ids` the
+  reports it is in. Fewer than 3 reports is not an error: send what there is, and the page says how many more it needs.
 - No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
@@ -279,6 +286,16 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
    - **Retry:** only the missing parts, a limited number of times, and pressing it twice must not start two jobs.
    - **Evidence:** no source means no verdict; the page shows "Insufficient evidence" whatever is sent.
    - **Until then:** no `report_status`, so nothing opens the page. This frontend can merge first.
+
+8. **Can the server sum up a learner's last reports?** (asked 2026-12-04, FR-51, for Tài, Khoa and Tuấn)
+   - **Why:** FR-51 asks for progress over time, and the Debate history page now has a place for it.
+     It needs question 7 first: no reports, nothing to compare.
+   - **Change:** `GET /me/progress` and the `Progress` shape above. The numbers are the ones already in each report's
+     `metrics`; no new analysis.
+   - **Recurring:** count only notes whose quote passed the check in architecture §20.3, and leave out notes on a line
+     the speaker flagged. A pattern links to the reports it came from, so the learner can see the quotes.
+   - **No judgement:** the page says up, down or about the same, never better, worse, a level or a grade. Keep `label` the same way.
+   - **Until then:** a 404 hides the section, as for `GET /me/debates`. This frontend can merge first.
 
 ## Check against the frontend
 
