@@ -1,0 +1,36 @@
+{
+  "id": "6f1c2a9e-4b7d-4c8e-9a1f-000000000004",
+  "code": null,
+  "status": "ENDED",
+  "motion": "Cities should ban private cars from the centre",
+  "format": "FREE_FLOW",
+  "duration_seconds": 600,
+  "expires_at": "2026-12-04T09:30:00Z",
+  "started_at": "2026-12-04T09:00:03Z",
+  "ended_at": "2026-12-04T09:10:03Z",
+  "end_reason": "TIMER",
+  "ended_by": null,
+  "server_now": "2026-12-04T09:12:00Z",
+  "participants": [
+    {
+      "user_id": "user-linh",
+      "display_name": "Linh",
+      "side": "FOR",
+      "is_creator": true,
+      "ready": true,
+      "input": "VOICE"
+    },
+    {
+      "user_id": "user-sam",
+      "display_name": "Sam",
+      "side": "AGAINST",
+      "is_creator": false,
+      "ready": true,
+      "input": "TYPE"
+    }
+  ],
+  "extension": null,
+  "can_report": true,
+  "has_transcript": true,
+  "report_status": "READY"
+}
