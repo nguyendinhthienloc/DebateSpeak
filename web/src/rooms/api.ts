@@ -1,5 +1,6 @@
 import { clearSession, getAccessToken } from '../auth/session';
 import { isFeedback, type Feedback } from './feedback';
+import { isProgress, type Progress } from './progress';
 import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
@@ -47,6 +48,10 @@ export async function listTopics(signal: AbortSignal): Promise<Topic[]> {
 
 export function listDebates(page: number, signal: AbortSignal): Promise<DebatePage> {
   return request(`/me/debates?page=${page}`, 'GET', isDebatePage, signal);
+}
+
+export function getProgress(signal: AbortSignal): Promise<Progress> {
+  return request('/me/progress', 'GET', isProgress, signal);
 }
 
 export function getTranscript(roomId: string, signal: AbortSignal): Promise<Transcript> {

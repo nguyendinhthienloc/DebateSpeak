@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import { sampleFeedback } from './sampleFeedback';
+import { sampleFeedback, sampleMetrics } from './sampleFeedback';
 
 const password = 'debate-practice';
 const now = () => Date.now();
@@ -73,13 +73,27 @@ for (let past = 1; past <= 23; past += 1) {
     random_sides: true, expires_at: started, started_at: started, ended_at: started + (past % 4 ? 3 + (past % 7) : 10) * 60_000,
     end_reason: ['TIMER', 'MANUAL', 'CONCEDED', 'DISCONNECT'][past % 4], ended_by: past % 4 === 1 || past % 4 === 2 ? partner.id : null,
     seats: [linh, partner].map((user, index) => ({ user_id: user.id, side: (index + past) % 2 ? 'FOR' as const : 'AGAINST' as const, is_creator: index === 0, ready: true, input: 'VOICE' as const })),
-    turns: [], extension: null, report: past === 1 ? 'PROCESSING' : past === 2 ? 'READY' : undefined,
+    turns: [], extension: null, report: past === 1 ? 'PROCESSING' : past <= 4 ? 'READY' : undefined,
   });
 }
 
 const spokenTurns = (lines: [number, number, string, [number, number][]?][]) =>
   lines.map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
-// Linh's two latest debates have words, and so a sample report; the second one's is complete.
+// Linh's four latest debates have words, and so a sample report; all but the newest are complete.
+rooms[3].turns = spokenTurns([
+  [0, 2_000, 'Video games should count as a sport because players train every day.'],
+  [1, 18_000, 'Training every day does not make something a sport.'],
+  [0, 34_000, 'Millions of people watch the big tournaments.'],
+  [1, 50_000, 'People watch cooking shows too.'],
+  [0, 66_000, 'Cooking is not a competition with rules.'],
+]);
+rooms[2].turns = spokenTurns([
+  [0, 3_000, 'Online friends can help you when you feel alone.'],
+  [2, 20_000, 'But you cannot hug an online friend.'],
+  [0, 37_000, 'Most of my friends from school talk to me online anyway.'],
+  [2, 55_000, 'That is the same friend, not an online friend.'],
+  [0, 72_000, 'Then the difference is smaller than people think.'],
+]);
 rooms[1].turns = spokenTurns([
   [0, 3_000, 'Homework should be optional because students is tired after school.'],
   [1, 19_000, 'Tired students can still do twenty minutes.'],
@@ -275,6 +289,24 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     Object.assign(topic, fields, { version: topic.version + 1 });
     return [200, topic];
   }
+  if (path === '/me/progress' && method === 'GET') {
+    rooms.forEach(settle);
+    // The caller's last five finished reports, oldest first, with the same numbers as each report page.
+    const ready = rooms.filter(item => item.report === 'READY' && item.seats.some(seat => seat.user_id === me.id))
+      .sort((a, b) => (a.ended_at ?? 0) - (b.ended_at ?? 0)).slice(-5);
+    const values = ready.map(item => sampleMetrics(Math.max(0, rooms.indexOf(item))));
+    const ids = ready.map(item => item.id);
+    return [200, {
+      reports: ready.map(item => ({ room_id: item.id, ended_at: iso(item.ended_at ?? 0) })),
+      metrics: Object.fromEntries((['words_per_minute', 'fillers_per_100_words', 'longest_pause_ms', 'lexical_diversity'] as const)
+        .map(name => [name, values.map(value => value[name])])),
+      // Every sample report has these two notes on the caller's own lines.
+      recurring: ids.length < 2 ? [] : [
+        { kind: 'EVIDENCE', label: 'Sample pattern, no AI: a claim with nothing to back it up.', room_ids: ids },
+        { kind: 'CLARITY', label: 'Sample pattern, no AI: the sentence starts before the main idea is ready.', room_ids: ids },
+      ],
+    }];
+  }
   if (path === '/me/debates' && method === 'GET') {
     rooms.forEach(settle);
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
@@ -414,7 +446,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (action.startsWith('/feedback')) {
     if (!room.report) return fail(404, 'no_feedback');
-    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY');
+    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', Math.max(0, rooms.indexOf(room)));
     if (action === '/feedback' && method === 'GET') return [200, sample()];
     if (action === '/feedback/retry' && method === 'POST') {
       // The reply says the parts are being written; the next read has them.
