@@ -205,7 +205,7 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
   await page.route(`**/api/v1/rooms/${roomId}/end`, route => {
     ended += 1;
     endReason = route.request().postDataJSON()?.reason;
-    current = { ...current, status: 'ENDED', end_reason: endReason, ended_by: endReason === 'MANUAL' ? linhId : null, ended_at: new Date().toISOString() };
+    current = { ...current, status: 'ENDED', end_reason: endReason, ended_by: endReason === 'DISCONNECT' ? null : linhId, ended_at: new Date().toISOString() };
     return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
   });
   await page.goto(`/#/rooms/${roomId}`);

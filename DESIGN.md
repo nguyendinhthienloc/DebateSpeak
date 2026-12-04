@@ -236,7 +236,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   *Point of information built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`; Extend time is not.*
 - **End dialog.** End debate opens three choices: End for both of you, Concede the motion,
   Keep debating; Ask for 2 more minutes sits in the same dialog in free flow. End debate in
-  the dock is an outline control, not the stage's filled action.
+  the dock is an outline control, not the stage's filled action. Concede asks once more, with focus on
+  Keep debating. *Concede built 2026-12-03 on `feature/SCRUM-xx-concede`; Ask for 2 more minutes is not.*
 - **Report a problem.** A quiet text action at the bottom of the audio settings panel and on
   the wrap-up; never in the dock.
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or

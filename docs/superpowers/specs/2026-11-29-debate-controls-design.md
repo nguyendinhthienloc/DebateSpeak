@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -84,6 +84,7 @@ The user asked for "forfeit". Forfeit means a loser. PRODUCT.md puts learning ah
 
 - **Where:** End debate opens a dialog with three choices: **End for both of you**, **Concede the motion**, **Keep debating**. Concede has its own confirmation line: "You accept Sam's side of the motion. The debate ends for both of you."
 - **Result:** the room ends with `end_reason: CONCEDED` and `ended_by` = you. The wrap-up reads "You conceded the motion." or "Sam conceded the motion." No winner label, no score change, no count on Profile.
+- **Guards** *(added 2026-12-03)*: Concede appears once the countdown ends. The confirmation puts focus on Keep debating, and the second click of a double click does not count. If the server refuses, the debate stays on and the message says so.
 - **Report (PA5):** the judge sees the concession as part of the transcript, like any other move.
 
 ### 6. Report partner
