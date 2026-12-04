@@ -32,10 +32,10 @@ Each bug uses this form:
 - Severity / Status: Low / Open. Owner: Tài (`RoomService`).
 - Linked test cases: TC-SEC-03 (automated as `AccessControlTests.tcSec03_strangerLearnsNothingAboutLobbyRoom`, disabled until the fix).
 - Environment: `feature/SCRUM-80-backend-access-tests` (PR #96) on `pa5` at `1c81357`; Spring Boot 4.1.2, JDK 21, H2 in PostgreSQL mode.
-- Description: `RoomService.ready()` checks the room state before it checks that the caller has a seat. A signed-in user who is not in the room gets `409 invalid_room_state` instead of 403 or 404, which confirms the room exists and is not yet READY. The room itself is not changed.
+- Description: `RoomService.ready()` and `unready()` check the room state before they check that the caller has a seat. A signed-in user who is not in the room gets `409 invalid_room_state` instead of 403 or 404, which confirms the room exists and is not yet READY. The room itself is not changed.
 - Steps to reproduce:
   1. Learner A creates a room (`POST /api/v1/rooms`); it is in LOBBY.
   2. Learner B, who is not in the room, calls `PUT /api/v1/rooms/{id}/ready` with `{"consent":true,"input":"voice"}`.
 - Expected result: 403 (or 404) with "Room is not available", the same as `GET /rooms/{id}` for a stranger.
 - Actual result: `409 invalid_room_state`.
-- Fix: in `ready()` (and `unready()`, if it has the same order), call `requireSeat(room, user)` before the state check; then enable the disabled test.
+- Fix: in `ready()` and `unready()` (both check the state first), call `requireSeat(room, user)` before the state check; then enable the disabled test.
