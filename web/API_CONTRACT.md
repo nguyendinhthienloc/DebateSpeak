@@ -113,16 +113,18 @@ every 5 s.
 ## Proposed: debate controls (2026-11-29, not built)
 
 Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
-`extension` (built on `feature/SCRUM-xx-extend-time`) and `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+`extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
+and the reports rows (built on `feature/SCRUM-xx-report-problem`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- | --- |
 | `POST /rooms/{id}/end` | participant, `LIVE` | `{"reason":"CONCEDED"}` | Snapshot (`ENDED`) | 409 | FR-64 |
 | `POST /rooms/{id}/extension` | participant, `LIVE`, `FREE_FLOW` | `{"action":"REQUEST"\|"ACCEPT"\|"DECLINE"}` | Snapshot | 409 used, expired or own request | FR-63 |
-| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note","end_now"}` | `{"id"}` | 422 | FR-16, UC-03-08 |
-| `GET /admin/reports` | admin | | `{"reports":[Report]}` | 403 | FR-17, UC-03-09 |
-| `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"SUSPEND"}` | Report | 403, 409 | FR-17 |
+| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note"}` | `{"id"}` | 422, 429 | FR-16, UC-03-08 |
+| `GET /admin/reports` | admin | | `{"reports":[ReportRow]}` | 403 | FR-17, UC-03-09 |
+| `GET /admin/reports/{id}` | admin | | Report | 403, 404 | FR-17, UC-03-09 |
+| `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"END_DEBATE"\|"SUSPEND","reason"}` | `{"status":"resolved"}` | 403 own debate, 409 already decided or debate already over, 422 | FR-17 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
@@ -130,7 +132,18 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
   A request expires after 20 s; from then on every read returns it as `DECLINED`. One request per room,
   whatever the answer. Accepting adds 120 to `duration_seconds`, which moves the end time.
   The field must be present (`null` before any request): the UI offers more time only when it is.
-- `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
+- `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters, may be empty.
+  The snapshot gains `can_report: true` for a participant of a `LIVE` or `ENDED` room; the UI shows
+  Report a problem only then. The report is always about the other participant. Sending the same
+  reason and note again returns the first `id` (UC-03-08 A2). Nothing about a report may appear in
+  the other person's snapshot. To end the debate as well, the UI calls `end` with `MANUAL` afterwards.
+- `ReportRow`: `id`, `created_at`, `reason`, `motion`, `room_live`, `reported_name`, `reporter_name`. Undecided
+  only, live debates first, then oldest first, at most 50.
+- `Report`: a ReportRow plus `note`, `own_debate` (the caller took part in it) and
+  `context`: `[{"name","text"}]`, at most the last 10 transcript lines before the report.
+- `END_DEBATE` ends a `LIVE` room with the new `end_reason` `MODERATED`, `ended_by: null`. `SUSPEND` uses the
+  existing suspension and also ends the room if it is `LIVE`. Both must stop the audio on the server
+  (delete the LiveKit room). `reason` is 1 to 500 characters and is kept with the admin who decided.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
@@ -178,6 +191,18 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
      `started_at + duration_seconds`).
    - **Until then:** the path returns 404 and the UI keeps the "later release" text. This
      frontend can merge first.
+
+4. **Can the backend add abuse reports and the moderator queue?** (asked 2026-12-03, FR-16, FR-17)
+   - **Why:** strangers meet here by voice. Today the only answer to abuse is to leave, and nobody
+     ever finds out.
+   - **Change:** one `abuse_reports` table (room, reporter, reported, reason, note, created, decided
+     by, outcome, reason, decided at), the four rows above, and `can_report` in the snapshot.
+     `requireAdmin` and `suspendUser` already exist; call them.
+   - **A suspended person keeps talking today:** `suspendUser` blocks their API calls, but an open
+     LiveKit connection stays up until it drops. Deleting the LiveKit room on `END_DEBATE` and
+     `SUSPEND` closes that gap.
+   - **Until then:** no `can_report`, so no button; the admin page says reports are not available on
+     this server yet. This frontend can merge first.
 
 ## Check against the frontend
 

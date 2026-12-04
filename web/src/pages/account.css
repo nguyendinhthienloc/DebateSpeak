@@ -135,6 +135,12 @@
 .delete-confirm { display: flex; align-items: flex-start; gap: .75rem; font-weight: 400; cursor: pointer; }
 .delete-confirm input { width: 1.25rem; min-width: 1.25rem; height: 1.25rem; min-height: 1.25rem; margin-top: .125rem; padding: 0; accent-color: var(--ink); }
 .admin-user .account-fields { width: 100%; margin-top: .75rem; }
+.report-card > * { max-width: 100%; overflow-wrap: anywhere; }
+.report-card > .action-text { padding-inline: 0; }
+.report-card h3 { margin-top: .5rem; font-size: var(--type-medium); font-weight: 700; }
+.report-card .session-current { margin-left: .5rem; }
+.report-quote { white-space: pre-wrap; }
+.report-lines { display: flex; flex-direction: column; gap: .375rem; margin: 0; padding: 0; list-style: none; }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin-inline: -12px; }
 /* Current page: ink text and a yellow bar under the text only (inset by the 12px link padding). */
 .header-actions .action-text { color: var(--on-ink); }

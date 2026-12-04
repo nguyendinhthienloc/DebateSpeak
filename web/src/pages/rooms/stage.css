@@ -166,6 +166,25 @@
   .audio-panel { position: fixed; inset: auto 0 0; max-height: 70svh; overflow-y: auto; border-radius: var(--surface-radius) var(--surface-radius) 0 0; }
 }
 
+/* Report a problem: in the audio settings' place on the stage, a White pane on the wrap-up. */
+.report-form { display: flex; flex-direction: column; gap: 12px; }
+.report-form h2 { font-size: 1.25rem; font-weight: var(--weight-display); }
+.report-form [tabindex="-1"]:focus { outline: none; }
+.report-form [tabindex="-1"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.report-also { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.report-also input { width: 20px; min-width: 20px; height: 20px; min-height: 20px; padding: 0; accent-color: var(--ink); }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-actions .action, .action.report-open { width: auto; }
+.action.report-open { align-self: flex-start; padding-inline: 0; }
+.report-pane { width: min(26rem, 100%); padding: 16px; color: var(--ink); border-radius: var(--surface-radius); background: var(--surface); }
+.report-pane :focus-visible { outline-color: var(--ink); }
+.report-link { align-self: flex-start; min-height: 44px; }
+@media (min-width: 760px) {
+  .report-panel { max-height: calc(100svh - 8rem); overflow-y: auto; }
+  /* The dock's own End debate is in plain sight here. */
+  .report-actions .report-end { display: none; }
+}
+
 /* Wrap up: the stage stays, with plain facts and no scores. */
 .wrap-body { display: flex; flex-direction: column; gap: 1.25rem; max-width: 48rem; padding-block: clamp(1rem, 6vh, 4rem); }
 .wrap-title { color: var(--accent); font-size: clamp(2.75rem, 1.5rem + 5vw, 5.5rem); line-height: .95; }

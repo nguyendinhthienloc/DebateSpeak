@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from '../../auth/session';
 import { countdownLeft } from '../../rooms/clock';
-import type { RoomSnapshot } from '../../rooms/contracts';
+import type { ReportState, RoomSnapshot } from '../../rooms/contracts';
 import { fatal, useRoom } from '../../rooms/useRoom';
 import { AgreeView } from './AgreeView';
 import { InviteView } from './InviteView';
@@ -30,6 +30,7 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
   const staged = room?.status === 'LIVE' || room?.status === 'ENDED';
   useEffect(() => { onStage(staged); }, [staged, onStage]);
   useEffect(() => () => onStage(false), [onStage]);
+  const [report, setReport] = useState<ReportState>();
   const [seen, setSeen] = useState(room);
   const [partnerLeft, setPartnerLeft] = useState<string>();
   const [left, setLeft] = useState(false);
@@ -54,7 +55,7 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
     {room.status === 'CANCELLED' ? <Closed room={room} userId={session?.user.id} />
       : room.status === 'LOBBY' ? <InviteView room={room} onChange={apply} partnerLeft={partnerLeft} />
       : room.status === 'READY' ? <AgreeView room={room} onChange={apply} onLeft={() => setLeft(true)} onMicChoice={setMicId} />
-      : room.status === 'LIVE' ? <LiveStage room={room} onChange={apply} rejoined={rejoined} deviceId={micId} />
-      : <WrapUp room={room} userId={session?.user.id} />}
+      : room.status === 'LIVE' ? <LiveStage room={room} onChange={apply} rejoined={rejoined} deviceId={micId} report={report} onReport={setReport} />
+      : <WrapUp room={room} userId={session?.user.id} report={report} onReport={setReport} />}
   </div>;
 }

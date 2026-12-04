@@ -3,7 +3,7 @@ import { useSession } from '../auth/session';
 
 /** The links shared by every signed-in account page. Delete account stands apart from the everyday ones. */
 export function AccountNav({ current, onSignOut }: {
-  current: '/profile' | '/account/sessions' | '/account/delete' | '/admin/users'; onSignOut: () => void;
+  current: '/profile' | '/account/sessions' | '/account/delete' | '/admin/users' | '/admin/reports'; onSignOut: () => void;
 }) {
   const { session } = useSession();
   return <nav className="account-secondary" aria-label="Account settings">
@@ -11,6 +11,7 @@ export function AccountNav({ current, onSignOut }: {
     <ActionLink to="/forgot-password" variant="text">Change password</ActionLink>
     <ActionLink to="/account/sessions" variant="text" current={current === '/account/sessions'}>Active sessions</ActionLink>
     {session?.user.role === 'ADMIN' && <ActionLink to="/admin/users" variant="text" current={current === '/admin/users'}>Manage accounts</ActionLink>}
+    {session?.user.role === 'ADMIN' && <ActionLink to="/admin/reports" variant="text" current={current === '/admin/reports'}>Reports</ActionLink>}
     <button type="button" className="action action-text" onClick={onSignOut}>Sign out</button>
     <div className="account-danger">
       <ActionLink to="/account/delete" variant="text" current={current === '/account/delete'}>Delete account</ActionLink>
