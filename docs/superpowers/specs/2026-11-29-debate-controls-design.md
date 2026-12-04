@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -49,10 +49,17 @@ Timed turns run Opening (60 s each) → Rebuttal (45 s each) → Cross-talk (2 m
 - **Who:** in Opening, Rebuttal and Closing, the voice debater who does not hold the turn. Cross-talk and free flow never mute anyone.
 - **How:** the off-turn browser mutes its own published track at the phase boundary (LiveKit `setMicrophoneEnabled(false)`). **This is a soft mute.** A modified client can bypass it. It keeps the format; it is not a security control. Server-side enforcement would need a backend change and is out of scope.
 - **Warning:** five seconds before your turn ends, a polite status reads "Your turn ends in 5 seconds". No flash, no colour change, no sound.
-- **While muted by the turn:** the Mute button reads "Muted · Sam's turn" and is disabled with that explanation. The level mark is replaced by the muted state. Point of information (below) is the only way to speak.
+- **While muted by the turn:** ~~the Mute button reads "Muted · Sam's turn" and is disabled with that explanation.~~ *Changed 2026-12-03, user's decision:* the status line reads "Muted · Sam's turn" and Mute becomes a **Stay muted** toggle. Pressed, your mic does not open when the turn mute lifts. The level mark is replaced by the muted state. Point of information (below) is the only way to speak.
 - **Turn returns:** your mic reopens only if you were unmuted when the turn muted you. If you had muted yourself, you stay muted. The status reads "Your turn · mic on" or "Your turn · you are muted".
 - **Typed debaters:** Send is disabled off-turn in turn phases, with "You can send when it's your turn". Typing a draft is still allowed.
 - **Reload:** follows UC-04-03: rejoin muted, whatever the phase.
+
+Added 2026-12-03, before the build:
+
+- **Your mic never opens as a surprise.** Five seconds before the turn mute lifts, an off-turn voice debater who is not self-muted reads "Your mic opens in 5 seconds". Cross-talk lifts it too, and then reads "Cross-talk · mic on" or "Cross-talk · you are muted".
+- **Typing:** the off-turn Send lock applies to everyone, because a voice debater can type too.
+- **Time is up:** the last turn's mute holds until the server ends the room.
+- **Starting off-turn:** the mic is first opened at your first turn, on the microphone picked in the lobby.
 
 ### 3. Point of information (timed turns only)
 
@@ -60,6 +67,8 @@ Timed turns run Opening (60 s each) → Rebuttal (45 s each) → Cross-talk (2 m
 - **Holder sees:** a small White card above the dock, "Sam offers a point", with **Accept** and **Decline**. It does not cover the spotlight and does not take focus. It closes by itself after 10 seconds (counted as declined, no message to the offerer beyond "Not taken").
 - **Accepted:** the offerer's mic opens for 15 seconds (or they may send one typed turn). A slim bar on their chip shows the 15 seconds. The turn holder's clock keeps running. After 15 seconds the soft mute returns.
 - **Limit:** one offer per opponent turn. This stops it from being used to interrupt.
+- **Self-muted offerer** *(added 2026-12-03)*: an accepted point lifts the turn mute only. Someone who had muted themselves stays muted and can press Unmute; the status reads "Your point · mic on" or "Your point · you are muted".
+- **Messages** *(added 2026-12-03)*: topic `poi`, JSON `{"action":"offer"|"accept"|"decline","turn":<phase index, 0 to 6>}`, reliable. A message for another turn, or a second offer in the same turn, is ignored. If no answer arrives in 12 seconds the offerer reads "Not taken". A point ends with the turn. Offers need a connected partner. A reload forgets the offer, so the one-offer limit is as soft as the mute.
 - **Transport:** LiveKit data messages between the two browsers; no server state. POI events are not saved, so the report cannot mention them. Saving them is a later decision.
 
 ### 4. Extend time (free flow only)

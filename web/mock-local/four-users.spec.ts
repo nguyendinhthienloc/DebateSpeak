@@ -105,6 +105,55 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await shot(sam, '7-wrap');
 });
 
+test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
+  test.setTimeout(150_000);
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  const sam = await signIn(context, 'sam');
+  for (const page of [linh, sam]) await expect(page).toHaveURL(/#\/home$/);
+  await go(linh, '/rooms/new');
+  await linh.getByRole('radio', { name: 'Timed turns', exact: true }).check({ force: true });
+  await linh.getByRole('radio', { name: 'For', exact: true }).check({ force: true });
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.locator('.invite-code')).toBeVisible();
+  await join(sam, (await linh.locator('.invite-code').innerText()).replace(/\s/g, ''));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  for (const page of [linh, sam]) {
+    await page.bringToFront();
+    await page.getByRole('checkbox', { name: 'I agree for this debate' }).check();
+    await page.getByRole('button', { name: 'Test microphone', exact: true }).click();
+    const ready = page.getByRole('button', { name: "I'm ready", exact: true });
+    await expect(ready).toBeEnabled({ timeout: 10_000 });
+    await ready.click();
+  }
+
+  // Opening, For: Linh speaks and Sam is muted by the turn.
+  await expect(linh.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
+  await shot(sam, '1-turn-muted');
+
+  await sam.getByRole('button', { name: 'Offer a point', exact: true }).click({ timeout: 20_000 });
+  const card = linh.getByRole('group', { name: 'Sam offers a point', exact: true });
+  await expect(card).toBeVisible();
+  await shot(linh, '2-point-card');
+  await card.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(sam.getByText('Your point · mic on', { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await shot(sam, '3-point-open');
+  await shot(linh, '4-point-partner');
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
+
+  // Opening, Against: the two swap.
+  await expect(sam.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(linh.getByText("Muted · Sam's turn", { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await sam.getByRole('button', { name: 'End debate', exact: true }).click();
+  await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
+});
+
 test('sessions, suspension and deletion work between accounts', async ({ context, browser }, info) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
   const mai = await signIn(context, 'mai');

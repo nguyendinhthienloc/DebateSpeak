@@ -217,6 +217,8 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
   }
   return {
     set(room: Record<string, unknown>) { current = { ...room }; },
+    /** Moves the debate to this many seconds in. The page follows at its next poll, within 5 s. */
+    jumpTo(elapsed: number) { current = { ...current, started_at: new Date(Date.now() - elapsed * 1000).toISOString() }; },
     ended: () => ended,
     endReason: () => endReason,
     turns: () => sent,
