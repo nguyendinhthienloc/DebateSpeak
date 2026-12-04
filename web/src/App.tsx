@@ -14,6 +14,7 @@ import { CreateRoomPage } from './pages/rooms/CreateRoomPage';
 import { defaultSetup } from './rooms/contracts';
 import { JoinDialog } from './pages/rooms/JoinDialog';
 import { RoomPage } from './pages/rooms/RoomPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 import { TopicsPage } from './pages/TopicsPage';
 import { TranscriptPage } from './pages/TranscriptPage';
 import { WelcomePage } from './pages/WelcomePage';
@@ -34,7 +35,7 @@ export default function App() {
   const path = useRoute();
   const route = routes.find(item => item.path === path);
   const dynamic = matchDynamicRoute(path);
-  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : 'Page not found');
+  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : dynamic?.kind === 'feedback' ? 'Feedback report' : 'Page not found');
   const main = useRef<HTMLElement>(null);
   // Kept here so browsing the motions does not lose the other choices.
   const [setup, setSetup] = useState(defaultSetup);
@@ -111,6 +112,7 @@ export default function App() {
   function page() {
     if (dynamic?.kind === 'room') return <RequireSession title="Room"><RoomPage roomId={dynamic.roomId} onStage={setStage} /></RequireSession>;
     if (dynamic?.kind === 'transcript') return <RequireSession title="Transcript"><TranscriptPage roomId={dynamic.roomId} /></RequireSession>;
+    if (dynamic?.kind === 'feedback') return <RequireSession title="Feedback report"><FeedbackPage roomId={dynamic.roomId} /></RequireSession>;
     if (dynamic?.kind === 'join') return <RequireSession title="Home"><HomePage onPickTopic={pickTopic} /><JoinDialog code={dynamic.code} /></RequireSession>;
     switch (path) {
       case '/sign-in': return <SignInPage registered={registeredUser} expired={expired} notice={notice} onSignedIn={signedIn} />;

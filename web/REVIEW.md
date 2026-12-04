@@ -1,6 +1,6 @@
 # Review script: check the web app by hand
 
-For whoever reviews the frontend branches. Two parts: one command, then about 25 minutes of
+For whoever reviews the frontend branches. Two parts: one command, then about 35 minutes of
 clicking with the four mock accounts. Everything here runs on the mock. Passing it says nothing
 about the real backend or real LiveKit sound.
 
@@ -26,6 +26,7 @@ Open `web/ui-review/index.html`. Every screen is there twice, desktop (1440px) a
 | `5-motions` | Create room, manage, add, retired motion, browse, no match |
 | `6-transcript` | Transcript, wrap-up with its link |
 | `7-accounts` | Profile, sessions, admin, delete |
+| `8-feedback` | History links, report with missing parts, full report, scores open, a line marked as wrong |
 
 The folder is not committed. Each run replaces it, so **copy it first if you want to
 compare before and after**.
@@ -34,7 +35,7 @@ compare before and after**.
 action that does not stand out; wording that promises something that does not exist; anything outside
 Cream & Yellow.
 
-**Not a fault:** pictures of a whole page show a bottom bar, a dialog's shade or **Skip to content** in
+**Not a fault:** pictures of a whole page show a bottom bar or a dialog's shade in
 the middle of the page, because those are fixed to the window. **Preview screen** exists only in
 development.
 
@@ -86,19 +87,32 @@ More cases are in [DEV_GUIDE.md](DEV_GUIDE.md), sections 3 to 5.
 | 16 | **Download text**, open the file | The same lines |
 | 17 | Copy the address after `#`, open it as Alex | Not shown: Alex was not in that debate |
 
-### E. Without a mouse, and on a phone
+### E. The feedback report (step 11)
+
+The reports are samples. No AI wrote them, so judge the page, not the advice.
 
 | # | Do | See |
 | --- | --- | --- |
-| 18 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
-| 19 | Browser zoom 200% | Nothing cut off, no sideways scroll |
-| 20 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
+| 18 | Linh: **Account**, **Debate history**, **Open report** on the newest "Report in progress" | Evidence "could not be made", Practice next "still being written", the rest is there |
+| 19 | **Try the missing parts again**, then **Check again** | The missing parts arrive |
+| 20 | Look under the list of parts | "1 item was left out because its quote is not in the transcript." The sample has an invented quote on purpose |
+| 21 | **Show scores** under Summary | Closed until you open it; a reason for each, no total, nothing about Sam |
+| 22 | A note: **See it in the transcript**, then **Back to the note** | To the line and back |
+| 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says scores do not change. Sam's lines have no such button |
+
+### F. Without a mouse, and on a phone
+
+| # | Do | See |
+| --- | --- | --- |
+| 24 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
+| 25 | Browser zoom 200% | Nothing cut off, no sideways scroll |
+| 26 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
 
 ## 3. Known, please do not report again
 
 - On a phone the open **Typed turns** sheet covers **End debate** and the gear. **Close** brings them back.
   This was chosen so the clock and the speaker stay in view.
-- History rows say "Report ready", but there is no report page to open yet (step 11).
+- Most history rows say "Report not available": only Linh's two latest seeded debates have a sample report.
 - Welcome still marks audio and transcript "Coming in a later release".
 - Recovery pages say "not available in this build".
 - Problems in the audio path: [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
@@ -118,6 +132,7 @@ Each branch is stacked on the one before. Compare with that one, not with `pa4`:
 | 7 | `topics` | `src/pages/TopicsPage.tsx`, `src/pages/AdminTopicsPage.tsx` |
 | 8 | `transcript` | `src/rooms/captions.ts`, `src/pages/TranscriptPage.tsx` |
 | 9 | `web-guide` | These documents, `scripts/review.mjs` |
+| 10 | `feedback-report` | `src/rooms/feedback.ts`, `src/pages/FeedbackPage.tsx` |
 
 ```powershell
 git diff feature/SCRUM-xx-topics...feature/SCRUM-xx-transcript

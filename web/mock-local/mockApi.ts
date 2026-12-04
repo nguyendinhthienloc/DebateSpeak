@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
+import { sampleFeedback } from './sampleFeedback';
 
 const password = 'debate-practice';
 const now = () => Date.now();
@@ -19,7 +20,7 @@ interface Room {
   id: string; code: string | null; status: 'LOBBY' | 'READY' | 'LIVE' | 'ENDED' | 'CANCELLED'; motion: string;
   format: 'FREE_FLOW' | 'TIMED_TURNS'; duration_seconds: number; random_sides: boolean; expires_at: number;
   started_at: number | null; ended_at: number | null; end_reason: string | null; ended_by: string | null; seats: Seat[];
-  turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][] }[];
+  turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][]; flagged?: boolean }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
   report?: 'READY' | 'PROCESSING';
 }
@@ -72,18 +73,28 @@ for (let past = 1; past <= 23; past += 1) {
     random_sides: true, expires_at: started, started_at: started, ended_at: started + (past % 4 ? 3 + (past % 7) : 10) * 60_000,
     end_reason: ['TIMER', 'MANUAL', 'CONCEDED', 'DISCONNECT'][past % 4], ended_by: past % 4 === 1 || past % 4 === 2 ? partner.id : null,
     seats: [linh, partner].map((user, index) => ({ user_id: user.id, side: (index + past) % 2 ? 'FOR' as const : 'AGAINST' as const, is_creator: index === 0, ready: true, input: 'VOICE' as const })),
-    turns: [], extension: null, report: past === 1 ? 'PROCESSING' : past % 5 ? 'READY' : undefined,
+    turns: [], extension: null, report: past === 1 ? 'PROCESSING' : past === 2 ? 'READY' : undefined,
   });
 }
 
+const spokenTurns = (lines: [number, number, string, [number, number][]?][]) =>
+  lines.map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
+// Linh's two latest debates have words, and so a sample report; the second one's is complete.
+rooms[1].turns = spokenTurns([
+  [0, 3_000, 'Homework should be optional because students is tired after school.'],
+  [1, 19_000, 'Tired students can still do twenty minutes.'],
+  [0, 35_000, 'Many studies show that homework does not help young children.'],
+  [1, 52_000, 'Without homework nobody will practise at all.'],
+  [0, 70_000, 'Practice can happen in class.'],
+]);
 // One report is waiting, so Alex's queue is not empty on a fresh start.
-rooms[0].turns = ([
+rooms[0].turns = spokenTurns([
   [0, 4_000, 'Um, private cars are very noisy, and they, they fill the streets.', [[26, 31]]],
   [1, 21_000, 'Noise is not a reason to ban something. Buses are noisy too.'],
   [0, 38_000, 'One bus carries fifty people. One car carries one.'],
   [1, 60_000, 'You are too slow to debate me.'],
   [0, 65_000, 'Please keep to the motion.'],
-] as [number, number, string, [number, number][]?][]).map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
+]);
 reports.push({ id: randomUUID(), created_at: rooms[0].ended_at ?? now(), room: rooms[0], reporter: users[0], reported: users[1], reason: 'HARASSMENT', note: 'Kept insulting my English.', decided: false });
 
 /** Applies expiry and the time limit before every read and write, like RoomService.settle. */
@@ -97,7 +108,7 @@ function settle(room: Room) {
   if (room.extension?.status === 'PENDING' && now() >= room.extension.expires_at) room.extension.status = 'DECLINED';
 }
 
-/** Typed debates only: the mock has no speech-to-text. Linh's latest debate has a spoken sample. */
+/** Typed debates only: the mock has no speech-to-text. Linh's two latest debates have spoken samples. */
 const hasTranscript = (room: Room) => room.status === 'ENDED' && room.turns.length > 0;
 
 function view(room: Room) {
@@ -109,10 +120,14 @@ function view(room: Room) {
     ...(room.status === 'LIVE' || room.status === 'ENDED' ? { can_report: true } : {}),
     ...(room.status === 'LIVE' && room.seats.some(seat => seat.input === 'VOICE') ? { captions: 'ON' } : {}),
     ...(hasTranscript(room) ? { has_transcript: true } : {}),
+    ...(room.status === 'ENDED' ? { report_status: room.report ?? 'UNAVAILABLE' } : {}),
     extension: room.extension && { ...room.extension, expires_at: iso(room.extension.expires_at) },
     participants: room.seats.map(seat => ({ ...seat, display_name: users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner' })),
   };
 }
+
+const line = (turn: Room['turns'][number]) => ({ id: String(turn.seq), user_id: turn.user_id, at_ms: turn.at_ms, text: turn.text, source: turn.spoken ? 'SPOKEN' : 'TYPED',
+  ...(turn.unclear ? { unclear: turn.unclear } : {}), ...(turn.spoken ? { flagged: turn.flagged ?? false } : {}) });
 
 function deviceName(agent = '') {
   const browser = /Edg\//.test(agent) ? 'Edge' : /Firefox\//.test(agent) ? 'Firefox' : /Chrome\//.test(agent) ? 'Chrome' : 'Browser';
@@ -309,7 +324,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return [200, view(room)];
   }
 
-  const match = /^\/rooms\/([0-9a-f-]{36})(\/[a-z]+)?$/.exec(path);
+  const match = /^\/rooms\/([0-9a-f-]{36})(\/[a-z]+(?:\/\d+\/flag|\/retry)?)?$/.exec(path);
   const room = match && rooms.find(item => item.id === match[1]);
   if (!room || !room.seats.some(seat => seat.user_id === me.id)) return fail(404, 'room_not_found');
   settle(room);
@@ -387,7 +402,26 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (!hasTranscript(room)) return fail(404, 'no_transcript');
     return [200, { status: room === rooms[0] ? 'PARTIAL' : 'COMPLETE', motion: room.motion, started_at: iso(room.started_at ?? 0),
       participants: room.seats.map(item => ({ user_id: item.user_id, side: item.side, display_name: users.find(user => user.id === item.user_id)?.display_name ?? null })),
-      lines: room.turns.map(turn => ({ id: String(turn.seq), user_id: turn.user_id, at_ms: turn.at_ms, text: turn.text, source: turn.spoken ? 'SPOKEN' : 'TYPED', ...(turn.unclear ? { unclear: turn.unclear } : {}) })) }];
+      lines: room.turns.map(line) }];
+  }
+  const flag = /^\/transcript\/(\d+)\/flag$/.exec(action);
+  if (flag) {
+    const turn = room.turns.find(item => String(item.seq) === flag[1]);
+    if (!turn || !hasTranscript(room)) return fail(404, 'no_line');
+    if (turn.user_id !== me.id || !turn.spoken) return fail(403, 'not_your_spoken_line');
+    turn.flagged = method === 'PUT';
+    return [200, line(turn)];
+  }
+  if (action.startsWith('/feedback')) {
+    if (!room.report) return fail(404, 'no_feedback');
+    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY');
+    if (action === '/feedback' && method === 'GET') return [200, sample()];
+    if (action === '/feedback/retry' && method === 'POST') {
+      // The reply says the parts are being written; the next read has them.
+      const before = { ...sample(), can_retry: false, evidence: { status: 'PROCESSING' }, practice: { status: 'PROCESSING' } };
+      room.report = 'READY';
+      return [202, before];
+    }
   }
   if (action === '/turns' && method === 'GET') {
     const after = Number(url.searchParams.get('after') ?? 0);

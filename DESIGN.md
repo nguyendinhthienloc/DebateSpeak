@@ -248,12 +248,18 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   the speaker's name, at most three lines, dimmer while partial, and are never announced. The transcript is one
   White pane with divided rows; unsure words get a dotted underline and the word "unclear" for screen readers.
   *Built 2026-12-03 on `feature/SCRUM-xx-transcript`, hidden until the server supports it.*
+- **Feedback report.** One Cream page: heading, notice, the list of parts, then Summary (the only Ink pane), Language,
+  Argument, Evidence, Practice next and Transcript. A note is a White card: the quote on a Yellow 8px chip, "What
+  happened", "Try this". Quotes in points and answers are plain White chips. Scores stay closed under "Show scores": own
+  only, no total. Verdicts are a word and an icon in a pill, never a colour. A missing part keeps its heading and a dashed
+  box. *Built 2026-12-03 on `feature/SCRUM-xx-feedback-report`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
   streak wording on the wrap-up, Profile or Home.
 - **Profile history.** Below the form and links pane, a full-width Debate history list
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
-  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards,
-  because a row opens nothing yet. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`.*
+  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;
+  a row carries text links to its report and transcript when they exist. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`,
+  the links on `feature/SCRUM-xx-transcript` and `feature/SCRUM-xx-feedback-report`.*
 
 ## SCRUM-61 room flow — November 19, 2026
 

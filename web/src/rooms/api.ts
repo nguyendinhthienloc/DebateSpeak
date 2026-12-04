@@ -1,5 +1,6 @@
 import { clearSession, getAccessToken } from '../auth/session';
-import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TypedTurn } from './contracts';
+import { isFeedback, type Feedback } from './feedback';
+import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -50,6 +51,21 @@ export function listDebates(page: number, signal: AbortSignal): Promise<DebatePa
 
 export function getTranscript(roomId: string, signal: AbortSignal): Promise<Transcript> {
   return request(`/rooms/${encodeURIComponent(roomId)}/transcript`, 'GET', isTranscript, signal);
+}
+
+/** The speaker marks their own line as not their words, or takes that back. */
+export function flagLine(roomId: string, lineId: string, flagged: boolean, signal: AbortSignal): Promise<TranscriptLine> {
+  return request(`/rooms/${encodeURIComponent(roomId)}/transcript/${encodeURIComponent(lineId)}/flag`, flagged ? 'PUT' : 'DELETE', isTranscriptLine, signal);
+}
+
+/** The caller's own feedback report. */
+export function getFeedback(roomId: string, signal: AbortSignal): Promise<Feedback> {
+  return request(`/rooms/${encodeURIComponent(roomId)}/feedback`, 'GET', isFeedback, signal);
+}
+
+/** Asks for the missing parts only. */
+export function retryFeedback(roomId: string, signal: AbortSignal): Promise<Feedback> {
+  return request(`/rooms/${encodeURIComponent(roomId)}/feedback/retry`, 'POST', isFeedback, signal, {});
 }
 
 export function createRoom(input: CreateRoomInput, signal: AbortSignal): Promise<RoomSnapshot> {

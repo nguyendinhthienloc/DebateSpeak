@@ -18,7 +18,7 @@ export function transcriptFile(transcript: Transcript, kind: 'text' | 'markdown'
   const lines = transcript.lines.map(line => {
     const person = transcript.participants.find(item => item.user_id === line.user_id);
     const name = plain(person?.display_name ?? 'Partner');
-    const about = [sideName(person?.side), line.source === 'TYPED' ? 'typed' : ''].filter(Boolean).join(', ');
+    const about = [sideName(person?.side), line.source === 'TYPED' ? 'typed' : '', line.flagged ? 'marked as wrong by the speaker' : ''].filter(Boolean).join(', ');
     const time = formatClock(line.at_ms / 1000);
     return markdown ? `**${name}**${about && ` (${about})`}, ${time}: ${plain(line.text)}` : `[${time}] ${name}${about && ` (${about})`}: ${line.text}`;
   });
