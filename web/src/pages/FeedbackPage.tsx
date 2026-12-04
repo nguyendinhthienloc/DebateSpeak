@@ -99,14 +99,15 @@ function ClaimCard({ claim, who, onJump }: { claim: Claim; who: string; onJump: 
       <ul className="feedback-checks">{claim.assessments.map((item, index) => <li key={index}>
         <p className="label">{item.by === 'SKEPTIC' ? 'Second checker, looking for problems' : 'First checker'}</p>
         <p>{verdictWords[item.verdict][0]}. {item.reason}</p>
-        <p className="small muted">It puts its own confidence at {Math.round(item.confidence * 100)}%.</p>
+        {typeof item.confidence === 'number' && <p className="small muted">It puts its own confidence at {Math.round(item.confidence * 100)}%.</p>}
+        {typeof item.confidence === 'string' && <p className="small muted">It rates its own confidence as {item.confidence.toLowerCase()}.</p>}
       </li>)}</ul>
       <p className="label">Sources</p>
       <ul className="feedback-sources">{claim.sources.map((source, index) => {
         const link = safeLink(source.url);
         return <li key={index}>
-          <p>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{source.title}<span className="sr-only"> (opens a new tab)</span></a> : source.title} <span className="small muted">{source.publisher}</span></p>
-          <blockquote className="small">“{source.snippet}”</blockquote>
+          <p>{link ? <a href={link} target="_blank" rel="noopener noreferrer">{source.title}<span className="sr-only"> (opens a new tab)</span></a> : source.title} {source.publisher && <span className="small muted">{source.publisher}</span>}</p>
+          {source.snippet.trim() && <blockquote className="small">“{source.snippet}”</blockquote>}
         </li>;
       })}</ul>
     </>}

@@ -183,6 +183,8 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
     other person, or `null`), `comment` (may be empty).
   - `evidence`: `claims`. Claim: `id`, `quote`, `claim`, `verdict` (the five values in architecture §9.2), `contested`,
     `assessments` `[{"by":"EVALUATOR"|"SKEPTIC","verdict","confidence","reason"}]`, `sources` `[{"title","publisher","url","snippet"}]`.
+    `confidence` may be a number from 0 to 1, `LOW`, `MEDIUM` or `HIGH`, or left out; `publisher` may be left out and `snippet`
+    may be empty (2026-12-04, so FG-08's output fits as it is; see question 9).
   - `practice`: `drills` `[{"id","title","task","note_id"}]`.
   - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
     Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
