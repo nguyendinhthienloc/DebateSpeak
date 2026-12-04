@@ -100,3 +100,25 @@ test('on a phone the four levels fit one row inside the profile card', async ({ 
   expect(tops).toHaveLength(4);
   expect(new Set(tops).size).toBe(1);
 });
+
+test('example text in a field is fainter than typed text but still readable', async ({ page }) => {
+  await open(page, 'LEARNER');
+  await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  const colours = await page.getByLabel('Native language (optional)').evaluate(input => [
+    getComputedStyle(input, '::placeholder').color, getComputedStyle(input).color, getComputedStyle(input).backgroundColor]);
+  const luminance = (colour: string) => {
+    const [r, g, b] = colour.match(/\d+/g)!.slice(0, 3).map(Number).map(value => {
+      const c = value / 255;
+      return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (high + .05) / (low + .05);
+  };
+  const [example, typed, field] = colours;
+  expect(contrast(example, field)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(example, field)).toBeLessThan(contrast(typed, field) / 2);
+});

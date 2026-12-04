@@ -8,6 +8,7 @@ colors:
   surface: "#FFFFFF"
   ink: "#1C201E"
   muted: "#454B46"
+  placeholder: "#707670"
   border: "#7A817A"
   line: "rgb(28 32 30 / .28)"
   link: "#665000"
@@ -379,6 +380,7 @@ One brand hue (Signal Yellow), one structural dark (Ink) and a warm Cream ground
 - **Ink** (`ink`, alias `contrast-surface`): text, edges, focus outlines, and committed regions: the app header bar, Home's topics pane, the Create button inside the Yellow door, the welcome stage and the auth stage.
 - **On-Ink White** (`on-ink`): text on Ink regions. Softened supporting text on Ink uses White at 84% (11.9:1) or 70% (8.6:1).
 - **Muted Slate** (`muted`): supporting text; 8.2:1 on Cream, 8.9:1 on White, 6.1:1 on Yellow. Not for text on Ink.
+- **Placeholder** (`placeholder`): example text inside White fields only; 4.6:1 on White. Fainter than typed Ink so an example never looks like a saved answer.
 - **Border Grey** (`border`): field and secondary-control outlines outside room controls (3.7:1 on Cream, 4.0:1 on White), and the dashed disabled boundary.
 - **Divider** (`line`, Ink at 28%): separators between rows and groups (1.8:1 on Cream). A divider separates content; it never stands in for a feature surface's boundary.
 - **Stone** (`disabled`): the unfilled step-bar track only. Controls no longer use a grey disabled fill.
@@ -475,7 +477,7 @@ CEFR, format and stance choices: unselected options are White with a 1px boundar
 
 ### Fields
 
-Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Muted and never act as the only label. The focus outline stays visible outside the field and its parent.
+Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Placeholder (`#707670`, 4.6:1 on White), fainter than typed text so example words never look saved, and never act as the only label. The focus outline stays visible outside the field and its parent.
 
 ### Cards, panels and panes
 
