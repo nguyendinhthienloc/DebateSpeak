@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { linhId, mockTopics, signInAs } from './helpers/rooms';
+import { mockTopics, signInAs } from './helpers/rooms';
 
 const room = (n: number) => `6f1c2a9e-4b7d-4c8e-9a1f-${String(n).padStart(12, '0')}`;
 const reports = (count: number) => Array.from({ length: count }, (_, index) => ({ room_id: room(index + 1), ended_at: `2026-11-${String(20 + index).padStart(2, '0')}T12:00:00Z` }));
