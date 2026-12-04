@@ -120,7 +120,7 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. The real backend refuses this until the change in [API_CONTRACT.md](API_CONTRACT.md) |
 | Free flow: **End debate**, **Ask for 2 more minutes** | The partner gets a card with **Accept** and **Not now** for up to 20 seconds. Accept: "2 minutes added" and both clocks move. One request per debate. Mock only: the real backend does not have it yet, so the button is hidden there |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
-| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens Profile at **Debate history**. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
+| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens the **Debate history** page. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
 | Home or Create room, **Browse all motions** | Search, level and category narrow the list; picking one opens Create room with your other choices kept. Works on the real backend too |
 | As Alex: **Account**, **Manage motions** | Add, edit, retire, bring back. A learner who still has a retired motion open is told to choose another. Mock only for now |
 | Voice debate: gear, **Show captions** | A line under the speaker's name. On the mock it is fake and says "Mock caption": no speech-to-text runs. Hidden on the real backend |

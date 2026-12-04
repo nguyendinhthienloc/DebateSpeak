@@ -255,7 +255,7 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   box. *Built 2026-12-03 on `feature/SCRUM-xx-feedback-report`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
   streak wording on the wrap-up, Profile or Home.
-- **Profile history.** Below the form and links pane, a full-width Debate history list
+- **Profile history.** Its own account page, Debate history, opened from the account menu
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
   with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;
   a row carries text links to its report and transcript when they exist. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`,
@@ -422,7 +422,7 @@ Headings explain the task. Long names, email addresses and motions wrap rather t
 
 ## Layout
 
-The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); Profile places the form beside a raised links pane above 960px, the pair centred in the content column, with a full-width Debate history section below it (proposed 2026-11-29); Active sessions, Delete account and Manage accounts use the same two columns and the same links pane, with the current page marked Yellow and Delete account set apart below a Divider in Error text (2026-12-02); Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
+The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); every signed-in account page (Profile, Debate history, Active sessions, Delete account and the admin pages) puts the raised account menu on the left of a 36rem page column above 960px, the pair centred, with the current page marked Yellow and Delete account set apart below a Divider in Error text; narrower, the menu wraps above the page (2026-12-04, replacing the right-hand links pane of 2026-12-02). Profile shows a White summary card (name, email, the level on a Yellow pill, native language, goals) with Edit profile; the form opens in that card and Save changes or Cancel closes it; Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
 
 The welcome page (`#/welcome`) is the exception to the content column: six full-height acts (`min-height: 100svh`) with content held to `content-max` by padding, and the act rail fixed at the right edge (hidden under 760px).
 
@@ -444,7 +444,7 @@ A hybrid: edges carry structure, one raised shadow marks what you can act on. Th
 
 ### Shadow Vocabulary
 
-- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the Profile links pane, welcome cards and name plates.
+- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the account menu, the Profile card, welcome cards and name plates.
 - **Raised hover** (`--raised-hover`: `0 2px 4px rgb(28 32 30 / .16), 0 26px 44px -18px rgb(28 32 30 / .5)`): hover on raised surfaces that are themselves the action (topic cards).
 
 - **Dark-stage drop** (deep, black, negative spread; on the auth plate `0 2px 4px rgb(0 0 0 / .3), 0 40px 80px -30px rgb(0 0 0 / .8)`): surfaces that stand on an Ink stage or over the dimmed quick-guide backdrop (the welcome banner and track, the auth plate, the quick guide dialog), where the Ink-tinted Raised shadow would not read. Stage-only; never on Cream.
