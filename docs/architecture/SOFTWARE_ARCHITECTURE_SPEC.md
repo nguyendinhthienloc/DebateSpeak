@@ -230,7 +230,7 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-17 | Moderators/Admins can review reports and force-close rooms. | S | 4 |
 | FR-61 | In timed turns, the off-turn voice debater is soft-muted by their own browser during Opening, Rebuttal and Closing, with a 5-second warning; a debater who muted themselves stays muted when their turn returns. *Proposed 2026-11-29.* | S | 4 |
 | FR-62 | In timed turns, the off-turn debater can offer one Point of information per opponent Opening or Rebuttal turn; if the turn holder accepts, the offerer may speak for 15 seconds or send one typed turn. *Proposed 2026-11-29.* | S | 4 |
-| FR-63 | In free flow, either debater can ask once per debate for 2 more minutes; the time is added only if the other debater accepts. *Proposed 2026-11-29.* | S | 4 |
+| FR-63 | In free flow, either debater can ask for 2 more minutes, one request per debate in all; the time is added only if the other debater accepts. *Proposed 2026-11-29.* | S | 4 |
 | FR-64 | Either debater can end the debate by conceding the motion. The room records `end_reason = CONCEDED` and who conceded; no winner, loss or ranking is recorded. *Proposed 2026-11-29.* | S | 4 |
 
 ### FG-04 Real-Time Audio Communication

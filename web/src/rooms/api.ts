@@ -82,6 +82,12 @@ export function endRoom(id: string, reason: 'MANUAL' | 'DISCONNECT' | 'CONCEDED'
   return request(`/rooms/${encodeURIComponent(id)}/end`, 'POST', isRoomSnapshot, signal, { reason });
 }
 
+export type ExtensionAction = 'REQUEST' | 'ACCEPT' | 'DECLINE';
+
+export function extendRoom(id: string, action: ExtensionAction, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/extension`, 'POST', isRoomSnapshot, signal, { action });
+}
+
 export function sendTurn(id: string, text: string, signal: AbortSignal): Promise<TypedTurn> {
   return request(`/rooms/${encodeURIComponent(id)}/turns`, 'POST', isTypedTurn, signal, { text });
 }

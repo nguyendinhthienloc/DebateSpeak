@@ -15,6 +15,9 @@ export interface Participant {
   input: InputMode | null;
 }
 
+/** A request for 2 more minutes in free flow. An expired request reads DECLINED. */
+export interface Extension { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: string }
+
 export interface RoomSnapshot {
   id: string;
   code: string | null;
@@ -29,6 +32,8 @@ export interface RoomSnapshot {
   ended_by: string | null;
   server_now: string;
   participants: Participant[];
+  /** `null` until someone asks; missing when the server does not support it, and then it is never offered. */
+  extension?: Extension | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

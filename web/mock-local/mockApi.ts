@@ -20,6 +20,7 @@ interface Room {
   format: 'FREE_FLOW' | 'TIMED_TURNS'; duration_seconds: number; random_sides: boolean; expires_at: number;
   started_at: number | null; ended_at: number | null; end_reason: string | null; ended_by: string | null; seats: Seat[];
   turns: { seq: number; user_id: string; text: string; at_ms: number }[];
+  extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
 }
 
 const newUser = (email: string, display_name: string, cefr_level: string, role: User['role'] = 'LEARNER'): User =>
@@ -66,6 +67,7 @@ function settle(room: Room) {
   if (room.status === 'LIVE' && room.started_at && now() > room.started_at + room.duration_seconds * 1000) {
     Object.assign(room, { status: 'ENDED', end_reason: 'TIMER', ended_at: room.started_at + room.duration_seconds * 1000 });
   }
+  if (room.extension?.status === 'PENDING' && now() >= room.extension.expires_at) room.extension.status = 'DECLINED';
 }
 
 function view(room: Room) {
@@ -74,6 +76,7 @@ function view(room: Room) {
     duration_seconds: room.duration_seconds, expires_at: iso(room.expires_at),
     started_at: room.started_at ? iso(room.started_at) : null, ended_at: room.ended_at ? iso(room.ended_at) : null,
     end_reason: room.end_reason, ended_by: room.ended_by, server_now: iso(now()),
+    extension: room.extension && { ...room.extension, expires_at: iso(room.extension.expires_at) },
     participants: room.seats.map(seat => ({ ...seat, display_name: users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner' })),
   };
 }
@@ -191,7 +194,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       format: input.format === 'TIMED_TURNS' ? 'TIMED_TURNS' : 'FREE_FLOW',
       duration_seconds: input.format === 'TIMED_TURNS' ? 390 : minutes * 60, random_sides: side === null,
       expires_at: now() + 30 * 60_000, started_at: null, ended_at: null, end_reason: null, ended_by: null,
-      seats: [{ user_id: me.id, side, is_creator: true, ready: false, input: null }], turns: [],
+      seats: [{ user_id: me.id, side, is_creator: true, ready: false, input: null }], turns: [], extension: null,
     };
     rooms.push(room);
     return [201, view(room)];
@@ -257,6 +260,20 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (action === '/end' && method === 'POST') {
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
     Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' || input.reason === 'CONCEDED' ? input.reason : 'MANUAL', ended_by: me.id, ended_at: now() });
+    return [200, view(room)];
+  }
+  if (action === '/extension' && method === 'POST') {
+    const { extension, started_at } = room;
+    if (room.status !== 'LIVE' || room.format !== 'FREE_FLOW' || !started_at || now() < started_at) return fail(409, 'invalid_state');
+    if (input.action === 'REQUEST') {
+      if (extension || started_at + room.duration_seconds * 1000 - now() <= 15_000) return fail(409, 'extension_unavailable');
+      room.extension = { requested_by: me.id, status: 'PENDING', expires_at: now() + 20_000 };
+      return [200, view(room)];
+    }
+    if (extension?.status !== 'PENDING' || extension.requested_by === me.id) return fail(409, 'extension_unavailable');
+    if (input.action !== 'ACCEPT' && input.action !== 'DECLINE') return fail(422, 'invalid_action');
+    extension.status = input.action === 'ACCEPT' ? 'ACCEPTED' : 'DECLINED';
+    if (input.action === 'ACCEPT') room.duration_seconds += 120;
     return [200, view(room)];
   }
   if (action === '/turns' && method === 'POST') {

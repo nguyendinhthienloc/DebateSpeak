@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -77,6 +77,15 @@ Added 2026-12-03, before the build:
 - **Partner sees:** a card above the dock, "Linh asks for 2 more minutes", **Accept** / **Not now**. Expires after 20 seconds as Not now. No pressure wording.
 - **Accepted:** the server moves `ends_at` by 120 seconds; both clocks follow the next snapshot. The status reads "2 minutes added".
 - **Server:** needed, because the clock is server-owned. See API below.
+
+Added 2026-12-03, before the build:
+
+- **One request per debate, from either side.** A request that is accepted, declined or missed uses it up, so nobody is asked twice.
+- **Only when the server can do it:** the item shows only if the snapshot has the `extension` field. A backend without it simply never offers more time.
+- **Not offered** during the countdown, or while the partner has lost connection.
+- **Asker sees:** "Asked Sam for 2 more minutes", then "2 minutes added" or "No extra time this time" for 6 seconds. The answer always comes from the server, never from the asker's own timer, so the two can never disagree.
+- **Delay:** the card arrives with the next poll, up to 5 seconds late, so the partner has 15 to 20 seconds. While a request is open both sides poll every 2 seconds.
+- **Failures:** "Asking for more time did not work." or "The 2 minutes were not added." After a failed Accept the card stays until it expires. A failed Not now needs no message: the request expires anyway.
 
 ### 5. Concede
 
