@@ -13,15 +13,9 @@
 .history-empty .action, .history-retry, .history-more { width: auto; }
 .history-retry { padding-inline: 0; }
 
-.profile-history { display: flex; flex-direction: column; gap: 1rem; width: 100%; margin-top: 3rem; }
-.profile-history h2 { font-size: 1.5rem; font-weight: var(--weight-display); scroll-margin-top: 1rem; }
+.profile-history { display: flex; flex-direction: column; gap: 1rem; width: 100%; }
+.profile-history h1 { scroll-margin-top: 1rem; }
 .history-more { align-self: center; }
-/* Wide: as wide as the form and the links pane above it (the .profile-page columns). */
-@media (min-width: 961px) {
-  .profile-history { max-width: calc(34rem + clamp(3rem, 6vw, 6rem) + 19rem); margin-inline: auto; }
-  /* With the form loaded, the pane needs only its first rows; empty rows below would leave a hole above the history. */
-  .profile-page:has(> .account-save) > .account-secondary { grid-row: 1 / span 4; }
-}
 @media (max-width: 560px) {
   .history-row { grid-template-columns: minmax(0, 1fr); }
   .history-row > .history-report { grid-column: 1; grid-row: auto; justify-self: start; margin-top: .25rem; }

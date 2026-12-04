@@ -151,7 +151,7 @@ test('two rooms run at once, and a third person is refused', async ({ context })
   await shot(mai, '10-conceded');
 
   // The debate that just ended is the newest row for both, and Linh's 24 debates take two pages.
-  await go(alex, '/profile');
+  await go(alex, '/profile/history');
   await expect(alex.locator('.history-row')).toHaveCount(1);
   await expect(alex.locator('.history-row')).toContainText('Conceded');
   await go(linh, '/home');
@@ -383,8 +383,14 @@ test('sessions, suspension and deletion work between accounts', async ({ context
   await expect(maiElsewhere).toHaveURL(/#\/home$/);
 
   await go(mai, '/profile');
-  await expect(mai.getByLabel('Display name', { exact: true })).toHaveValue('Mai');
+  await expect(mai.getByRole('region', { name: 'Your details', exact: true })).toContainText('Mai');
   await shot(mai, '1-profile');
+  await mai.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await expect(mai.getByLabel('Display name', { exact: true })).toHaveValue('Mai');
+  await shot(mai, '1-profile-edit');
+  await go(mai, '/profile/history');
+  await expect(mai.locator('.history-row').first()).toBeVisible();
+  await shot(mai, '1-profile-history');
   await go(mai, '/account/sessions');
   await expect(mai.getByText('This device', { exact: true })).toHaveCount(1);
   await shot(mai, '2-sessions');

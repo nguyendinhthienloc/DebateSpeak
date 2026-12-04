@@ -25,7 +25,7 @@ Open `web/ui-review/index.html`. Every screen is there twice, desktop (1440px) a
 | `4-report` | Audio settings, report form, moderator's queue and decision |
 | `5-motions` | Create room, manage, add, retired motion, browse, no match |
 | `6-transcript` | Transcript, wrap-up with its link |
-| `7-accounts` | Profile, sessions, admin, delete |
+| `7-accounts` | Profile card, edit form and Debate history; sessions, admin, delete |
 | `8-feedback` | History links, report with missing parts, full report, scores open, a line marked as wrong |
 
 The folder is not committed. Each run replaces it, so **copy it first if you want to
@@ -100,13 +100,21 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 | 22 | A note: **See it in the transcript**, then **Back to the note** | To the line and back |
 | 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says scores do not change. Sam's lines have no such button |
 
-### F. Without a mouse, and on a phone
+### F. The account pages (profile relayout)
 
 | # | Do | See |
 | --- | --- | --- |
-| 24 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
-| 25 | Browser zoom 200% | Nothing cut off, no sideways scroll |
-| 26 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
+| 24 | Mai: **Account** | The account menu on the left, the profile card on the right, the pair centred. Narrow the window: the menu moves above |
+| 25 | **Edit profile**, change the name, **Cancel**; then **Edit profile**, **Save changes** | Cancel keeps the old name; Save shows "Profile saved" and the new name on the card |
+| 26 | **Debate history**, then **Active sessions** in the menu | Each opens its own page; the menu marks where you are |
+
+### G. Without a mouse, and on a phone
+
+| # | Do | See |
+| --- | --- | --- |
+| 27 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
+| 28 | Browser zoom 200% | Nothing cut off, no sideways scroll |
+| 29 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
 
 ## 3. Known, please do not report again
 

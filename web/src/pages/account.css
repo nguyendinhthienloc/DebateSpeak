@@ -23,7 +23,7 @@
 .account-page .field > input { min-height: 3.25rem; }
 .account-page .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: .625rem; }
 /* A card is narrower than the page: on a phone four levels still fit one row. */
-.account-page .report-card .choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr)); }
+.account-page .report-card .choices, .account-page .profile-card .choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.5rem), 1fr)); }
 .account-page .choice span { min-height: 3.25rem; }
 
 .field-control {
@@ -86,19 +86,37 @@
 .account-danger { flex-basis: 100%; margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .account-secondary .account-danger .action { color: var(--error); }
 .account-secondary [aria-current="page"] { color: var(--ink); text-decoration: underline; }
-/* Wide: every account page has its content on the left and the account links as a supporting pane on the right. */
-@media (min-width: 961px) {
-  .profile-page { display: grid; grid-template-columns: minmax(0, 34rem) minmax(15rem, 19rem); justify-content: center; align-content: start; column-gap: clamp(3rem, 6vw, 6rem); max-width: none; }
-  .profile-page > * { grid-column: 1; }
-  .profile-page > .account-secondary {
-    grid-column: 2; grid-row: 1 / span 12; align-self: start; flex-direction: column; align-items: stretch;
-    padding: .5rem; border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised);
-  }
-  .profile-page > .account-secondary .action { justify-content: flex-start; padding-inline: .75rem; border-radius: var(--control-radius); }
-  .profile-page > .account-secondary .action:hover { text-decoration: none; background: var(--background); }
-  .profile-page > .account-secondary .account-danger .action { width: 100%; }
-  .profile-page > .account-secondary .action[aria-current="page"] { color: var(--ink); text-decoration: none; background: var(--accent); }
+/* Every signed-in account page: the account menu, then the page. Wide: the menu on the left, the pair centred. */
+.account-shell { display: flex; flex-direction: column; gap: 1.5rem; width: 100%; max-width: 36rem; margin-inline: auto; }
+.account-shell > .account-page { max-width: none; }
+.account-menu {
+  display: flex; flex-wrap: wrap; align-items: center; padding: .5rem;
+  border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised);
 }
+.account-menu .action { width: auto; justify-content: flex-start; padding-inline: .75rem; border-radius: var(--control-radius); }
+.account-menu .action:hover { text-decoration: none; background: var(--background); }
+.account-menu .action[aria-current="page"] { color: var(--ink); background: var(--accent); }
+.account-menu .account-danger .action { color: var(--error); }
+@media (min-width: 961px) {
+  .account-shell { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 36rem); justify-content: center; align-items: start; column-gap: clamp(3rem, 5vw, 4.5rem); max-width: none; }
+  .account-menu { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .account-menu .action { width: 100%; }
+}
+/* Profile: the saved details on a White card; the form opens in the same card. */
+.profile-card {
+  display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.25rem, 4vw, 2rem);
+  border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised);
+}
+form.profile-card { gap: 1.5rem; }
+.profile-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.profile-card-head > div { min-width: 0; overflow-wrap: anywhere; }
+.profile-name { font-size: var(--type-section); font-weight: 700; line-height: 1.3; }
+.profile-level { flex-shrink: 0; padding: .25rem .75rem; border-radius: 999px; background: var(--accent); font-weight: 700; }
+.profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; margin: 0; }
+.profile-facts dt { font-size: var(--type-label); font-weight: 600; color: var(--muted); }
+.profile-facts dd { margin: .125rem 0 0; overflow-wrap: anywhere; }
+.profile-facts ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
+.profile-edit { align-self: flex-start; width: auto; }
 .account-page .note-success { padding: 1rem; border: 1px solid var(--success); border-radius: var(--control-radius); }
 .account-page .note-error { border: 1px solid var(--error); border-radius: var(--control-radius); }
 .account-page .note-warning { border: 1px solid var(--warning); }
@@ -121,7 +139,7 @@
 .register-viewport { overflow-x: clip; margin-inline: -.5rem; padding-inline: .5rem; }
 .register-step[data-direction="forward"] { animation: step-forward var(--dur-3) var(--ease-out) both; }
 .register-step[data-direction="back"] { animation: step-back var(--dur-3) var(--ease-out) both; }
-.register-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; }
+.register-actions, .profile-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; }
 @keyframes step-forward { from { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes step-back { from { opacity: 0; transform: translateX(-1.5rem); } }
 

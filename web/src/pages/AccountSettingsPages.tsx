@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AccountNav } from '../components/AccountNav';
+import { AccountShell } from '../components/AccountNav';
 import { ActionLink, Note, PageHeading } from '../components/ui';
 import { AuthApiError, deleteAccount, listSessions, revokeSession } from '../auth/api';
 import type { ActiveSession } from '../auth/contracts';
@@ -51,7 +51,7 @@ export function SessionsPage({ onSignOut }: { onSignOut: () => void }) {
     });
   }
 
-  return <div className="account-page profile-page account-form" aria-busy={pending || !sessions}>
+  return <AccountShell current="/account/sessions" onSignOut={onSignOut}><div className="account-page account-form" aria-busy={pending || !sessions}>
     <PageHeading title="Active sessions">Sign out any device you don't recognise.</PageHeading>
     {loadError && <div className="note note-error" role="alert"><p className="small field-error">{loadError}</p>
       <button type="button" className="action action-text" onClick={() => setReload(reload + 1)}>Try again</button></div>}
@@ -75,8 +75,7 @@ export function SessionsPage({ onSignOut }: { onSignOut: () => void }) {
               onClick={() => { setRevoked(false); setConfirming(item.id); }}>Sign out</button>}
       </li>)}
     </ul>}
-    <AccountNav current="/account/sessions" onSignOut={onSignOut} />
-  </div>;
+  </div></AccountShell>;
 }
 
 export function DeleteAccountPage({ onDeleted, onSignOut }: { onDeleted: () => void; onSignOut: () => void }) {
@@ -92,7 +91,7 @@ export function DeleteAccountPage({ onDeleted, onSignOut }: { onDeleted: () => v
     }
   }
 
-  return <form ref={form} className="account-page profile-page account-form" noValidate onSubmit={submit} aria-busy={pending}>
+  return <AccountShell current="/account/delete" onSignOut={onSignOut}><form ref={form} className="account-page account-form" noValidate onSubmit={submit} aria-busy={pending}>
     <PageHeading title="Delete account">This cannot be undone.</PageHeading>
     <Note title="What happens" tone="warning">
       You are signed out on every device straight away. Your profile, transcripts, analyses and reports
@@ -111,6 +110,5 @@ export function DeleteAccountPage({ onDeleted, onSignOut }: { onDeleted: () => v
         {pending ? 'Deleting…' : 'Delete my account'}</button>
       <ActionLink to="/profile" variant="text">Keep my account</ActionLink>
     </div>
-    <AccountNav current="/account/delete" onSignOut={onSignOut} />
-  </form>;
+  </form></AccountShell>;
 }

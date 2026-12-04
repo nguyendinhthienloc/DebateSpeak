@@ -39,7 +39,7 @@ test('a row says who, which side, when, how long, how it ended and the report st
     row(3, { end_reason: 'DISCONNECT' }),
     row(4),
   ]]);
-  await page.goto('/#/profile');
+  await page.goto('/#/profile/history');
   const rows = history(page).getByRole('listitem');
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(0)).toContainText('Motion 1');
@@ -63,7 +63,7 @@ test('Show more adds the next page once, without repeats, and moves focus to the
   const first = Array.from({ length: 20 }, (_, index) => row(index + 1));
   // A debate that finished since page 1 was read pushes row 20 onto page 2.
   const server = await setUp(page, [first, [row(20), row(21), row(22)]]);
-  await page.goto('/#/profile');
+  await page.goto('/#/profile/history');
   const rows = history(page).getByRole('listitem');
   await expect(rows).toHaveCount(20);
   await history(page).getByRole('button', { name: 'Show more', exact: true }).click();
@@ -75,7 +75,7 @@ test('Show more adds the next page once, without repeats, and moves focus to the
 
 test('a failed Show more keeps the rows and can be pressed again', async ({ page }) => {
   const server = await setUp(page, [[row(1)], [row(2)]]);
-  await page.goto('/#/profile');
+  await page.goto('/#/profile/history');
   const more = history(page).getByRole('button', { name: 'Show more', exact: true });
   await expect(more).toBeVisible();
   server.status = 500;
@@ -88,7 +88,7 @@ test('a failed Show more keeps the rows and can be pressed again', async ({ page
   await expect(history(page).getByText('More debates could not be loaded.', { exact: true })).toHaveCount(0);
 });
 
-for (const [path, region] of [['/profile', history], ['/home', recent]] as const) {
+for (const [path, region] of [['/profile/history', history], ['/home', recent]] as const) {
   test(`${path}: a failed load says so and Try again recovers`, async ({ page }) => {
     const server = await setUp(page, [[row(1)]]);
     server.status = 500;
@@ -105,7 +105,7 @@ for (const [path, region] of [['/profile', history], ['/home', recent]] as const
     const empty = region(page).getByText('No debates yet. Your first one will appear here.', { exact: true });
     await expect(empty).toBeVisible();
     await expect(region(page).locator('.history-empty')).toHaveCSS('border-top-style', 'dashed');
-    await expect(region(page).getByRole('link', { name: 'Set up room', exact: true })).toHaveCount(path === '/profile' ? 1 : 0);
+    await expect(region(page).getByRole('link', { name: 'Set up room', exact: true })).toHaveCount(path === '/profile/history' ? 1 : 0);
     await expect(region(page).getByRole('link', { name: 'See all', exact: true })).toHaveCount(0);
   });
 }
@@ -124,46 +124,41 @@ test('Home shows the latest three, and See all opens Profile at the history', as
   expect(Math.abs(text - (list.x + list.width))).toBeLessThanOrEqual(1);
   await recent(page).getByRole('link', { name: 'See all', exact: true }).click();
   await expect(page).toHaveURL(/#\/profile\/history$/);
-  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Linh');
-  const heading = page.getByRole('heading', { name: 'Debate history', exact: true });
+  const heading = page.getByRole('heading', { level: 1, name: 'Debate history', exact: true });
   await expect(heading).toBeFocused();
   // At the top, not just inside the bottom edge.
   await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThanOrEqual(120);
   await expect(page.getByRole('link', { name: 'Account', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
-test('a backend without history keeps the old words on Home and shows nothing on Profile', async ({ page }) => {
+test('a backend without history keeps the old words on Home and on the history page', async ({ page }) => {
   const server = await setUp(page, []);
   server.status = 404;
   await page.goto('/#/home');
   await expect(recent(page).getByText(later, { exact: true })).toBeVisible();
-  await page.goto('/#/profile');
-  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Linh');
-  await expect.poll(() => server.asked.length).toBeGreaterThan(1);
-  await expect(history(page)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Debate history', exact: true })).toHaveCount(0);
+  await page.goto('/#/profile/history');
+  await expect(page.getByRole('heading', { level: 1, name: 'Debate history', exact: true })).toBeVisible();
+  await expect(page.getByText(later, { exact: true })).toBeVisible();
 });
 
-test('on a wide screen the history lines up with the form and the links pane above it', async ({ page }) => {
+test('Profile and Debate history are two pages of the account menu', async ({ page }) => {
   await setUp(page, [[row(1)]]);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  const menu = page.getByRole('navigation', { name: 'Account settings' });
   await page.goto('/#/profile');
-  const list = (await history(page).getByRole('list').boundingBox())!;
-  const form = (await page.getByLabel('Display name', { exact: true }).boundingBox())!;
-  const pane = (await page.getByRole('navigation', { name: 'Account settings' }).boundingBox())!;
-  expect(Math.abs(list.x - form.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(list.x + list.width - (pane.x + pane.width))).toBeLessThanOrEqual(1);
-  expect(list.y).toBeGreaterThan(pane.y + pane.height);
-  // No hole between the form and the history.
-  const save = (await page.getByRole('button', { name: 'Save changes', exact: true }).boundingBox())!;
-  const heading = (await page.getByRole('heading', { name: 'Debate history', exact: true }).boundingBox())!;
-  expect(heading.y - (save.y + save.height)).toBeLessThanOrEqual(80);
+  await expect(page.getByRole('heading', { level: 1, name: 'Your profile', exact: true })).toBeVisible();
+  await expect(history(page)).toHaveCount(0);
+  await menu.getByRole('link', { name: 'Debate history', exact: true }).click();
+  await expect(page).toHaveURL(/#\/profile\/history$/);
+  await expect(history(page).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Your profile', exact: true })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Debate history', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(menu.getByRole('link', { name: 'Profile', exact: true })).not.toHaveAttribute('aria-current', 'page');
 });
 
 test('a long motion and a long name wrap at 320px with enlarged text', async ({ page }) => {
   await setUp(page, [[row(1, { motion: 'Governments should fund ocean research before space travel '.repeat(3), partner_name: 'Nguyenthiminhkhai'.repeat(4) })]]);
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const path of ['/home', '/profile']) {
+  for (const path of ['/home', '/profile/history']) {
     await page.goto(`/#${path}`);
     await expect((path === '/home' ? recent : history)(page).getByRole('listitem')).toHaveCount(1);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
