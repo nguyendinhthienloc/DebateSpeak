@@ -34,7 +34,7 @@ export function WrapUp({ room, userId }: { room: RoomSnapshot; userId?: string }
       </dl>
       <p className="wrap-report">Feedback report: coming in a later release</p>
       <div className="dock-actions">
-        <ActionLink to="/home" className="stage-danger">Back to home</ActionLink>
+        <ActionLink to="/home" className="stage-primary">Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
       </div>
     </div>

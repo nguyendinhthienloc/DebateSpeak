@@ -117,8 +117,8 @@ export default function App() {
       case '/rooms/new': return <RequireSession title="Create room"><CreateRoomPage initialTopicId={topicId} /></RequireSession>;
       case '/profile': return <ProfilePage onSignOut={signOut} />;
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
-      case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} /></RequireSession>;
-      case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage /></RequireSession>;
+      case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;
+      case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage onSignOut={signOut} /></RequireSession>;
       default: return <div className="stack-20"><PageHeading title="Page not found">This link does not match a page.</PageHeading><ActionLink to="/home" className="short-action">Back to home</ActionLink></div>;
     }
   }

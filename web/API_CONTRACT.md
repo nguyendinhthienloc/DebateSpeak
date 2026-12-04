@@ -110,6 +110,29 @@ is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
 
+## Proposed: debate controls (2026-11-29, not built)
+
+Not called by the UI yet. Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
+
+| Method and path | Who, when | Body | Success | Errors | Requirement |
+| --- | --- | --- | --- | --- | --- |
+| `POST /rooms/{id}/end` | participant, `LIVE` | `{"reason":"CONCEDED"}` | Snapshot (`ENDED`) | 409 | FR-64 |
+| `POST /rooms/{id}/extension` | participant, `LIVE`, `FREE_FLOW` | `{"action":"REQUEST"\|"ACCEPT"\|"DECLINE"}` | Snapshot | 409 used, expired or own request | FR-63 |
+| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note","end_now"}` | `{"id"}` | 422 | FR-16, UC-03-08 |
+| `GET /admin/reports` | admin | | `{"reports":[Report]}` | 403 | FR-17, UC-03-09 |
+| `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"SUSPEND"}` | Report | 403, 409 | FR-17 |
+| `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
+
+- `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
+- Snapshot gains `extension`: `null` or `{"requested_by","status":"PENDING"|"ACCEPTED"|"DECLINED","expires_at"}`.
+  A request expires after 20 s. Accepting moves the end time by 120 s, once per room.
+- `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
+- `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
+  `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
+- No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
+  messages) and the speaking indicator (FR-20) are client-side.
+
 ## Check against the frontend
 
 Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, run
