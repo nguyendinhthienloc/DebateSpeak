@@ -121,3 +121,16 @@ test('on a phone the wrap-up gives the transcript its own row, and no button bre
   const heights = await page.locator('.wrap .dock-actions > .action').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().height)));
   expect(heights).toEqual([48, 48, 48]);
 });
+
+test('on a phone both download buttons are one line high', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Download Markdown', exact: true })).toBeVisible();
+  // Measured together: the page moves a little while it opens.
+  const boxes = await page.locator('.transcript-save button').evaluateAll(buttons => buttons.map(button => {
+    const { top, height } = button.getBoundingClientRect();
+    return [Math.round(top), Math.round(height)].join();
+  }));
+  expect(boxes).toHaveLength(2);
+  expect(boxes[0]).toBe(boxes[1]);
+});

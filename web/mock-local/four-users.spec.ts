@@ -23,9 +23,12 @@ async function submit(page: Page, name: string, secret = password) {
 async function bothSizes(page: Page, path: (size: string) => string) {
   await page.screenshot({ path: path('desktop'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path('phone') });
+  await page.screenshot({ path: path('phone'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
 }
+
+/** Pictures to look through by eye. Not committed; `node scripts/review.mjs` clears and refills the folder. */
+const picture = (folder: string, file: string) => `ui-review/${folder}/${file}.png`;
 
 const go = (page: Page, hash: string) => page.evaluate(next => { window.location.hash = next; }, hash);
 
@@ -49,6 +52,14 @@ async function readyByTyping(page: Page) {
   await page.getByRole('button', { name: "I'm ready", exact: true }).click();
 }
 
+test('the screens before signing in', async ({ page }) => {
+  for (const [index, name] of ['welcome', 'sign-in', 'register', 'forgot-password', 'reset-password', 'verify-email'].entries()) {
+    await page.goto(`http://linh.localhost:5175/#/${name}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await bothSizes(page, size => picture('1-before-sign-in', `${index + 1}-${name}-${size}`));
+  }
+});
+
 test('four tabs of one browser stay four people after a reload', async ({ context }) => {
   const people = [];
   for (const name of ['linh', 'sam', 'mai', 'alex']) {
@@ -64,8 +75,8 @@ test('four tabs of one browser stay four people after a reload', async ({ contex
   }
 });
 
-test('two rooms run at once, and a third person is refused', async ({ context }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('two rooms run at once, and a third person is refused', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('2-two-rooms', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const sam = await signIn(context, 'sam');
   const mai = await signIn(context, 'mai');
@@ -108,7 +119,7 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await shot(linh, '6a-end-choices');
   await linh.getByRole('button', { name: 'Ask for 2 more minutes', exact: true }).click();
   await expect(linh.getByText('Asked Sam for 2 more minutes', { exact: true })).toBeVisible();
-  await linh.screenshot({ path: info.outputPath('6b-asked.png') });
+  await linh.screenshot({ path: picture('2-two-rooms', '6b-asked') });
   const more = sam.getByRole('group', { name: 'Linh asks for 2 more minutes', exact: true });
   await expect(more).toBeVisible({ timeout: 7000 });
   await shot(sam, '6c-more-time');
@@ -126,6 +137,8 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await readyByTyping(mai);
   await readyByTyping(alex);
   await expect(alex.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 15_000 });
+  // On a phone the typed turns lie over the dock, so the pictures of it need them closed.
+  await alex.getByRole('button', { name: 'Close', exact: true }).click();
   await alex.getByRole('button', { name: 'End debate', exact: true }).click();
   await shot(alex, '8-end-choices');
   await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
@@ -148,8 +161,8 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await expect(linh.locator('.history-row')).toHaveCount(24);
 });
 
-test('a moderator changes the motions, and a learner browses them', async ({ context }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('a moderator changes the motions, and a learner browses them', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('5-motions', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const alex = await signIn(context, 'alex');
   for (const page of [linh, alex]) await expect(page).toHaveURL(/#\/home$/);
@@ -190,8 +203,8 @@ test('a moderator changes the motions, and a learner browses them', async ({ con
   await expect(linh.locator('.history-row').filter({ hasText: 'Homework should be optional' }).first()).toBeVisible();
 });
 
-test('a finished debate can be read and downloaded', async ({ context }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('a finished debate can be read and downloaded', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('6-transcript', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   // The oldest of the three on Home is the seeded debate with spoken lines.
   await linh.getByRole('link', { name: /^Read transcript/ }).last().click();
@@ -221,8 +234,8 @@ test('a finished debate can be read and downloaded', async ({ context }, info) =
   await expect(mai.getByText('This transcript is not available.', { exact: true })).toBeVisible();
 });
 
-test('a report reaches the moderator, who ends the debate for both', async ({ context }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('a report reaches the moderator, who ends the debate for both', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('4-report', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const mai = await signIn(context, 'mai');
   const alex = await signIn(context, 'alex');
@@ -258,9 +271,9 @@ test('a report reaches the moderator, who ends the debate for both', async ({ co
   await shot(mai, '5-wrap-report');
 });
 
-test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
+test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }) => {
   test.setTimeout(150_000);
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('3-timed-turns', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const sam = await signIn(context, 'sam');
   for (const page of [linh, sam]) await expect(page).toHaveURL(/#\/home$/);
@@ -313,8 +326,8 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
 });
 
-test('sessions, suspension and deletion work between accounts', async ({ context, browser }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('sessions, suspension and deletion work between accounts', async ({ context, browser }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('7-accounts', `${name}-${file}`));
   const mai = await signIn(context, 'mai');
   await expect(mai).toHaveURL(/#\/home$/);
   const elsewhere = await browser.newContext();

@@ -127,3 +127,13 @@ test('a long motion reflows at 320px with enlarged text', async ({ page }) => {
   await expect(field(page, 'Motion')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('on a phone the four levels share one row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add a motion', exact: true }).click();
+  await expect(field(page, 'Motion')).toBeVisible();
+  const tops = await page.locator('.choice').evaluateAll(choices => choices.map(choice => Math.round(choice.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(4);
+  expect(new Set(tops).size).toBe(1);
+});

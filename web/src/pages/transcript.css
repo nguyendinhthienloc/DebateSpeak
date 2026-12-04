@@ -13,4 +13,5 @@
 .action.transcript-back { align-self: flex-start; padding-inline: 0; }
 @media (max-width: 640px) {
   .transcript-lines li { grid-template-columns: minmax(0, 1fr); }
+  .transcript-save .action-bar > .action:not(.action-text) { flex-basis: auto; }
 }
