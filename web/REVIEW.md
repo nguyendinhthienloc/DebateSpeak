@@ -107,20 +107,21 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 | 24 | Mai: **Account** | The account menu on the left, the profile card on the right, the pair centred. Narrow the window: the menu moves above |
 | 25 | **Edit profile**, change the name, **Cancel**; then **Edit profile**, **Save changes** | Cancel keeps the old name; Save shows "Profile saved" and the new name on the card |
 | 26 | **Debate history**, then **Active sessions** in the menu | Each opens its own page; the menu marks where you are |
+| 27 | Linh: **Debate history**, read **Your progress** | Four sentences (up, down or about the same), two sample patterns with links to their reports, and "not a level or a grade". Mai, with one ready report, sees "You have 1 so far" |
 
 ### G. Without a mouse, and on a phone
 
 | # | Do | See |
 | --- | --- | --- |
-| 27 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
-| 28 | Browser zoom 200% | Nothing cut off, no sideways scroll |
-| 29 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
+| 28 | Any page: only Tab, Enter and Escape | Focus always visible, in reading order |
+| 29 | Browser zoom 200% | Nothing cut off, no sideways scroll |
+| 30 | A real phone | **Not possible with the mock:** browsers open the microphone only on HTTPS or `localhost` |
 
 ## 3. Known, please do not report again
 
 - On a phone the open **Typed turns** sheet covers **End debate** and the gear. **Close** brings them back.
   This was chosen so the clock and the speaker stay in view.
-- Most history rows say "Report not available": only Linh's two latest seeded debates have a sample report.
+- Most history rows say "Report not available": only Linh's four latest seeded debates have a sample report.
 - Welcome still marks audio and transcript "Coming in a later release".
 - Recovery pages say "not available in this build".
 - Problems in the audio path: [ARCHITECTURE.md](ARCHITECTURE.md), section 7.

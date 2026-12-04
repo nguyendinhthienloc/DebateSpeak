@@ -1150,7 +1150,7 @@ routes below remain proposals and must be reconciled before their implementation
 | `GET /rooms/{id}/feedback` | The caller's own learning report with a status per part (*proposed 2026-12-03, was `/debates/{id}/analysis` and `/debates/{id}/report`; see `web/API_CONTRACT.md`*) | Participant |
 | `POST /rooms/{id}/feedback/retry` | Retry failed stages (*proposed 2026-12-03, was `/debates/{id}/report/regenerate`*) | Participant |
 | `PUT`, `DELETE /rooms/{id}/transcript/{line}/flag` | Flag a mis-transcribed segment, or undo it (*proposed 2026-12-03, was `POST /debates/{id}/segments/{seg}/flag`*) | The speaker of the segment |
-| `GET /me/progress` | Score and error trends | Learner |
+| `GET /me/progress` | Speaking-metric and recurring-error trends over the last 5 reports; no score trends until the team confirms scores (*shape proposed 2026-12-04; see `web/API_CONTRACT.md`*) | Learner |
 | `POST /rooms/{id}/reports` | Report abuse (*proposed 2026-12-03, see `web/API_CONTRACT.md`*) | Participant |
 | `GET /admin/reports`, `GET /admin/reports/{id}`, `POST /admin/reports/{id}/resolve` | Moderation queue (*proposed 2026-12-03*) | Admin |
 | `PATCH /admin/users/{id}` | Suspend/reactivate | Admin |

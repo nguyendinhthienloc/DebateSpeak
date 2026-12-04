@@ -2,7 +2,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ActionLink } from '../components/ui';
 import { debateLength } from '../rooms/clock';
 import type { DebateRow } from '../rooms/contracts';
+import { enoughReports, measureLines, recurringShown } from '../rooms/progress';
 import { useDebates } from '../rooms/useDebates';
+import { useProgress } from '../rooms/useProgress';
 import './history.css';
 
 // Facts only: no winner, score or streak (DESIGN.md, No winners).
@@ -53,6 +55,37 @@ export function RecentDebates() {
   </section>;
 }
 
+/** FR-51: the last reports side by side, as sentences. Hidden while loading and when the backend has none. */
+function YourProgress() {
+  const { progress, state, retry } = useProgress();
+  if (state === 'loading' || state === 'unsupported') return null;
+  const count = progress?.reports.length ?? 0;
+  const lines = progress ? measureLines(progress) : [];
+  const again = progress ? recurringShown(progress) : [];
+  const dates = new Map(progress?.reports.map(report => [report.room_id, report.ended_at]));
+  return <section className="progress" aria-labelledby="progress-heading">
+    <h2 id="progress-heading">Your progress</h2>
+    {state === 'failed' ? <div><p className="small" role="status">Your progress could not be loaded.</p>
+      <button type="button" className="action action-text history-retry" onClick={retry}>Try again</button></div>
+      : count < enoughReports ? <p className="muted">Trends appear after {enoughReports} debates with a feedback report. You have {count} so far.</p>
+      : <>
+        <p className="small muted">Across your last {count} debates with a feedback report.</p>
+        {lines.length > 0 && <ul className="progress-lines" aria-label="Speaking, from your oldest to your newest report">
+          {lines.map(line => <li key={line}>{line}</li>)}</ul>}
+        {again.length > 0 && <>
+          <h3 id="progress-again">Comes up again</h3>
+          <ul className="progress-again" aria-labelledby="progress-again">{again.map(item => <li key={item.kind}>
+            <p>{item.label}</p>
+            <p className="small">In {new Set(item.room_ids).size} of your last {count} debates: {item.room_ids.map((id, index) => <span key={id}>
+              {index > 0 && ', '}<a href={`#/feedback/${id}`}><span className="sr-only">Report from </span>{formatDate(dates.get(id) ?? '')}</a></span>)}</p>
+          </li>)}</ul>
+        </>}
+        <p className="small muted">These compare your own debates only. The motion, your partner and nerves all move these numbers,
+          and a few debates is a small sample. They are not a level or a grade.</p>
+      </>}
+  </section>;
+}
+
 /** The Debate history page: every finished debate. Moves to its heading once the list has settled. */
 export function ProfileHistory() {
   const { debates, state, retry, hasMore, more, showMore } = useDebates();
@@ -76,6 +109,7 @@ export function ProfileHistory() {
 
   return <section className="profile-history" aria-labelledby="profile-history-heading">
     <h1 id="profile-history-heading" ref={heading} tabIndex={-1}>Debate history</h1>
+    {debates.length > 0 && <YourProgress />}
     {state === 'unsupported' ? <p className="muted">{later}</p>
     : debates.length > 0 ? <>
       <ul className="history-list" ref={list}>{debates.map(row => <Row key={row.room_id} row={row} />)}</ul>

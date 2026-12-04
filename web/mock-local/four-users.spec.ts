@@ -208,10 +208,10 @@ test('a moderator changes the motions, and a learner browses them', async ({ con
 test('a finished debate can be read and downloaded', async ({ context }) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => picture('6-transcript', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
-  // Two seeded debates have spoken lines; this is the newer one.
+  // Four seeded debates have spoken lines; this is the newest, whose report is still being written.
   await expect(linh).toHaveURL(/#\/home$/);
   await go(linh, '/profile/history');
-  await linh.getByRole('link', { name: /^Read transcript/ }).nth(-2).click();
+  await linh.locator('.history-row').filter({ hasText: 'Report in progress' }).getByRole('link', { name: /^Read transcript/ }).click();
   await expect(linh.getByRole('list', { name: 'Transcript' }).getByRole('listitem')).toHaveCount(5);
   await shot(linh, '1-transcript');
   const [file] = await Promise.all([linh.waitForEvent('download'), linh.getByRole('button', { name: 'Download Markdown', exact: true }).click()]);
@@ -244,7 +244,9 @@ test('a feedback report opens from history, and a wrong line can be marked', asy
   await expect(linh).toHaveURL(/#\/home$/);
   await go(linh, '/profile/history');
   const reports = linh.getByRole('link', { name: /^Open report/ });
-  await expect(reports).toHaveCount(2);
+  await expect(reports).toHaveCount(4);
+  // Three finished reports are enough to compare.
+  await expect(linh.getByRole('region', { name: 'Your progress', exact: true }).getByRole('list', { name: /^Speaking/ }).getByRole('listitem')).toHaveCount(4);
   await shot(linh, '1-history');
   await reports.first().click();
   const evidence = linh.getByRole('region', { name: 'Evidence', exact: true });
@@ -256,7 +258,7 @@ test('a feedback report opens from history, and a wrong line can be marked', asy
   await expect(evidence.getByRole('article')).toHaveCount(2);
 
   await go(linh, '/profile/history');
-  await reports.last().click();
+  await reports.nth(1).click();
   // The sample has one note with words nobody said.
   await expect(linh.getByText('1 item was left out because its quote is not in the transcript.', { exact: true })).toBeVisible();
   await expect(linh.getByText('Must not be shown.')).toHaveCount(0);

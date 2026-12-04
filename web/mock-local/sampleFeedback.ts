@@ -1,11 +1,16 @@
 // A made-up feedback report for two seeded debates. No AI wrote it; it only fills the page. Development only.
 interface Line { id: string; user_id: string; text: string }
 
-const metrics = { words: 212, words_per_minute: 118, fillers_per_100_words: 4.2, pauses: 9, longest_pause_ms: 2400, talk_share: 0.54, lexical_diversity: 0.61, words_per_sentence: 9.5 };
+/** `age` 0 is the newest seeded debate; older ones are a little slower, with more fillers, so the progress section has something to compare. */
+export const sampleMetrics = (age: number) => ({
+  words: 212, words_per_minute: 118 - age * 6, fillers_per_100_words: Math.round((4.2 + age * 1.6) * 10) / 10, pauses: 9,
+  longest_pause_ms: 2400 + age * 40, talk_share: 0.54, lexical_diversity: Math.round((0.61 - age * 0.03) * 100) / 100, words_per_sentence: 9.5,
+});
 const score = (name: string, value: number, reason: string, contested = false) => ({ name, score: value, reason, contested });
 
 /** `lines` are Linh, Sam, Linh, Sam, Linh. Each person gets notes on their own lines only. */
-export function sampleFeedback(lines: Line[], motion: string, me: string, complete: boolean) {
+export function sampleFeedback(lines: Line[], motion: string, me: string, complete: boolean, age = 0) {
+  const metrics = sampleMetrics(age);
   const quote = (index: number, words = lines[index].text) => ({ line_id: lines[index].id, text: words });
   const first = lines[0].user_id === me;
   const own = first ? 0 : 1;
