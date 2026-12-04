@@ -78,6 +78,8 @@ test('four tabs of one browser stay four people after a reload', async ({ contex
 });
 
 test('two rooms run at once, and a third person is refused', async ({ context }) => {
+  // Two whole debates, four people and two pages of history: about 30 s on a quiet machine.
+  test.setTimeout(90_000);
   const shot = (page: Page, name: string) => bothSizes(page, file => picture('2-two-rooms', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const sam = await signIn(context, 'sam');
@@ -369,7 +371,8 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await linh.getByRole('checkbox', { name: 'Show captions' }).check();
   await shot(linh, '5-captions-setting');
   await linh.keyboard.press('Escape');
-  await expect(linh.getByTestId('spotlight-caption')).toContainText('Mock caption');
+  // Linh's last line from her own turn can still be on screen, so look at Sam's.
+  await expect(linh.locator('.spot-person').filter({ hasText: 'Sam' }).getByTestId('spotlight-caption')).toContainText('Mock caption');
   await shot(linh, '6-captions');
   await sam.getByRole('button', { name: 'End debate', exact: true }).click();
   await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();

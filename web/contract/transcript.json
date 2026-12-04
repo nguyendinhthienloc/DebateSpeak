@@ -1,0 +1,63 @@
+{
+  "status": "COMPLETE",
+  "motion": "Cities should ban private cars from the centre",
+  "started_at": "2026-12-04T09:00:03Z",
+  "participants": [
+    {
+      "user_id": "user-linh",
+      "display_name": "Linh",
+      "side": "FOR"
+    },
+    {
+      "user_id": "user-sam",
+      "display_name": "Sam",
+      "side": "AGAINST"
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "user_id": "user-linh",
+      "at_ms": 4000,
+      "source": "SPOKEN",
+      "text": "I think cars make the centre loud and dirty, so we should close it to them.",
+      "flagged": false
+    },
+    {
+      "id": "line-2",
+      "user_id": "user-sam",
+      "at_ms": 21000,
+      "source": "TYPED",
+      "text": "But many people need a car to get to work, like nurses on night shifts."
+    },
+    {
+      "id": "line-3",
+      "user_id": "user-linh",
+      "at_ms": 38000,
+      "source": "SPOKEN",
+      "text": "Cars cause forty percent of the air pollution in cities, so the health cost is too high.",
+      "flagged": false
+    },
+    {
+      "id": "line-4",
+      "user_id": "user-sam",
+      "at_ms": 61000,
+      "source": "TYPED",
+      "text": "Buses do not run at night in most small cities."
+    },
+    {
+      "id": "line-5",
+      "user_id": "user-linh",
+      "at_ms": 80000,
+      "source": "SPOKEN",
+      "text": "Um, the city can, like, pay for night buses with the parking money.",
+      "unclear": [
+        [
+          53,
+          60
+        ]
+      ],
+      "flagged": false
+    }
+  ]
+}

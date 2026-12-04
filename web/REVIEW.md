@@ -128,7 +128,8 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 
 ## 4. Read the code in this order
 
-Each branch is stacked on the one before. Compare with that one, not with `pa4`:
+Each branch is stacked on the one before, and this is also the order to merge them: one pull
+request each, into `pa5`, from the top. Compare each branch with the one before it, not with `pa5`:
 
 | # | Branch `feature/SCRUM-xx-…` | Start reading at |
 | --- | --- | --- |
@@ -142,6 +143,9 @@ Each branch is stacked on the one before. Compare with that one, not with `pa4`:
 | 8 | `transcript` | `src/rooms/captions.ts`, `src/pages/TranscriptPage.tsx` |
 | 9 | `web-guide` | These documents, `scripts/review.mjs` |
 | 10 | `feedback-report` | `src/rooms/feedback.ts`, `src/pages/FeedbackPage.tsx` |
+| 11 | `profile-layout` | `src/components/AccountNav.tsx`, `src/pages/AccountPages.tsx` |
+| 12 | `progress-trends` | `src/rooms/progress.ts` |
+| 13 | `ai-handoff` | [AI_HANDOFF.md](AI_HANDOFF.md), `scripts/check-contract.mjs` |
 
 ```powershell
 git diff feature/SCRUM-xx-topics...feature/SCRUM-xx-transcript

@@ -171,6 +171,21 @@ test('verdicts are words; disagreement shows both checkers; no source means insu
   await expect(claims.nth(3).getByRole('link')).toHaveCount(0);
 });
 
+test('a claim as the fact-check stage writes it: confidence as a word or not at all, no publisher, no snippet', async ({ page }) => {
+  // FG-08 gives no number for confidence (Python stage) or LOW/MEDIUM/HIGH (Java endpoint), and no publisher.
+  const [claim] = feedback.evidence.claims;
+  const plain = { title: 'City transport figures', url: 'https://example.org/buses', snippet: '' };
+  await open(page, { evidence: { status: 'READY', claims: [{ ...claim, contested: true, sources: [plain], assessments: [
+    { by: 'EVALUATOR', verdict: 'SUPPORTED', confidence: 'MEDIUM', reason: 'The source gives the same number.' },
+    { by: 'SKEPTIC', verdict: 'PARTIALLY_SUPPORTED', reason: 'The source counts full buses only.' }] }] } });
+  const card = part(page, 'Evidence').getByRole('article');
+  await expect(card).toContainText('It rates its own confidence as medium.');
+  await expect(card).toContainText('The source counts full buses only.');
+  await expect(card.getByText(/confidence at/)).toHaveCount(0);
+  await expect(card.locator('.feedback-sources blockquote')).toHaveCount(0);
+  await expect(card.getByRole('link', { name: /City transport figures/ })).toBeVisible();
+});
+
 test('missing and unfinished parts say so; retry and check again bring them in', async ({ page }) => {
   const server = await open(page, { can_retry: true, evidence: { status: 'UNAVAILABLE' }, practice: { status: 'PROCESSING' } });
   await expect(part(page, 'Evidence')).toContainText('This part could not be made.');
