@@ -77,6 +77,22 @@ for (let past = 1; past <= 23; past += 1) {
   });
 }
 
+/** How far back a seeded debate is, for its sample numbers. A debate played on the mock is the newest. */
+const seeded = rooms.length;
+const ageOf = (room: Room) => {
+  const index = rooms.indexOf(room);
+  return index >= 0 && index < seeded ? index : 0;
+};
+
+/**
+ * A debate that ends with at least four turns, taking turns from the first, gets the sample report: it quotes lines 1 to 4.
+ * A real server sends PROCESSING first; the sample is written at once.
+ */
+const writeReport = (room: Room) => {
+  const turns = room.turns.slice(0, 4);
+  if (turns.length === 4 && turns.every((turn, index) => index === 0 || turn.user_id !== turns[index - 1].user_id)) room.report = 'READY';
+};
+
 const spokenTurns = (lines: [number, number, string, [number, number][]?][]) =>
   lines.map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
 // Linh's four latest debates have words, and so a sample report; all but the newest are complete.
@@ -118,6 +134,7 @@ function settle(room: Room) {
   }
   if (room.status === 'LIVE' && room.started_at && now() > room.started_at + room.duration_seconds * 1000) {
     Object.assign(room, { status: 'ENDED', end_reason: 'TIMER', ended_at: room.started_at + room.duration_seconds * 1000 });
+    writeReport(room);
   }
   if (room.extension?.status === 'PENDING' && now() >= room.extension.expires_at) room.extension.status = 'DECLINED';
 }
@@ -294,7 +311,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     // The caller's last five finished reports, oldest first, with the same numbers as each report page.
     const ready = rooms.filter(item => item.report === 'READY' && item.seats.some(seat => seat.user_id === me.id))
       .sort((a, b) => (a.ended_at ?? 0) - (b.ended_at ?? 0)).slice(-5);
-    const values = ready.map(item => sampleMetrics(Math.max(0, rooms.indexOf(item))));
+    const values = ready.map(item => sampleMetrics(ageOf(item)));
     const ids = ready.map(item => item.id);
     return [200, {
       reports: ready.map(item => ({ room_id: item.id, ended_at: iso(item.ended_at ?? 0) })),
@@ -396,6 +413,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (action === '/end' && method === 'POST') {
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
     Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' || input.reason === 'CONCEDED' ? input.reason : 'MANUAL', ended_by: me.id, ended_at: now() });
+    writeReport(room);
     return [200, view(room)];
   }
   if (action === '/reports' && method === 'POST') {
@@ -446,7 +464,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (action.startsWith('/feedback')) {
     if (!room.report) return fail(404, 'no_feedback');
-    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', Math.max(0, rooms.indexOf(room)));
+    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room));
     if (action === '/feedback' && method === 'GET') return [200, sample()];
     if (action === '/feedback/retry' && method === 'POST') {
       // The reply says the parts are being written; the next read has them.

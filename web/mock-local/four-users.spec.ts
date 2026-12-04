@@ -379,6 +379,42 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
 });
 
+test('one debate, from signing in to its feedback report', async ({ context }) => {
+  // The whole learner path in one go (SCRUM-81). The mock's report is a sample and says so; no AI runs.
+  test.setTimeout(90_000);
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('9-sign-in-to-report', `${name}-${file}`));
+  const sam = await signIn(context, 'sam');
+  const alex = await signIn(context, 'alex');
+  for (const page of [sam, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await join(alex, await createRoom(sam));
+  await expect(sam.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await readyByTyping(sam);
+  await readyByTyping(alex);
+  await expect(sam.getByTestId('countdown')).toHaveCount(0, { timeout: 15_000 });
+  const turns: [Page, Page, string][] = [
+    [sam, alex, 'Teenagers spend four hours a day on social media.'],
+    [alex, sam, 'Those hours are often spent talking to friends.'],
+    [sam, alex, 'Talking to friends online is not the same as meeting them.'],
+    [alex, sam, 'For shy teenagers it can be the first step.'],
+  ];
+  for (const [speaker, listener, text] of turns) {
+    await speaker.getByRole('textbox', { name: 'Type your turn' }).fill(text);
+    await speaker.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(listener.getByTestId('spotlight-text')).toHaveText(text, { timeout: 8000 });
+  }
+  await sam.getByRole('button', { name: 'End debate', exact: true }).click();
+  await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(sam.getByText('Your feedback report is ready.', { exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(sam, '1-wrap');
+  await sam.getByRole('link', { name: 'Open the report', exact: true }).click();
+  await expect(sam.getByRole('region', { name: 'Language', exact: true }).getByRole('article').first()).toContainText('Teenagers spend four');
+  await shot(sam, '2-report');
+  // Alex reads a report on Alex's own lines, from the same debate.
+  await expect(alex.getByText('Your feedback report is ready.', { exact: true })).toBeVisible({ timeout: 8000 });
+  await alex.getByRole('link', { name: 'Open the report', exact: true }).click();
+  await expect(alex.getByRole('region', { name: 'Language', exact: true }).getByRole('article').first()).toContainText('Those hours are often');
+});
+
 test('sessions, suspension and deletion work between accounts', async ({ context, browser }) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => picture('7-accounts', `${name}-${file}`));
   const mai = await signIn(context, 'mai');

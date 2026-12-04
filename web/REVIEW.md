@@ -27,6 +27,7 @@ Open `web/ui-review/index.html`. Every screen is there twice, desktop (1440px) a
 | `6-transcript` | Transcript, wrap-up with its link |
 | `7-accounts` | Profile card, edit form and Debate history; sessions, admin, delete |
 | `8-feedback` | History links, report with missing parts, full report, scores open, a line marked as wrong |
+| `9-sign-in-to-report` | Wrap-up of a new typed debate with its report link, and that report |
 
 The folder is not committed. Each run replaces it, so **copy it first if you want to
 compare before and after**.
@@ -121,7 +122,8 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 
 - On a phone the open **Typed turns** sheet covers **End debate** and the gear. **Close** brings them back.
   This was chosen so the clock and the speaker stay in view.
-- Most history rows say "Report not available": only Linh's four latest seeded debates have a sample report.
+- Most history rows say "Report not available": only Linh's four latest seeded debates, and typed debates of
+  four or more turns played on the mock, have a sample report.
 - Welcome still marks audio and transcript "Coming in a later release".
 - Recovery pages say "not available in this build".
 - Problems in the audio path: [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
@@ -146,6 +148,7 @@ request each, into `pa5`, from the top. Compare each branch with the one before 
 | 11 | `profile-layout` | `src/components/AccountNav.tsx`, `src/pages/AccountPages.tsx` |
 | 12 | `progress-trends` | `src/rooms/progress.ts` |
 | 13 | `ai-handoff` | [AI_HANDOFF.md](AI_HANDOFF.md), `scripts/check-contract.mjs` |
+| 14 | `SCRUM-81-frontend-test-cases` (not `SCRUM-xx`) | `src/pages/rooms/CreateRoomPage.tsx`, then `docs/pa5/test_cases/triet_frontend_flows.md` |
 
 ```powershell
 git diff feature/SCRUM-xx-topics...feature/SCRUM-xx-transcript
