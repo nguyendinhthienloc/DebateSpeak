@@ -27,16 +27,16 @@ Source: [UC-08-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-08-01--inspect-claim-
 ## 2. Access control between users
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Hồng Tấn Tài (24125078) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-These run against the real Spring Boot API (`docker compose --profile full up`) with two learner accounts A and B and one admin. `$API` is `http://localhost:8080/api/v1` (or the compose port).
+TC-SEC-01 to 06 are automated in `api/authify/src/test/java/org/debatespeak/authify/AccessControlTests.java` (PR #96): they call the real Spring Boot controllers through MockMvc on an in-memory H2 database, with learner accounts A and B. TC-SEC-07 is manual and waits for the report API (SCRUM-74). `$API` is `/api/v1`.
 
 | ID | Title | Preconditions | Steps | Test data | Expected result | Type | Origin |
 |---|---|---|---|---|---|---|---|
-| TC-SEC-01 | A non-participant cannot read a room (UC-03-03) | A created room R; B is not in R | B calls `GET $API/rooms/{R}` | B's token | 403 or 404 with the "not available" message; no room details in the body | Manual | Refined |
-| TC-SEC-02 | A non-participant cannot get a LiveKit token (UC-04-02) | Same as SEC-01 | B calls `POST $API/rooms/{R}/token` | B's token | 403; no token in the body | Manual | Refined |
-| TC-SEC-03 | A non-participant cannot change readiness (UC-03-03) | Same as SEC-01 | B calls `PUT $API/rooms/{R}/ready` | B's token | 403 or 404; R's state is unchanged | Manual | Refined |
-| TC-SEC-04 | A learner cannot use admin endpoints (UC-01-08) | A is a learner | A calls `GET $API/admin/users` and `POST $API/admin/users/{B}/suspend` | A's token | 403 on both; B is not suspended | Manual | New |
-| TC-SEC-05 | A user cannot revoke another user's session (UC-01-06) | A and B are signed in | A calls `DELETE $API/auth/sessions/{B's session id}` | A's token | 403 or 404; B stays signed in | Manual | New |
-| TC-SEC-06 | Protected endpoints reject missing or bad tokens | — | Call `GET $API/users/me` with no token, then with a token whose signature is changed | — | 401 both times | Manual | New |
+| TC-SEC-01 | A non-participant cannot read a room (UC-03-03) | A created room R; B is not in R | B calls `GET $API/rooms/{R}` | B's token | 403 or 404 with the "not available" message; no room details in the body | Auto: `tcSec01_nonParticipantCannotReadRoom` | Refined |
+| TC-SEC-02 | A non-participant cannot get a LiveKit token (UC-04-02) | Same as SEC-01 | B calls `POST $API/rooms/{R}/token` | B's token | 403; no token in the body | Auto: `tcSec02_nonParticipantCannotGetLiveKitToken` | Refined |
+| TC-SEC-03 | A non-participant cannot change readiness (UC-03-03) | Same as SEC-01 | B calls `PUT $API/rooms/{R}/ready` | B's token | 403 or 404; R's state is unchanged | Auto: `tcSec03_strangerLearnsNothingAboutLobbyRoom` (disabled until BUG-01 is fixed), plus `tcSec03_nonParticipantCannotChangeReadiness` for a READY room | Refined |
+| TC-SEC-04 | A learner cannot use admin endpoints (UC-01-08) | A is a learner | A calls `GET $API/admin/users` and `POST $API/admin/users/{B}/suspend` | A's token | 403 on both; B is not suspended | Auto: `tcSec04_learnerCannotUseAdminEndpoints` | New |
+| TC-SEC-05 | A user cannot revoke another user's session (UC-01-06) | A and B are signed in | A calls `DELETE $API/auth/sessions/{B's session id}` | A's token | 403 or 404; B stays signed in | Auto: `tcSec05_userCannotRevokeAnotherUsersSession` | New |
+| TC-SEC-06 | Protected endpoints reject missing or bad tokens | — | Call `GET $API/users/me` with no token, then with a token whose signature is changed | — | 401 both times | Auto: `tcSec06_missingOrTamperedTokenIsRejected` | New |
 | TC-SEC-07 | A non-participant cannot read another debate's fact-check results | SCRUM-74 report API merged; debate D ended with results | B calls the report endpoint for D | B's token | 403 or 404; no claims or sources in the body | Manual | New |
 
 ## 3. Refinement log
@@ -55,5 +55,13 @@ These run against the real Spring Boot API (`docker compose --profile full up`) 
 
 | ID | Date | Tester | Status | Actual result | Bug |
 |---|---|---|---|---|---|
-| TC-08-01-01 … 12 | — | Lộc | Not run | — | — |
-| TC-SEC-01 … 07 | — | Lộc | Not run | — | — |
+| TC-08-01-01 … 10 | 2026-12-04 | Lộc | Pass | All 10 pass in `tests/unit/test_fact_check.py` with the fake providers, on PR #94 (`feature/SCRUM-77-fact-check-pipeline`); rerun on the final build before the freeze | — |
+| TC-08-01-11 | — | Lộc | Not run | Needs real Tavily and Gemini keys in a local `.env` | — |
+| TC-08-01-12 | — | Lộc | Not run | Waits for the report UI (SCRUM-79) | — |
+| TC-SEC-01 | 2026-12-04 | Lộc | Pass | 403, body has no room details | — |
+| TC-SEC-02 | 2026-12-04 | Lộc | Pass | 403, no token in the body | — |
+| TC-SEC-03 | 2026-12-04 | Lộc | Fail | For a room still in LOBBY, B gets `409 invalid_room_state` instead of 403/404, so a stranger learns the room exists and its state. The room is not changed. For a READY room the same call gives 403 as expected | BUG-01 |
+| TC-SEC-04 | 2026-12-04 | Lộc | Pass | 403 on both calls; B not suspended | — |
+| TC-SEC-05 | 2026-12-04 | Lộc | Pass | 404; B's session still listed | — |
+| TC-SEC-06 | 2026-12-04 | Lộc | Pass | 401 with no token and with a tampered signature; 200 with the valid token | — |
+| TC-SEC-07 | — | Lộc | Not run | Waits for the report API (SCRUM-74) | — |
