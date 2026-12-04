@@ -123,6 +123,8 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens Profile at **Debate history**. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
 | Home or Create room, **Browse all motions** | Search, level and category narrow the list; picking one opens Create room with your other choices kept. Works on the real backend too |
 | As Alex: **Account**, **Manage motions** | Add, edit, retire, bring back. A learner who still has a retired motion open is told to choose another. Mock only for now |
+| Voice debate: gear, **Show captions** | A line under the speaker's name. On the mock it is fake and says "Mock caption": no speech-to-text runs. Hidden on the real backend |
+| **Read the transcript** on the wrap-up, or **Read transcript** in Debate history | Every line with name, side and time; **Download text** or **Download Markdown**. On the mock: typed debates, and one seeded debate of Linh's with spoken lines |
 | Gear, **Report a problem**, then sign in as Alex: **Account**, **Reports** | The reporter reads "Report sent. A moderator will review it." and the partner is told nothing. Alex can dismiss it, end a live debate (both read "A moderator ended the debate.") or suspend. Mock only: the real backend does not have it yet, so the button is hidden there |
 | On **Debate finished** | Partner and length, "Feedback report: coming in a later release", **Back to home** and **Set up another room** |
 

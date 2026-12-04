@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { countdownLeft, formatClock, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../src/rooms/clock';
+import { countdownLeft, formatClock, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../src/rooms/clock';
 import type { RoomSnapshot } from '../src/rooms/contracts';
 import { initialSpotlight, nextSpotlight } from '../src/rooms/spotlight';
 import { snapshot } from './helpers/rooms';
@@ -18,6 +18,13 @@ test('the server offset corrects a client clock that runs ahead', () => {
   const room = live({ server_now: '2026-11-19T10:00:00.000Z' });
   expect(serverOffsetMs(room, Date.parse('2026-11-19T10:00:05.000Z'))).toBe(-5000);
   expect(countdownLeft(live({ started_at: '2026-11-19T10:00:03.000Z' }), Date.parse('2026-11-19T10:00:09.000Z'))).toBe(0);
+});
+
+test('a slow answer never steps the clock back, and a changed device clock is still followed', () => {
+  // A late answer makes the server look behind; that must not reopen a turn that just ended.
+  expect(nextOffset(100, -700)).toBe(100);
+  expect(nextOffset(100, 180)).toBe(180);
+  expect(nextOffset(100, -60_000)).toBe(-60_000);
 });
 
 test('timed turns follow the spec and last 390 seconds', () => {

@@ -101,6 +101,12 @@
 /* Typing: quiet by design. A side panel from 760px, a bottom sheet below. */
 .stage-col { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; }
 .spot-text { max-width: 40rem; font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* Live captions: the newest three lines. Partial words are dimmer until they are final. */
+.spot-caption {
+  display: flex; flex-direction: column; justify-content: flex-end; max-width: 40rem; max-height: calc(3 * 1.4em); overflow: hidden;
+  font-size: clamp(1.125rem, 1rem + .5vw, 1.5rem); line-height: 1.4; color: rgb(255 255 255 / .7); overflow-wrap: anywhere;
+}
+.spot-caption[data-final="true"] { color: var(--on-ink); }
 .type-panel {
   display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; color: var(--ink);
   border-radius: var(--surface-radius); background: var(--surface);
@@ -201,7 +207,8 @@
   .dock-actions .stage-gear { flex: 0 0 44px; }
   .dock-actions .action { min-width: min-content; line-height: 1.2; overflow-wrap: normal; }
   .point-card { align-self: stretch; }
-  .dock-actions[role="group"] { flex-wrap: wrap; }
+  .dock-actions[role="group"], .wrap .dock-actions { flex-wrap: wrap; }
+  .wrap .wrap-transcript { flex-basis: 100%; }
   /* The end questions need the height more than the connection line does. */
   .stage-dock:has(> [role="group"]) .dock-connection { display: none; }
   .stage-col:has(> .stage-dock > [role="group"], > .point-card) .stage-floor { min-height: 5rem; }
