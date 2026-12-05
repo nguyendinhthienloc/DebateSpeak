@@ -107,8 +107,3 @@ clicking.
 
 `/graphify .` inside Claude Code also reads the docs and specs, not just code. That uses
 the assistant's model and tokens; the commands above do not.
-
-### Known quirk
-
-`docs/pa3/prototypes/` holds an old copy of the `authify` code, so `AuthService` and
-`UserEntity` appear twice. Ignore the copy under `docs/pa3/prototypes/`.
