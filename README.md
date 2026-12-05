@@ -131,6 +131,20 @@ docker compose ps
 | **Redis 7** | `debatespeak-redis` | `6379` | In-memory cache & async worker queue (ARQ) |
 | **LiveKit SFU** | `debatespeak-livekit` | `7880` (HTTP/WS), `7881` (TCP), `7882/udp` | Real-time audio routing (offline `--dev` mode) |
 
+To run the whole app (web, Spring Boot API, Python worker, PostgreSQL, Redis and the local LiveKit dev server), first set `APP_JWT_SECRET` in `.env` to at least 32 characters, then:
+
+```bash
+docker compose --profile full up -d --build
+```
+
+| Service | Container Name | Local Port |
+|---|---|---|
+| **Web** (nginx, proxies `/api/` to the API) | `debatespeak-web` | `5173` |
+| **API** (Spring Boot) | `debatespeak-api` | `8000` |
+| **Worker** (Python, `/health` inside the network) | `debatespeak-worker` | `8001` (not published) |
+
+Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` to use LiveKit Cloud; left empty, the API uses the local dev server.
+
 ---
 
 ### Step 3: Verify Services
