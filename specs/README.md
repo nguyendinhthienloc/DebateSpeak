@@ -15,6 +15,10 @@ auth flow in the welcome page's stage and adds a three-step registration.
 Spring Boot Room lifecycle state machine, 8-character invite code, and mutual readiness lobby (PA4 Increment 2).
 [007 — FG-04 Real-Time Audio Communication](007-fg04-audio/spec.md) adds the
 LiveKit WebRTC audio integration, token provisioning, dual-consent safety, and deterministic track attribution (PA4 Increment 2).
+[008 — FG-05 Speech-to-Text & Speaker Attribution](008-fg05-transcription/spec.md) adds the
+hidden LiveKit transcription worker, Silero VAD, streaming STTAdapter, live `caption` channel, idempotent persistence, and transcript flagging/export (PA5 Build 4).
+[009 — FG-06 English Language Analysis](009-fg06-language/spec.md) adds
+deterministic speaking metrics and the CEFR-aware Language Coach with verbatim Grounding Guard verification (PA5 Build 4).
 
 Spec Kit was already installed in `.specify/`; frontend adoption starts with this
 retrospective baseline on 2026-11-14. Earlier `docs/superpowers/` documents remain
