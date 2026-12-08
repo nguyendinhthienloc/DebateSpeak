@@ -160,7 +160,13 @@ interface LiveOptions {
   partnerName?: string; myInput?: 'VOICE' | 'TYPE'; partnerInput?: 'VOICE' | 'TYPE'; turnsFail?: boolean;
   /** Run the real audio layer against a fake livekit-client module (install it first with installFakeLiveKit). */
   liveKit?: boolean;
+  /** The server supports Extend time: snapshots carry `extension`, `null` at first. */
+  extension?: boolean;
 }
+
+/** An open request for 2 more minutes, running out in `seconds`. */
+export const extensionFrom = (userId: string, seconds = 20) =>
+  ({ requested_by: userId, status: 'PENDING', expires_at: new Date(Date.now() + seconds * 1000).toISOString() });
 
 type Turn = { seq: number; user_id: string; text: string; at_ms: number };
 
@@ -177,10 +183,12 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
     { ...linhSeat, ready: true, input: options.myInput ?? 'VOICE' },
     { ...samSeat, display_name: options.partnerName ?? 'Sam', ready: true, input: options.partnerInput ?? 'VOICE' },
   ];
-  let current: Record<string, unknown> = snapshot({ status: 'READY', format: options.format ?? 'FREE_FLOW', duration_seconds: duration, participants: seats });
+  let current: Record<string, unknown> = snapshot({ status: 'READY', format: options.format ?? 'FREE_FLOW', duration_seconds: duration, participants: seats,
+    ...(options.extension ? { extension: null } : {}) });
   let ended = 0;
   let endReason: string | undefined;
   const sent: unknown[] = [];
+  const extensionCalls: string[] = [];
   const turns: Turn[] = [];
   await page.route(url => url.pathname.endsWith(`/api/v1/rooms/${roomId}/turns`), route => {
     if (route.request().method() === 'POST') {
@@ -208,6 +216,14 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
     current = { ...current, status: 'ENDED', end_reason: endReason, ended_by: endReason === 'DISCONNECT' ? null : linhId, ended_at: new Date().toISOString() };
     return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
   });
+  await page.route(`**/api/v1/rooms/${roomId}/extension`, route => {
+    const { action } = route.request().postDataJSON();
+    extensionCalls.push(action);
+    current = action === 'REQUEST' ? { ...current, extension: extensionFrom(linhId) }
+      : { ...current, extension: { ...current.extension as object, status: action === 'ACCEPT' ? 'ACCEPTED' : 'DECLINED' },
+        duration_seconds: Number(current.duration_seconds) + (action === 'ACCEPT' ? 120 : 0) };
+    return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
+  });
   await page.goto(`/#/rooms/${roomId}`);
   await expect(page.getByTestId('room-view')).toHaveAttribute('data-status', 'READY');
   current = { ...current, status: 'LIVE', started_at: null };
@@ -217,6 +233,9 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
   }
   return {
     set(room: Record<string, unknown>) { current = { ...room }; },
+    /** Changes some fields of the room; the page follows at its next poll. */
+    patch(fields: Record<string, unknown>) { current = { ...current, ...fields }; },
+    extensionCalls: () => extensionCalls,
     /** Moves the debate to this many seconds in. The page follows at its next poll, within 5 s. */
     jumpTo(elapsed: number) { current = { ...current, started_at: new Date(Date.now() - elapsed * 1000).toISOString() }; },
     ended: () => ended,
