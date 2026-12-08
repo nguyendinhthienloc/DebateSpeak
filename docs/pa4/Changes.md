@@ -8,11 +8,11 @@ This is the **single Changes.md for PA4**. The original PA3 files remain unchang
 > **PENDING CHANGES: read before the final submission.** On 2026-11-29 the debate
 > controls in [§5](#5-pending-debate-controls-proposed-2026-11-29-not-built) changed
 > written decisions (turn muting, motion rules, new FR-61 to FR-64, Concede instead of
-> forfeit, history on Profile). **P-01, P-02 and P-03 are built in the frontend but not merged;
-> P-04 to P-07 are specified only.** Before the freeze,
+> forfeit, history on Profile). **P-01, P-02, P-03 and P-05 are built in the frontend but not merged;
+> P-05 also needs a backend change that Tài has not agreed to yet. P-04, P-06 and P-07 are specified only.** Before the freeze,
 > each row in §5 must be either built and marked Done, or reverted in every listed
-> document. Branches: `feature/SCRUM-xx-debate-features`
-> and `feature/SCRUM-xx-turn-mute-poi` (rename when the Jira IDs exist).
+> document. Branches: `feature/SCRUM-xx-debate-features`,
+> `feature/SCRUM-xx-turn-mute-poi` and `feature/SCRUM-xx-concede` (rename when the Jira IDs exist).
 
 ## 1. Revision basis and TA-feedback status
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*
@@ -80,9 +80,9 @@ Requested by the user on 2026-11-29. Design: [debate controls](../superpowers/sp
 | P-02 | DESIGN.md (new section, Motion); UC-04-02 A5 | Speaking level mark (three bars from the real track) on the partner chip, spotlight and own Mute button. **Changes** DESIGN.md's "only two loops" motion rule by adding a third live element; frozen with the word "Speaking" under reduced motion. | FR-20 already asks for speaking status visible to both; only the motion rule conflicted. | Built (frontend) on `feature/SCRUM-xx-debate-features`; `room-speaking.spec.ts`. Not merged. |
 | P-03 | Architecture spec FR-62; UC-03-07 A3; design spec §3 | New: Point of information in timed turns. One offer per opponent Opening or Rebuttal turn; accept gives 15 s of speech or one typed turn; auto-decline at 10 s. Sent as LiveKit data messages, not saved. | A standard debate move; pairs with P-01 so the off-turn debater still has a voice. | Built (frontend) on `feature/SCRUM-xx-turn-mute-poi`; `room-poi.spec.ts`. Not merged. |
 | P-04 | Architecture spec FR-63; UC-03-07 A4 and minimum guarantee; API contract (Proposed) | New: in free flow, one 2-minute extension per debate if the partner accepts. Needs `POST /rooms/{id}/extension` and a snapshot field (backend owner Tài, not agreed). | The clock is server-owned, so extra time must come from the server. | Spec only |
-| P-05 | Architecture spec FR-64; UC-03-06 A5; API contract (Proposed); DESIGN.md | New: **Concede**, renamed from the requested "forfeit". `end_reason = CONCEDED`; no winner, loss, score or ranking anywhere. | "Forfeit" implies a loser, which conflicts with PRODUCT.md principle 5 and the Vision's deferred rankings. Conceding is a debate skill FG-07 already tracks. | Spec only |
+| P-05 | Architecture spec FR-64; UC-03-06 A5; API contract (Proposed); DESIGN.md | New: **Concede**, renamed from the requested "forfeit". `end_reason = CONCEDED`; no winner, loss, score or ranking anywhere. | "Forfeit" implies a loser, which conflicts with PRODUCT.md principle 5 and the Vision's deferred rankings. Conceding is a debate skill FG-07 already tracks. | Built (frontend) on `feature/SCRUM-xx-concede`; `room-concede.spec.ts`. Not merged. Backend change not agreed: see Questions for Tài in `web/API_CONTRACT.md`. |
 | P-06 | Design spec §6; DESIGN.md; API contract (Proposed) | Placement for the existing abuse report (UC-03-08, FR-16) and moderator queue (UC-03-09, FR-17): in audio settings and on the wrap-up, never in the dock. | Already required; no requirement change. | Spec only |
 | P-07 | DESIGN.md (Layout, new section); API contract `GET /me/debates` | Debate history on Profile; Home keeps the latest three. **Changes** DESIGN.md's Profile layout. No wins, scores or streaks in the list. | FR-50 had no place in the UI. | Spec only |
 | P-08 | Architecture spec traceability line | 60 → 64 requirements (34 Must, 17 Should, 13 Could). FR-61 to FR-64 are Should. | Keep the count honest. | Spec only |
 
-**Before the freeze:** the documents listed in P-01 to P-03 still say "not built" beside each change; update those notes when the branches merge. PDFs for `USE_CASE_SPECIFICATIONS.md` and this file were not rebuilt on this branch. Rebuild them with `python report/pdf/build.py <file.md>` after the team accepts or reverts §5. The checklist owner (Lộc) should know that A1 and A2 changed after being marked Complete.
+**Before the freeze:** the documents listed in P-01 to P-03 and P-05 still say "not built" beside each change; update those notes when the branches merge. PDFs for `USE_CASE_SPECIFICATIONS.md` and this file were not rebuilt on this branch. Rebuild them with `python report/pdf/build.py <file.md>` after the team accepts or reverts §5. The checklist owner (Lộc) should know that A1 and A2 changed after being marked Complete.

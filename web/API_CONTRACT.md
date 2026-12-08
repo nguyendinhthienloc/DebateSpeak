@@ -112,7 +112,7 @@ every 5 s.
 
 ## Proposed: debate controls (2026-11-29, not built)
 
-Not called by the UI yet. Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -132,6 +132,21 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
 - No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
+
+### Questions for Tài
+
+Open until Tài answers here or in the PR. Nothing below is agreed yet.
+
+1. **Can `POST /rooms/{id}/end` accept `CONCEDED`?** (asked 2026-12-03, FR-64)
+   - **Why:** a debater who is persuaded can only press End today, which is stored
+     the same as walking out. The wrap-up cannot tell the partner what happened, and
+     the argument feedback (FG-07), which tracks concessions, loses this one.
+   - **Change:** in `RoomService.end`, add `"CONCEDED"` to the accepted reasons, and
+     set `ended_by` for it as for `MANUAL`. `end_reason` is `varchar(16)`, so there is
+     no migration. Please add a test for both sides' snapshot.
+   - **Until then:** the server refuses the reason. The UI says "Conceding did not work.
+     The debate is still on, and you can still end it." Merge the frontend with or
+     after the backend change, so the button never ships broken.
 
 ## Check against the frontend
 

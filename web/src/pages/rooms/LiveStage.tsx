@@ -78,8 +78,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   const [partnerMuted, setPartnerMuted] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [spot, setSpot] = useState(initialSpotlight);
-  const [confirming, setConfirming] = useState(false);
-  const [endFailed, setEndFailed] = useState(false);
+  const [confirming, setConfirming] = useState<'end' | 'concede'>();
+  const [endFailed, setEndFailed] = useState<'end' | 'concede'>();
   const [panelOpen, setPanelOpen] = useState(!publishMic);
   const audio = useRef<DebateAudio>();
   // The same instance as `audio`, from creation, so audio settings can list devices before the token arrives.
@@ -233,9 +233,10 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     return saved;
   }
 
-  function end() {
-    setEndFailed(false);
-    endRoom(room.id, 'MANUAL', new AbortController().signal).then(onChange, () => { setEndFailed(true); setConfirming(false); });
+  function end(how: 'end' | 'concede') {
+    setEndFailed(undefined);
+    endRoom(room.id, how === 'end' ? 'MANUAL' : 'CONCEDED', new AbortController().signal)
+      .then(onChange, () => { setEndFailed(how); setConfirming(undefined); });
   }
 
   const holderOf = (side: Participant['side']) => {
@@ -314,7 +315,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       {micStopped && !noMic && <p className="stage-alert" role="alert">Your microphone stopped. <button type="button" className="stage-link"
         onClick={() => setAudioOpen(true)}>Open audio settings</button></p>}
       {audioFailed && !bothType && <p className="stage-alert" role="alert">Audio is not connected. <button type="button" className="stage-link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
-      {endFailed && <p className="stage-alert" role="alert">The debate could not be ended. Try again.</p>}
+      {endFailed && <p className="stage-alert" role="alert">{endFailed === 'end' ? 'The debate could not be ended. Try again.'
+        : 'Conceding did not work. The debate is still on, and you can still end it.'}</p>}
     </div>
 
     {partner && <div className="partner-chip" data-testid="partner-chip">
@@ -338,11 +340,17 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
       {(canOffer || point.mine === 'offered') && <button type="button" className="action stage-quiet point-offer"
         aria-disabled={!canOffer} onClick={point.offer}>{canOffer ? 'Offer a point' : 'Point offered'}</button>}
       {point.mineLeft > 0 && <PointBar left={point.mineLeft} />}
-      {confirming
-        ? <div className="dock-actions" role="group" aria-labelledby="end-question">
+      {confirming === 'end' ? <div className="dock-actions" role="group" aria-labelledby="end-question">
           <p id="end-question" className="dock-question">End for both of you?</p>
-          <button ref={confirmButton} type="button" className="action stage-primary" onClick={end}>End for both of you</button>
-          <button type="button" className="action stage-quiet" onClick={() => setConfirming(false)}>Keep debating</button>
+          <button ref={confirmButton} type="button" className="action stage-primary" onClick={() => end('end')}>End for both of you</button>
+          {started && partner && <button type="button" className="action stage-quiet" onClick={() => setConfirming('concede')}>Concede the motion</button>}
+          <button type="button" className="action stage-quiet" onClick={() => setConfirming(undefined)}>Keep debating</button>
+        </div>
+        : confirming === 'concede' ? <div key="concede" className="dock-actions" role="group" aria-labelledby="concede-question">
+          <p id="concede-question" className="dock-question">You accept {partner?.display_name}&apos;s side of the motion. The debate ends for both of you.</p>
+          {/* Conceding cannot be undone, so the second click of a double click does not count. */}
+          <button type="button" className="action stage-primary" onClick={event => { if (event.detail < 2) end('concede'); }}>Concede the motion</button>
+          <button ref={confirmButton} type="button" className="action stage-quiet" onClick={() => setConfirming(undefined)}>Keep debating</button>
         </div>
         : <div className="dock-actions">
           <button type="button" className="action stage-quiet stage-type" aria-expanded={panelOpen} aria-controls="type-panel"
@@ -351,7 +359,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
             {turnMuted ? 'Stay muted' : muted ? 'Unmute' : 'Mute'}{myMicLive && <MicLevel track={settingsAudio?.micTrack()} />}</button>}
           <button ref={gear} type="button" className="action stage-quiet stage-gear" aria-label="Audio settings" aria-expanded={audioOpen}
             aria-controls="audio-panel" disabled={!started} onClick={() => setAudioOpen(open => !open)}><Settings size={20} aria-hidden="true" /></button>
-          <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming(true)}>End debate</button>
+          <button ref={endButton} type="button" className="action stage-quiet" onClick={() => setConfirming('end')}>End debate</button>
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>

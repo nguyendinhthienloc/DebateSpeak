@@ -117,6 +117,7 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | Off-turn in Opening or Rebuttal, after 10 seconds: **Offer a point** | The partner gets a card with **Accept** and **Decline** for 10 seconds. Accept opens your mic for 15 seconds |
 | **End debate**, then **Keep debating** | The question closes; nothing ends |
 | **End debate**, then **End for both of you** | Both see **Debate finished**, "You ended the debate." for the one who ended it |
+| **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. The real backend refuses this until the change in [API_CONTRACT.md](API_CONTRACT.md) |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
 | On **Debate finished** | Partner and length, "Feedback report: coming in a later release", **Back to home** and **Set up another room** |
 

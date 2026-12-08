@@ -103,6 +103,19 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
   await expect(sam.getByText('Linh ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
   await shot(sam, '7-wrap');
+
+  // The second pair finishes with a concession.
+  await readyByTyping(mai);
+  await readyByTyping(alex);
+  await expect(alex.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await alex.getByRole('button', { name: 'End debate', exact: true }).click();
+  await shot(alex, '8-end-choices');
+  await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
+  await shot(alex, '9-concede');
+  await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
+  await expect(alex.getByText('You conceded the motion.', { exact: true })).toBeVisible();
+  await expect(mai.getByText('Alex conceded the motion.', { exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(mai, '10-conceded');
 });
 
 test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
