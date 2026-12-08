@@ -4,9 +4,11 @@ import type { Participant, TypedTurn } from '../../rooms/contracts';
 const maxLength = 500;
 
 /** Typed turns so far and a box to send one. Turns render as plain text only. */
-export function TypePanel({ turns, participants, meId, send, sending, error, onClose, autoFocus = false }: {
+export function TypePanel({ turns, participants, meId, send, sending, locked, error, onClose, autoFocus = false }: {
   turns: TypedTurn[]; participants: Participant[]; meId?: string;
   send: (text: string) => Promise<boolean>; sending: boolean; error?: string; onClose: () => void; autoFocus?: boolean;
+  /** Why nothing can be sent right now. Drafting still works. */
+  locked?: string;
 }) {
   const [text, setText] = useState('');
   const field = useId();
@@ -17,7 +19,7 @@ export function TypePanel({ turns, participants, meId, send, sending, error, onC
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     const value = text.trim();
-    if (!value || sending) return;
+    if (!value || sending || locked) return;
     if (await send(value)) setText('');
   }
 
@@ -42,8 +44,9 @@ export function TypePanel({ turns, participants, meId, send, sending, error, onC
       <textarea ref={box} id={field} rows={3} maxLength={maxLength} value={text} onChange={event => setText(event.target.value)} onKeyDown={onKeyDown} />
       <div className="type-send">
         <span className="small muted">{maxLength - text.length} characters left</span>
-        <button type="submit" className="action action-primary" disabled={sending || !text.trim()}>Send</button>
+        <button type="submit" className="action action-primary" disabled={sending || Boolean(locked) || !text.trim()}>Send</button>
       </div>
+      {locked && <p className="small">{locked}</p>}
       {error && <p className="small field-error" role="alert">{error}</p>}
     </form>
   </section>;

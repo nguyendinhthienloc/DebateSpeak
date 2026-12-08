@@ -13,6 +13,8 @@ declare global {
       micTone: number; track?: MediaStreamTrack; volumes: number[];
       /** What the partner's level reads, 0 to 1 (LiveKit's audioLevel). */
       partnerLevel: number;
+      /** Point of information messages sent to the partner. */
+      points: { action: string; turn: number }[]; failPoint: boolean;
       emit(event: unknown): void;
     };
     __debateAudioFactory?: () => unknown;
@@ -31,6 +33,7 @@ export async function installFakeAudio(page: Page) {
         audiooutput: [{ id: 'spk-1', label: 'Speakers' }, { id: 'spk-2', label: 'Headphones' }],
       },
       active: { audioinput: 'mic-1', audiooutput: 'spk-1' }, switched: [], failSwitch: false, failUnmute: false, micTone: 0, volumes: [], partnerLevel: 0,
+      points: [], failPoint: false,
       emit(event) { listeners.forEach(listener => listener(event)); },
     };
     window.__debateAudioFactory = () => ({
@@ -41,6 +44,10 @@ export async function installFakeAudio(page: Page) {
       },
       async resumePlayback() { window.__audio.resumed += 1; },
       async announceTurn(seq: number) { window.__audio.announced.push(seq); },
+      async sendPoint(action: string, turn: number) {
+        if (window.__audio.failPoint) throw new Error('not connected');
+        window.__audio.points.push({ action, turn });
+      },
       async disconnect() { window.__audio.disconnects += 1; },
       // One track for the whole debate; its loudness follows micTone on every call, so a test can turn the tone on later.
       micTrack() {

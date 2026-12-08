@@ -8,7 +8,9 @@ export default defineConfig({
   outputDir: '../test-results/mock',
   workers: 1,
   // Reduced motion, so every screenshot shows a settled screen.
-  use: { headless: true, viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } },
+  use: { headless: true, viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' },
+    // Chromium's own fake microphone beeps once a second, so voice debates run without a real one.
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } },
   webServer: {
     command: 'npm run dev -- --config mock-local/vite.mock.config.ts --port 5175',
     cwd: '..',
