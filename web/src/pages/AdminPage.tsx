@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { ActionLink, Field, Note, PageHeading } from '../components/ui';
+import { AccountNav } from '../components/AccountNav';
+import { Field, Note, PageHeading } from '../components/ui';
 import { findUser, setSuspended } from '../auth/api';
 import { isEmail, type AdminUser } from '../auth/contracts';
 import { useSession } from '../auth/session';
@@ -8,7 +9,7 @@ import { FormError } from './AccountPages';
 import './account.css';
 
 /** UC-01-08. The link is hidden for non-admins; the server is the only authority on role. */
-export function AdminUsersPage() {
+export function AdminUsersPage({ onSignOut }: { onSignOut: () => void }) {
   const { session } = useSession();
   const [email, setEmail] = useState('');
   const [user, setUser] = useState<AdminUser>();
@@ -19,10 +20,10 @@ export function AdminUsersPage() {
   const action = useAuthForm();
 
   if (session?.user.role !== 'ADMIN') {
-    return <div className="account-page account-form">
+    return <div className="account-page profile-page account-form">
       <PageHeading title="Manage accounts" />
       <p className="muted">Only administrators can manage accounts.</p>
-      <ActionLink to="/profile" variant="text">Back to profile</ActionLink>
+      <AccountNav current="/admin/users" onSignOut={onSignOut} />
     </div>;
   }
 
@@ -49,7 +50,7 @@ export function AdminUsersPage() {
     });
   }
 
-  return <div className="account-page account-form">
+  return <div className="account-page profile-page account-form">
     <PageHeading title="Manage accounts" />
     <form ref={search.form} className="account-fields" noValidate onSubmit={lookUp} aria-busy={search.pending}>
       <FormError message={search.message} />
@@ -77,8 +78,6 @@ export function AdminUsersPage() {
           {confirming && <button type="button" className="action action-text" onClick={() => setConfirming(false)}>Cancel</button>}
         </form>}
     </section>}
-    <nav className="account-secondary" aria-label="Account settings">
-      <ActionLink to="/profile" variant="text">Back to profile</ActionLink>
-    </nav>
+    <AccountNav current="/admin/users" onSignOut={onSignOut} />
   </div>;
 }

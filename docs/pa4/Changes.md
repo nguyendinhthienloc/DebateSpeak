@@ -5,6 +5,13 @@ Ticket: **SCRUM-54**, PA4 Part A. Revision date: **2026-11-23** (finalized **202
 
 This is the **single Changes.md for PA4**. The original PA3 files remain unchanged so the comparison can be reproduced. Retained PA3 sections preserve original authorship and review credits from **Nguyễn Bảo Minh Triết (24125047)** and **Nguyễn Hồng Tấn Tài (24125078)**.
 
+> **PENDING CHANGES: read before the final submission.** On 2026-11-29 the debate
+> controls in [§5](#5-pending-debate-controls-proposed-2026-11-29-not-built) changed
+> written decisions (turn muting, motion rules, new FR-61 to FR-64, Concede instead of
+> forfeit, history on Profile). They are **specified but not built**. Before the freeze,
+> each row in §5 must be either built and marked Done, or reverted in every listed
+> document. Branch: `feature/SCRUM-xx-debate-features` (rename when the Jira ID exists).
+
 ## 1. Revision basis and TA-feedback status
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*
 
@@ -44,7 +51,7 @@ Document: [USE_CASE_SPECIFICATIONS.md](USE_CASE_SPECIFICATIONS.md). Compared wit
 | S-06 | Specs §§2.2–2.4; UC-03-05, UC-03-13 | Replace separate Start with PUT ready; second current Ready starts once, three seconds ahead using server time. | Align the current room contract and prevent duplicate sessions/early publication. | Done |
 | S-07 | Specs §2.3; UC-03-13, UC-04-01 | Distinguish local mic-test gating from server checks; acknowledge no mic-attestation field in the current request. | Do not claim the backend can verify a browser-only quality check. | Done |
 | S-08 | Specs §2.2; UC-03-06 | Define guest leave/reset, creator cancellation, either-participant End, unconfirmed ending and route-exit cleanup. | Preserve safe exit and stable terminal outcomes without waiting for AI. | Done |
-| S-09 | Specs §2.2; UC-03-07 | Specify shared clock/expiry and non-enforced turn markers. | Keep timing aligned across client and server. | Done |
+| S-09 | Specs §2.2; UC-03-07 | Specify shared clock/expiry and non-enforced turn markers. *Turn markers superseded by P-01 (§5), pending.* | Keep timing aligned across client and server. | Done |
 | S-10 | Specs §2.3; UC-04-01 | Require explicit local Test, selected-device validation, track/context release and permission-recovery alternatives. | Prevent unintended capture and false readiness; support a dignified way to decline voice. | Done |
 | S-11 | Specs §2.4; UC-04-02 | Restrict tokens to current LIVE members, use room ID for LiveKit, prohibit TYPE publication and require actual active-speaker/track-state indicators. | Supersede token-on-create/invite-code-room wording and avoid pretending STT is connected. | Done |
 | S-12 | Specs §2.2; UC-04-03 | Separate poll failure from media disconnect, preserve healthy audio and restore the same seat/time within server-owned 60-second grace; reload muted. | Recovery must not duplicate identity, restart time or turn a temporary control-plane failure into dropped audio. | Done |
@@ -59,3 +66,21 @@ Document: [USE_CASE_SPECIFICATIONS.md](USE_CASE_SPECIFICATIONS.md). Compared wit
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107), Nguyễn Đình Thiên Lộc (24125093)*
 
 All 55 use-case IDs, FR-01–60 traceability, 11+ Mermaid diagrams, and 27 acceptance criteria (AC-01–AC-27) compile cleanly to PDF via `report/pdf/build.py`: [USE_CASE_MODEL.pdf](USE_CASE_MODEL.pdf), [USE_CASE_SPECIFICATIONS.pdf](USE_CASE_SPECIFICATIONS.pdf), and [Changes.pdf](Changes.pdf).
+
+## 5. Pending: debate controls (proposed 2026-11-29, not built)
+*Performed: to be recorded by the branch owner | Reviewed: pending | Edited: —*
+
+Requested by the user on 2026-11-29. Design: [debate controls](../superpowers/specs/2026-11-29-debate-controls-design.md). Status values: **Spec only** means the documents are changed and no code exists. Each row lists every document it touched, so a revert is mechanical. The §4 statement "FR-01–60 traceability" is now FR-01–64.
+
+| # | Document | Change | Why | Status |
+|---|---|---|---|---|
+| P-01 | Room-flow spec (Debate); architecture spec §6.4 and FR-61; Specs §2.2, UC-03-07 step 3 and A1, UC-04-02 A6, AC-19; S-09 note; proposal FG-03 | **Reverses** "Nobody is muted when a turn ends", "no audio enforcement" and "never auto-mutes". In Opening, Rebuttal and Closing the off-turn voice debater's own browser mutes its track, with a 5-second warning; a self-muted debater stays muted when the turn returns; typed debaters cannot send off-turn. Client-side only (user's choice): a modified client can bypass it. | Requested by the user so the turn format holds; no learner research backs it. Soft mute needs no backend change. | Spec only |
+| P-02 | DESIGN.md (new section, Motion); UC-04-02 A5 | Speaking level mark (three bars from the real track) on the partner chip, spotlight and own Mute button. **Changes** DESIGN.md's "only two loops" motion rule by adding a third live element; frozen with the word "Speaking" under reduced motion. | FR-20 already asks for speaking status visible to both; only the motion rule conflicted. | Built (frontend) on `feature/SCRUM-xx-debate-features`; `room-speaking.spec.ts`. Not merged. |
+| P-03 | Architecture spec FR-62; UC-03-07 A3; design spec §3 | New: Point of information in timed turns. One offer per opponent Opening or Rebuttal turn; accept gives 15 s of speech or one typed turn; auto-decline at 10 s. Sent as LiveKit data messages, not saved. | A standard debate move; pairs with P-01 so the off-turn debater still has a voice. | Spec only |
+| P-04 | Architecture spec FR-63; UC-03-07 A4 and minimum guarantee; API contract (Proposed) | New: in free flow, one 2-minute extension per debate if the partner accepts. Needs `POST /rooms/{id}/extension` and a snapshot field (backend owner Tài, not agreed). | The clock is server-owned, so extra time must come from the server. | Spec only |
+| P-05 | Architecture spec FR-64; UC-03-06 A5; API contract (Proposed); DESIGN.md | New: **Concede**, renamed from the requested "forfeit". `end_reason = CONCEDED`; no winner, loss, score or ranking anywhere. | "Forfeit" implies a loser, which conflicts with PRODUCT.md principle 5 and the Vision's deferred rankings. Conceding is a debate skill FG-07 already tracks. | Spec only |
+| P-06 | Design spec §6; DESIGN.md; API contract (Proposed) | Placement for the existing abuse report (UC-03-08, FR-16) and moderator queue (UC-03-09, FR-17): in audio settings and on the wrap-up, never in the dock. | Already required; no requirement change. | Spec only |
+| P-07 | DESIGN.md (Layout, new section); API contract `GET /me/debates` | Debate history on Profile; Home keeps the latest three. **Changes** DESIGN.md's Profile layout. No wins, scores or streaks in the list. | FR-50 had no place in the UI. | Spec only |
+| P-08 | Architecture spec traceability line | 60 → 64 requirements (34 Must, 17 Should, 13 Could). FR-61 to FR-64 are Should. | Keep the count honest. | Spec only |
+
+**Before the freeze:** PDFs for `USE_CASE_SPECIFICATIONS.md` and this file were not rebuilt on this branch. Rebuild them with `python report/pdf/build.py <file.md>` after the team accepts or reverts §5. The checklist owner (Lộc) should know that A1 and A2 changed after being marked Complete.

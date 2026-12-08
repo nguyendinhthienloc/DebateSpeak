@@ -210,6 +210,35 @@ Recovery pages reuse account geometry and expose Change password after email
 verification and from Profile. That action requests a separate password-reset
 code; verification alone never grants password-change authorization.
 
+## SCRUM-xx debate controls — November 29, 2026 (proposed, not built)
+
+Supersedes older room, motion and layout notes below where they conflict. Requested
+by the user on 2026-11-29. Details: `docs/superpowers/specs/2026-11-29-debate-controls-design.md`;
+change log: `docs/pa4/Changes.md` §5. Palette, type, radius and shadow tokens are unchanged.
+Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
+
+- **Speaking level mark.** Three 3px rounded bars after a name: Ink on White chips,
+  Yellow on the Ink stage. Height follows the real audio track; silence is three flat
+  dots so nothing jumps. Shown on the partner chip, the spotlight name and the learner's
+  own Mute button; never for a muted, disconnected or typed debater. It is the third
+  sanctioned live element (see Motion). Reduced motion: bars freeze and the word
+  "Speaking" shows. *Built 2026-11-29 on `feature/SCRUM-xx-debate-features`.*
+- **Turn-muted state.** In timed turns the off-turn Mute button reads "Muted · Sam's turn",
+  drawn disabled (dashed). A polite status warns "Your turn ends in 5 seconds"; nothing flashes.
+- **Offer cards.** Point of information and Extend time requests appear as a small White
+  card with an Ink edge above the dock (dark-stage drop), with Accept and Decline or Not now.
+  They never cover the spotlight, never take focus and close themselves (10 s and 20 s).
+- **End dialog.** End debate opens three choices: End for both of you, Concede the motion,
+  Keep debating; Ask for 2 more minutes sits in the same dialog in free flow. End debate in
+  the dock is an outline control, not the stage's filled action.
+- **Report a problem.** A quiet text action at the bottom of the audio settings panel and on
+  the wrap-up; never in the dock.
+- **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
+  streak wording on the wrap-up, Profile or Home.
+- **Profile history.** Below the form and links pane, a full-width Debate history list
+  (motion, partner, date, length, how it ended, report status). Home keeps the latest three
+  with See all. Empty state: a dashed placeholder like the open seat.
+
 ## SCRUM-61 room flow — November 19, 2026
 
 Supersedes older room, header and Preview badge notes below where they conflict.
@@ -371,7 +400,7 @@ Headings explain the task. Long names, email addresses and motions wrap rather t
 
 ## Layout
 
-The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); Profile places the form beside a raised links pane above 960px, the pair centred in the content column; Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
+The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); Profile places the form beside a raised links pane above 960px, the pair centred in the content column, with a full-width Debate history section below it (proposed 2026-11-29); Active sessions, Delete account and Manage accounts use the same two columns and the same links pane, with the current page marked Yellow and Delete account set apart below a Divider in Error text (2026-12-02); Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
 
 The welcome page (`#/welcome`) is the exception to the content column: six full-height acts (`min-height: 100svh`) with content held to `content-max` by padding, and the act rail fixed at the right edge (hidden under 760px).
 
@@ -385,7 +414,7 @@ Room setup shows defaults first. **Change settings** opens the full form; **Use 
 
 ## Motion
 
-Motion confirms what changed; it never decorates. Pages fade and rise 8px on entry (320ms, `ease-out`), register steps slide in the direction of travel, selected-choice checks pop in, status notes reveal downward, and list rows, doors and topic cards stagger 60ms apart. Press, hover lift and selection use `ease-spring` (slight overshoot, no bounce back): actions press to 97%, topic cards lift 3px. Nothing shakes and nothing exceeds 320ms, except the two loops: the open-seat waiting pulse (1.6s opacity) and the welcome Act 3 waveform, which runs only while that act is on screen. Every animation starts from a visible end state. Under `prefers-reduced-motion: reduce`, all animation and transition is off, hover transforms are removed, and the welcome page drops scroll snap.
+Motion confirms what changed; it never decorates. Pages fade and rise 8px on entry (320ms, `ease-out`), register steps slide in the direction of travel, selected-choice checks pop in, status notes reveal downward, and list rows, doors and topic cards stagger 60ms apart. Press, hover lift and selection use `ease-spring` (slight overshoot, no bounce back): actions press to 97%, topic cards lift 3px. Nothing shakes and nothing exceeds 320ms, except the two loops: the open-seat waiting pulse (1.6s opacity) and the welcome Act 3 waveform, which runs only while that act is on screen. *Proposed 2026-11-29:* a third live element, the speaking level mark, follows real audio level on the stage; it is a readout, not a loop, and freezes under reduced motion. Every animation starts from a visible end state. Under `prefers-reduced-motion: reduce`, all animation and transition is off, hover transforms are removed, and the welcome page drops scroll snap.
 
 ## Elevation & Depth
 

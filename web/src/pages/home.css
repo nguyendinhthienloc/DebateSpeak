@@ -4,6 +4,8 @@
 .home-main {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
   grid-template-areas: "doors topics" "history topics"; gap: 3rem clamp(2rem, 4vw, 4rem); align-items: start;
+  /* The tall topics column must not stretch the doors row and push history down. */
+  grid-template-rows: auto 1fr;
 }
 .home-doors { grid-area: doors; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 /* The topics column is an ink field so it reads as its own region, not more cream. */
@@ -45,7 +47,7 @@
 .home-topic:hover .home-topic-meta svg { transform: translateX(4px); }
 
 @media (max-width: 1200px) {
-  .home-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "doors" "topics" "history"; gap: 2.5rem; }
+  .home-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "doors" "topics" "history"; grid-template-rows: none; gap: 2.5rem; }
   .home-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-topic { height: 100%; }
   .home-topic-meta { margin-top: auto; }
