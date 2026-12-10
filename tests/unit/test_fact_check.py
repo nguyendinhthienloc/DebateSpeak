@@ -24,6 +24,74 @@ from workers.analysis.fact_check.llm import (
 from workers.analysis.fact_check.prompts import EVALUATOR_SYSTEM, SKEPTIC_SYSTEM
 from workers.analysis.fact_check.sanitize import clean_text
 
+
+@pytest.mark.asyncio
+async def test_failed_evaluator_cancels_skeptic_and_redacts_exception_logs(caplog):
+    started, cancelled = asyncio.Event(), []
+
+    class FailingLLM:
+        async def complete_json(self, *, system, **kwargs):
+            if system == EVALUATOR_SYSTEM:
+                await started.wait()
+                raise RuntimeError("private-provider-credential-and-learner-text")
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.append("skeptic")
+
+    report = await check_claims(
+        [claim()],
+        search=FakeSearchAdapter([result(NASA)]),
+        llm=FailingLLM(),
+    )
+    assert report.results[0].reason == "evaluator unavailable"
+    assert cancelled == ["skeptic"]
+    assert "private-provider-credential" not in caplog.text
+    assert "ExceptionGroup" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_parent_fact_check_cancellation_awaits_both_assessments():
+    both_started = asyncio.Event()
+    active, cancelled = [], []
+
+    class WaitingLLM:
+        async def complete_json(self, *, system, **kwargs):
+            active.append(system)
+            if len(active) == 2:
+                both_started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.append(system)
+
+    task = asyncio.create_task(
+        check_claims(
+            [claim()],
+            search=FakeSearchAdapter([result(NASA)]),
+            llm=WaitingLLM(),
+        )
+    )
+    await both_started.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert len(cancelled) == 2
+    assert set(cancelled) == {EVALUATOR_SYSTEM, SKEPTIC_SYSTEM}
+
+
+@pytest.mark.asyncio
+async def test_search_failure_logs_only_redacted_category(caplog):
+    report = await check_claims(
+        [claim()],
+        search=FakeSearchAdapter(error=RuntimeError("private-search-key")),
+        llm=FakeLLMAdapter(),
+    )
+    assert report.results[0].reason == "search unavailable"
+    assert "private-search-key" not in caplog.text
+
+
 BOILS = "Water boils at 100 degrees Celsius at sea level."
 WALL = "The Great Wall of China is visible from the Moon with the naked eye."
 NASA = "https://www.nasa.gov/great-wall"

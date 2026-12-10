@@ -1,0 +1,393 @@
+"""HTTP -> durable snapshot -> real engine -> report, using a scripted LLM.
+
+This proves wiring/schema/safety, not real-provider judgement quality.
+"""
+
+import json
+from collections import Counter
+
+import httpx
+import pytest
+from app.adapters.llm import LLMResult
+
+from workers.analysis.factcheck_bridge import build_fact_checker
+from workers.analysis.models import AnalysisRequest, ClaimReport, CoachReport
+from workers.analysis.pipeline import AnalysisPipeline
+from workers.analysis.prompts import BOUNDARY_END, BOUNDARY_START
+from workers.analysis.service import create_app
+from workers.analysis.store import MemoryStore
+from workers.analysis.worker import analyze_debate
+
+
+def snapshot():
+    return {
+        "debate_id": "d1",
+        "participants": ["a", "b"],
+        "consent": {"a": True, "b": True},
+        "cefr_levels": {"a": "A2", "b": "C1"},
+        "segments": [
+            {
+                "segment_id": "s-a",
+                "debate_id": "d1",
+                "speaker_id": "a",
+                "text": "He go to school by bus.",
+                "is_final": True,
+            },
+            {
+                "segment_id": "s-b",
+                "debate_id": "d1",
+                "speaker_id": "b",
+                "text": "Buses can replace cars when service is frequent.",
+                "is_final": True,
+            },
+        ],
+    }
+
+
+class ScriptedLLM:
+    """Explicit test double; no network request or semantic AI evaluation."""
+
+    def __init__(self):
+        self.calls = Counter()
+
+    async def complete_json(self, *, system, user, schema, **kwargs):
+        self.calls[schema.__name__] += 1
+        data = json.loads(
+            user.split(BOUNDARY_START + "\n")[1].split("\n" + BOUNDARY_END)[0]
+        )
+
+        def citations(speaker):
+            segment = next(s for s in data["segments"] if s["speaker_id"] == speaker)
+            return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
+
+        if schema.__name__ == "CoachDraft":
+            speaker = data["speaker_id"]
+            parsed = {
+                "items": [
+                    {
+                        "speaker_id": speaker,
+                        "explanation": "Explain the quoted sentence's structure explicitly.",
+                        "remediation": "Rewrite this sentence with a clear subject and matching verb.",
+                        "citations": citations(speaker),
+                    }
+                ]
+            }
+        elif schema.__name__ == "ClaimDraft":
+            parsed = {"claims": []}
+        elif schema.__name__ == "JudgeDraft":
+            parsed = {
+                "scores": [
+                    {
+                        "speaker_id": s,
+                        "language": 60,
+                        "argument": 65,
+                        "evidence": 50,
+                        "rationale": "The cited turn states a position; its support can be made explicit.",
+                        "remediation": "Add an explicit reason to the cited position.",
+                        "citations": citations(s),
+                    }
+                    for s in data["participants"]
+                ]
+            }
+        else:
+            parsed = {
+                "speakers": [
+                    {
+                        "speaker_id": s,
+                        "summary": "Review the cited position and its supporting reasoning.",
+                        "citations": citations(s),
+                        "key_issues": [],
+                        "recommendations": [
+                            {"text": text, "citations": citations(s)}
+                            for text in (
+                                "Rewrite your cited sentence with a matching subject and verb.",
+                                "Extend your cited position with one explicit because-clause.",
+                                "Write a counterexample to your cited claim and explain its limits.",
+                            )
+                        ],
+                    }
+                    for s in data["participants"]
+                ]
+            }
+        return LLMResult(
+            parsed=parsed,
+            prompt_tokens=1,
+            completion_tokens=1,
+            model="scripted-test-only",
+            latency_ms=0,
+        )
+
+
+@pytest.mark.asyncio
+async def test_http_submission_worker_engine_report_roundtrip_and_delete():
+    store, llm = MemoryStore(), ScriptedLLM()
+    queue = []
+
+    async def enqueue(*args, **kwargs):
+        queue.append((args, kwargs))
+
+    app = create_app(store, enqueue, token="unit-test-service-token")
+    headers = {"Authorization": "Bearer unit-test-service-token"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.put(
+            "/internal/analysis/job1", json=snapshot(), headers=headers
+        )
+        assert response.status_code == 202
+        assert queue[0][0] == (
+            "analyze_debate",
+            "job1",
+            (await store.get("job1"))["snapshot_hash"],
+        )
+        assert (await store.get("job1"))["status"] == "queued"
+        pipeline = AnalysisPipeline(store, llm, build_fact_checker(llm), demo=True)
+        outcome = await analyze_debate({"pipeline": pipeline, "job_try": 1}, "job1")
+        assert outcome == {"job_id": "job1", "status": "completed"}
+        result = (await client.get("/internal/analysis/job1", headers=headers)).json()
+        # Service submission default is non-demo, so the actual adapter provenance
+        # must be copied by the worker when it takes ownership.
+        assert result["demo"] is True
+        assert result["stages"]["report"]["status"] == "succeeded"
+        for speaker in result["stages"]["report"]["output"]["speakers"]:
+            assert len(speaker["recommendations"]) >= 3
+            segment = next(
+                s
+                for s in snapshot()["segments"]
+                if s["speaker_id"] == speaker["speaker_id"]
+            )
+            assert speaker["citations"][0]["quote"] == segment["text"]
+        assert llm.calls == Counter(
+            CoachDraft=4, ClaimDraft=1, JudgeDraft=3, LearningReport=1
+        )
+        await client.post("/internal/analysis/job1/retry", headers=headers)
+        assert len(queue) == 1  # completed jobs never dispatch again
+        assert (
+            await client.delete("/internal/analysis/job1", headers=headers)
+        ).status_code == 204
+        assert (
+            await client.get("/internal/analysis/job1", headers=headers)
+        ).status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "authorization", [None, "unit-test-service-token", "Bearer wrong"]
+)
+async def test_unauthorized_cannot_submit_read_retry_or_delete(authorization):
+    app = create_app(MemoryStore(), None, token="unit-test-service-token")
+    headers = {"Authorization": authorization} if authorization else {}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for method, path, kwargs in [
+            ("PUT", "/internal/analysis/private", {"json": snapshot()}),
+            ("GET", "/internal/analysis/private", {}),
+            ("POST", "/internal/analysis/private/retry", {}),
+            ("DELETE", "/internal/analysis/private", {}),
+        ]:
+            assert (
+                await client.request(method, path, headers=headers, **kwargs)
+            ).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_unconfigured_service_fails_closed(monkeypatch):
+    monkeypatch.delenv("ANALYSIS_SERVICE_TOKEN", raising=False)
+    app = create_app(MemoryStore(), None)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/internal/analysis/private")).status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_queue_failure_is_recoverable_by_idempotent_resubmission():
+    store, calls = MemoryStore(), []
+
+    async def enqueue(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            raise RuntimeError("redis://private-credential")
+
+    app = create_app(store, enqueue, token="test")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        headers = {"Authorization": "Bearer test"}
+        failed = await client.put(
+            "/internal/analysis/recovery", json=snapshot(), headers=headers
+        )
+        assert failed.status_code == 503
+        assert "private-credential" not in failed.text
+        assert (await store.get("recovery"))["status"] == "queued"
+        assert (
+            await client.put(
+                "/internal/analysis/recovery", json=snapshot(), headers=headers
+            )
+        ).status_code == 202
+        changed = snapshot()
+        changed["segments"][0]["text"] = "Different immutable content."
+        assert (
+            await client.put(
+                "/internal/analysis/recovery", json=changed, headers=headers
+            )
+        ).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_revoked_consent_rejected_before_queue_or_provider():
+    store, queued = MemoryStore(), []
+
+    async def enqueue(*args, **kwargs):
+        queued.append(args)
+
+    app = create_app(store, enqueue, token="test")
+    data = snapshot()
+    data["consent"]["b"] = False
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        result = await client.put(
+            "/internal/analysis/consent",
+            json=data,
+            headers={"Authorization": "Bearer test"},
+        )
+        assert result.status_code == 422
+        assert queued == []
+        assert await store.get("consent") is None
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_feedback_roundtrip_real_engine_and_missing_search(
+    monkeypatch,
+):
+    monkeypatch.delenv("SEARCH_API_KEY", raising=False)
+    llm = ScriptedLLM()
+    request = AnalysisRequest.model_validate(snapshot())
+    pipeline = AnalysisPipeline(MemoryStore(), llm, build_fact_checker(llm), demo=True)
+    await pipeline.submit("roundtrip", request)
+    result = await pipeline.run("roundtrip")
+    assert result["status"] == "completed"
+    restored = CoachReport.model_validate_json(
+        json.dumps(result["stages"]["language"]["output"])
+    )
+    assert len(restored.feedback) == 2
+    from workers.analysis.models import DetectedClaim
+
+    claims = ClaimReport(
+        claims=[
+            DetectedClaim(
+                claim_id="c1",
+                speaker_id="a",
+                segment_id="s-a",
+                quote="He go to school by bus.",
+                normalized_text="He goes to school by bus.",
+                claim_type="factual",
+                checkworthiness=0.5,
+            )
+        ],
+        rejected_count=0,
+    )
+    unavailable = await build_fact_checker(llm)(claims)
+    assert unavailable["available"] is False
+    assert unavailable["results"] == []
+
+
+@pytest.mark.asyncio
+async def test_opinion_only_claims_need_no_search_configuration(monkeypatch):
+    from workers.analysis.models import DetectedClaim
+
+    monkeypatch.delenv("SEARCH_PROVIDER", raising=False)
+    monkeypatch.delenv("SEARCH_API_KEY", raising=False)
+    llm = ScriptedLLM()
+    claims = ClaimReport(
+        claims=[
+            DetectedClaim(
+                claim_id="opinion",
+                speaker_id="a",
+                segment_id="s-a",
+                quote="He go to school by bus.",
+                normalized_text="Bus travel is preferable.",
+                claim_type="opinion",
+                checkworthiness=0.1,
+            )
+        ],
+        rejected_count=0,
+    )
+    result = await build_fact_checker(llm)(claims)
+    assert result["available"] is True
+    assert result["results"][0]["verdict"] == "Not Verifiable"
+    assert result["results"][0]["sources"] == []
+    assert not llm.calls
+
+
+@pytest.mark.asyncio
+async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypatch):
+    from workers.analysis import factcheck_bridge
+    from workers.analysis.fact_check.search import FakeSearchAdapter, RawResult
+
+    source = "https://example.org/synthetic-test-evidence"
+    search = FakeSearchAdapter(
+        [
+            RawResult(
+                url=source,
+                title="Synthetic fixture",
+                snippet="The learner travels to school by bus.",
+            )
+        ]
+    )
+    monkeypatch.setenv("SEARCH_PROVIDER", "tavily")
+    monkeypatch.setenv("SEARCH_API_KEY", "test-only-placeholder")
+    monkeypatch.setattr(factcheck_bridge, "TavilySearchAdapter", lambda key: search)
+
+    class ClaimAndEvidenceLLM(ScriptedLLM):
+        async def complete_json(self, *, schema, **kwargs):
+            if schema.__name__ == "ClaimDraft":
+                self.calls[schema.__name__] += 1
+                parsed = {
+                    "claims": [
+                        {
+                            "speaker_id": "a",
+                            "segment_id": "s-a",
+                            "quote": "He go to school by bus.",
+                            "normalized_text": "The learner travels to school by bus.",
+                            "claim_type": "factual",
+                            "checkworthiness": 0.8,
+                        }
+                    ]
+                }
+            elif schema.__name__ == "Assessment":
+                self.calls[schema.__name__] += 1
+                parsed = {
+                    "verdict": "Supported",
+                    "rationale": "Synthetic fixture supports the claim.",
+                    "cited_urls": [source],
+                }
+            else:
+                return await super().complete_json(schema=schema, **kwargs)
+            return LLMResult(
+                parsed=parsed,
+                prompt_tokens=1,
+                completion_tokens=1,
+                model="scripted-test-only",
+                latency_ms=0,
+            )
+
+    llm = ClaimAndEvidenceLLM()
+    pipeline = AnalysisPipeline(MemoryStore(), llm, build_fact_checker(llm), demo=True)
+    await pipeline.submit("full-claim", AnalysisRequest.model_validate(snapshot()))
+    record = await pipeline.run("full-claim")
+    assert record["status"] == "completed"
+    claim = record["stages"]["claims"]["output"]["claims"][0]
+    result = record["stages"]["fact_check"]["output"]["results"][0]
+    assert result["claim_id"] == claim["claim_id"]
+    assert result["speaker_id"] == claim["speaker_id"]
+    assert result["quote"] == claim["quote"]
+    assert result["segment_id"] == claim["segment_id"]
+    assert result["normalized_text"] == claim["normalized_text"]
+    assert result["verdict"] == "Supported"
+    assert result["sources"][0]["url"] == source
+    assert llm.calls["Assessment"] == 2  # evaluator and skeptic both ran
+    assert search.queries == [claim["normalized_text"]]
+    assert record["stages"]["report"]["status"] == "succeeded"

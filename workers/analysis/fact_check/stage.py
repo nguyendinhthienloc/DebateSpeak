@@ -64,7 +64,7 @@ async def _check_safely(
     except (
         Exception
     ):  # a bug or provider surprise in one claim must not sink the report
-        logger.exception("Fact check failed for claim %s", claim.claim_id)
+        logger.warning("Fact check failed for claim %s", claim.claim_id)
         return _plain(
             claim,
             "checked",
@@ -92,8 +92,8 @@ async def _check(
             search.search(claim.normalized_text, max_results=MAX_RESULTS),
             SEARCH_TIMEOUT_S,
         )
-    except Exception as error:  # noqa: BLE001 - any provider failure stays per claim (README rule 4)
-        logger.warning("Search unavailable for claim %s: %s", claim.claim_id, error)
+    except Exception:  # noqa: BLE001 - any provider failure stays per claim (README rule 4)
+        logger.warning("Search unavailable for claim %s", claim.claim_id)
         return _plain(
             claim,
             "checked",
@@ -114,11 +114,15 @@ async def _check(
 
     prompt = user_prompt(claim.normalized_text, sources)
     try:
-        evaluator, skeptic = await asyncio.gather(
-            _assess(llm, EVALUATOR_SYSTEM, prompt), _assess(llm, SKEPTIC_SYSTEM, prompt)
-        )
-    except Exception as error:  # noqa: BLE001 - any provider failure stays per claim (README rule 4)
-        logger.warning("Evaluator unavailable for claim %s: %s", claim.claim_id, error)
+        # TaskGroup cancels and awaits a sibling when one request fails, including
+        # cancellation by the parent stage timeout. No paid provider request is
+        # left running after the claim has already been marked unavailable.
+        async with asyncio.TaskGroup() as group:
+            evaluator_task = group.create_task(_assess(llm, EVALUATOR_SYSTEM, prompt))
+            skeptic_task = group.create_task(_assess(llm, SKEPTIC_SYSTEM, prompt))
+        evaluator, skeptic = evaluator_task.result(), skeptic_task.result()
+    except Exception:  # noqa: BLE001 - any provider failure stays per claim (README rule 4)
+        logger.warning("Evaluator unavailable for claim %s", claim.claim_id)
         return _plain(
             claim,
             "checked",

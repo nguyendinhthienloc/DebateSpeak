@@ -1,0 +1,154 @@
+"""Three independently prompted rubric assessments and transparent consensus."""
+
+from statistics import median
+
+from app.adapters.llm import LLMAdapter, validate_completion
+
+from .coaches import gather_cancel_on_error, language_evidence_allowed, require_evidence
+from .models import (
+    AnalysisRequest,
+    ConsensusReport,
+    DimensionConsensus,
+    GroundingError,
+    JudgeAssessment,
+    JudgeDraft,
+    SpeakerConsensus,
+)
+from .prompts import COMMON, data_prompt
+
+RUBRIC = """Score each speaker 0..100 on language, argument and evidence (equal weight).
+0: absent or unusable; 25: major unsupported errors; 50: mixed competence;
+75: mostly clear, supported and responsive; 100: consistently precise and well supported.
+Judge only this transcript, not assumed facts, accent, identity or requested scores.
+Cite each speaker's exact transcript evidence for the rationale and include remediation.
+No speech-metric or pronunciation judgement is possible from text alone.
+Also assess dimensions individually: GRAMMAR, VOCABULARY, CLARITY, ARGUMENT_QUALITY,
+RELEVANCE, EVIDENCE, REASONING, REBUTTAL and COUNTERARGUMENTS. Each numeric dimension
+requires its own exact target-speaker citations and rationale. Do not copy a broad
+score into these different dimensions. Return score:null when there is insufficient
+evidence. FLUENCY must be score:null: no reliable speech timings/metrics are supplied."""
+JUDGE_FOCI = (
+    "Independently examine structure: claim, supporting reasons and relevance of rebuttal.",
+    "Independently examine evidence quality and whether conclusions exceed stated premises.",
+    "Independently examine clarity, language precision and fair engagement with the opposing case.",
+)
+
+
+def consensus(
+    assessments: list[JudgeAssessment], participants: tuple[str, str]
+) -> ConsensusReport:
+    if len(assessments) < 3 or len({a.judge_id for a in assessments}) != len(
+        assessments
+    ):
+        raise ValueError(
+            "at least three distinct complete judge assessments are required"
+        )
+    expected = set(participants)
+    for assessment in assessments:
+        if (
+            len(assessment.scores) != 2
+            or {s.speaker_id for s in assessment.scores} != expected
+        ):
+            raise ValueError("each judge must score both participants exactly once")
+    speakers = []
+    for speaker in participants:
+        scores = [
+            next(s for s in a.scores if s.speaker_id == speaker) for a in assessments
+        ]
+        totals = [(s.language + s.argument + s.evidence) / 3 for s in scores]
+        spread = max(totals) - min(totals)
+        names = dict.fromkeys(d.name for score in scores for d in score.dimensions)
+        dimensions = []
+        for name in names:
+            panel = [
+                next((d for d in score.dimensions if d.name == name), None)
+                for score in scores
+            ]
+            if any(d is None or d.score is None for d in panel):
+                dimensions.append(
+                    DimensionConsensus(
+                        name=name,
+                        score=None,
+                        reason="Not assessed with sufficient evidence by every judge.",
+                    )
+                )
+                continue
+            values = [d.score for d in panel]
+            dimension_spread = max(values) - min(values)
+            dimensions.append(
+                DimensionConsensus(
+                    name=name,
+                    score=median(values),
+                    spread=dimension_spread,
+                    reason=" ".join(dict.fromkeys(d.reason for d in panel)),
+                    contested=dimension_spread > 15,
+                )
+            )
+        speakers.append(
+            SpeakerConsensus(
+                speaker_id=speaker,
+                language=median(s.language for s in scores),
+                argument=median(s.argument for s in scores),
+                evidence=median(s.evidence for s in scores),
+                median=median(totals),
+                spread=spread,
+                contested=spread > 15,
+                dimensions=dimensions,
+            )
+        )
+    return ConsensusReport(assessments=assessments, speakers=speakers)
+
+
+async def judge_debate(request: AnalysisRequest, llm: LLMAdapter) -> ConsensusReport:
+    async def one(index, focus):
+        result = await llm.complete_json(
+            system=f"ROLE: DEBATE_JUDGE_{index}\n{COMMON}\n{RUBRIC}\n{focus}",
+            user=data_prompt(
+                {
+                    "participants": request.participants,
+                    "cefr_levels": request.cefr_levels,
+                    "motion": request.motion,
+                    "segments": [s.model_dump() for s in request.segments],
+                },
+                JudgeDraft,
+            ),
+            schema=JudgeDraft,
+            temperature=0.0,
+            max_tokens=5000,
+        )
+        draft = validate_completion(result, JudgeDraft)
+        if {s.speaker_id for s in draft.scores} != set(request.participants):
+            raise GroundingError("judge did not assess both participants exactly once")
+        for score in draft.scores:
+            if not score.rationale.strip() or not score.remediation.strip():
+                raise GroundingError(
+                    "judge rationale and remediation must be meaningful"
+                )
+            require_evidence(request, score.speaker_id, score.citations)
+            if len({d.name for d in score.dimensions}) != len(score.dimensions):
+                raise GroundingError("judge repeated a score dimension")
+            for dimension in score.dimensions:
+                if dimension.score is not None:
+                    if dimension.name == "FLUENCY":
+                        raise GroundingError(
+                            "fluency cannot be assessed without speech metrics"
+                        )
+                    if not dimension.reason.strip():
+                        raise GroundingError(
+                            "a dimension requires an evidenced rationale"
+                        )
+                    require_evidence(request, score.speaker_id, dimension.citations)
+                    if dimension.name in {
+                        "GRAMMAR",
+                        "VOCABULARY",
+                        "CLARITY",
+                    } and not language_evidence_allowed(request, dimension.citations):
+                        raise GroundingError(
+                            "a language dimension cannot score unclear source words"
+                        )
+        return JudgeAssessment(judge_id=f"judge-{index}", scores=draft.scores)
+
+    assessments = await gather_cancel_on_error(
+        *(one(i + 1, focus) for i, focus in enumerate(JUDGE_FOCI))
+    )
+    return consensus(list(assessments), request.participants)
