@@ -1,0 +1,47 @@
+# FG-08 — Claim detection and evidence integration
+
+*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+Scope: SCRUM-71 specifies the contract and implementation plan only. SCRUM-75/76 implement it and SCRUM-84 supplies execution evidence in separate dependent changes. No implementation or test completion is claimed by this PR.
+
+Jira: SCRUM-71 specification; SCRUM-76 detector; SCRUM-77 evidence stage owned by Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead. Created 2026-12-06 before implementation.
+
+## Scope and authoritative handoff
+
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+Tuấn detects, grounds, normalizes and ranks check-worthy transcript claims. Lộc searches external evidence and runs the Evidence Evaluator/Skeptic. Do not duplicate the evidence evaluator or represent a detector score as factual truth.
+
+The dependency contract is [SCRUM-77 README at commit 2591475](https://github.com/nguyendinhthienloc/DebateSpeak/blob/259147598c9f1742ab5a05c6852f64b38b551b5e/workers/analysis/fact_check/README.md). SCRUM-76 must reuse that owned evidence module through a provenance-preserving bridge after confirming compatibility. This specification PR imports no evidence implementation and records no approval or passing provider run.
+
+## Detection and evidence contract
+
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+Input is the validated consented transcript snapshot specified by [FG-07](../010-fg07-arguments/spec.md). Each detected claim retains `claim_id`, `speaker_id`, source segment and exact `quote`, a self-contained `normalized_text`, `claim_type` (`factual`, `opinion`, `prediction`) and finite check-worthiness score. Ground source quote before handoff. A normalized claim is for search only and must not replace or alter source evidence.
+
+The evidence adapter receives ranked `ClaimInput` values with `claim_id`, `speaker_id`, `quote`, `normalized_text`, `claim_type`. It returns a `FactCheckReport` containing `demo` and one `ClaimResult` per input, including verdict, contested flag, rationale and retrieved sources. Legal verdicts: `Supported`, `Partially Supported`, `Contradicted`, `Insufficient Evidence`, `Not Verifiable`. A source is `{url, title, snippet}` from the search adapter, never a model-invented URL.
+
+## Acceptance requirements
+
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+1. FG08-01: Reject claims with wrong debate/speaker/segment attribution, empty or fabricated quotes and blank normalized text. Dedupe repeated claims deterministically before budget selection.
+2. FG08-02: Sort by descending check-worthiness with a deterministic tie-break and cap selected claims at the configured top-N, no more than the evidence stage's eight-claim budget. Record selection rather than pretending every detected claim was checked.
+3. FG08-03: Opinions and predictions are distinguishable from empirical claims; the evidence contract returns `Not Verifiable` without search for those types.
+4. FG08-04: Preserve claim IDs, speaker identity and quote unchanged through evidence results. Validate imported results against the submitted claims; never let a provider relabel a source speaker.
+5. FG08-05: Missing evidence implementation/provider, timeout and malformed result become explicit unavailable/failed state. No sources means insufficient evidence, never supported. Fake evidence propagates `demo: true` into the final report.
+6. FG08-06: In Lộc's contract, disagreement sets contested and chooses the cautious verdict; unsupported source URLs are removed. The DAG preserves this output rather than resolving disagreement by inventing confidence.
+7. FG08-07: Both transcript and external snippets are untrusted input. Detection uses structured boundaries and schema validation; evidence snippet sanitization/search budgeting remain in SCRUM-77.
+
+## Verification and dependencies
+
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+Verify ranking, ties, top-N extremes, duplicate claims, fabricated quotes, Unicode and injected instructions. Exercise a compatible fake evidence adapter and an unavailable adapter, and record which ran. Real fact-check acceptance depends on SCRUM-77, real search/provider credentials and Tài's evidence persistence/API, with Triết's evidence cards for the final UI.
+
+### Audit: preserve detector provenance at the integration boundary
+
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+
+The planned bridge must enrich each checked result with the detector's segment_id and normalized_text by exact claim_id mapping. This keeps the external ClaimInput/ClaimResult contract compatible while allowing the future UI adapter to map quotes to transcript lines. No line ID, original claim meaning or speaker may be inferred from model output. It is not a complete agreed frontend adapter; score dimensions, rebuttal outcomes, caller-only projection and speech metrics remain contracts to resolve with their owners.

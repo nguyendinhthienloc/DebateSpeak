@@ -1,0 +1,4 @@
+# Two trailing spaces are meaningful Markdown hard line breaks.
+*.md whitespace=-blank-at-eol
+# Keep execution source fingerprints stable across Windows and Linux checkouts.
+*.py text eol=lf
