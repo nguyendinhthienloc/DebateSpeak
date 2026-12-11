@@ -1,0 +1,66 @@
+# Isolated worker deployment; room backend calls the private service.
+# Load secrets with your environment manager or an ignored --env-file.
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - analysis-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  analysis-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.analysis
+    command: ["python", "-m", "uvicorn", "workers.analysis.service:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ANALYSIS_SERVICE_TOKEN: ${ANALYSIS_SERVICE_TOKEN:?Set a private service token}
+      ANALYSIS_RETENTION_SECONDS: ${ANALYSIS_RETENTION_SECONDS:-604800}
+      ANALYSIS_TOMBSTONE_SECONDS: ${ANALYSIS_TOMBSTONE_SECONDS:-86400}
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  analysis-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.analysis
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      LLM_PROVIDER: ${LLM_PROVIDER:?Set LLM_PROVIDER}
+      LLM_MODEL: ${LLM_MODEL:?Set LLM_MODEL}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      SEARCH_PROVIDER: ${SEARCH_PROVIDER:-}
+      SEARCH_API_KEY: ${SEARCH_API_KEY:-}
+      ANALYSIS_RETENTION_SECONDS: ${ANALYSIS_RETENTION_SECONDS:-604800}
+      ANALYSIS_TOMBSTONE_SECONDS: ${ANALYSIS_TOMBSTONE_SECONDS:-86400}
+      ANALYSIS_STALE_SECONDS: ${ANALYSIS_STALE_SECONDS:-900}
+      ANALYSIS_MAX_RECOVERIES: ${ANALYSIS_MAX_RECOVERIES:-3}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "arq", "--check", "workers.analysis.worker.WorkerSettings"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  analysis-redis:

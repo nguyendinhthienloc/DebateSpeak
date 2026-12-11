@@ -1,0 +1,95 @@
+"""Personalized report synthesis from validated stage results with quote checks."""
+
+from app.adapters.llm import LLMAdapter, validate_completion
+
+from .coaches import require_evidence
+from .models import (
+    AnalysisRequest,
+    ClaimReport,
+    CoachReport,
+    ConsensusReport,
+    Evidence,
+    GroundedText,
+    GroundingError,
+    LearningReport,
+)
+from .prompts import COMMON, data_prompt
+
+
+async def synthesize_report(
+    request: AnalysisRequest,
+    llm: LLMAdapter,
+    language: CoachReport,
+    argument: CoachReport,
+    claims: ClaimReport,
+    fact_check: dict,
+    consensus: ConsensusReport,
+) -> LearningReport:
+    result = await llm.complete_json(
+        system=(
+            f"ROLE: LEARNING_COACH\n{COMMON}\nFor each participant produce a concise summary, "
+            "the main evidenced issues and at least three distinct, actionable practice recommendations "
+            "suited to their CEFR level. Cite exact transcript evidence for summary, each issue and "
+            "each recommendation. Do not manufacture errors to fill a quota; when no error is established, "
+            "recommend concrete practice anchored to what was actually said. Preserve uncertainty, "
+            "contested scores, unavailable stages and demo markers. Do not invent sources or verdicts. "
+            "Set key_issues to an empty list: the application derives them solely from accepted coaching."
+            " Each practice recommendation must set note_id to the id of an accepted feedback item "
+            "for that same speaker whenever it addresses that note. If there are no evidenced notes, "
+            "set note_id:null and recommend general practice without inventing a deficiency."
+        ),
+        user=data_prompt(
+            {
+                "participants": request.participants,
+                "cefr_levels": request.cefr_levels,
+                "motion": request.motion,
+                "segments": [s.model_dump() for s in request.segments],
+                "language": language.model_dump(mode="json"),
+                "argument": argument.model_dump(mode="json"),
+                "claims": claims.model_dump(mode="json"),
+                "fact_check": fact_check,
+                "consensus": consensus.model_dump(mode="json"),
+            },
+            LearningReport,
+        ),
+        schema=LearningReport,
+        temperature=0.0,
+        max_tokens=7000,
+    )
+    report = validate_completion(result, LearningReport)
+    if {s.speaker_id for s in report.speakers} != set(request.participants):
+        raise GroundingError("report must include both participants exactly once")
+    for speaker in report.speakers:
+        if not speaker.summary.strip():
+            raise GroundingError("summary must not be blank")
+        require_evidence(request, speaker.speaker_id, speaker.citations)
+        # The model cannot reintroduce a rejected diagnosis by attaching an otherwise
+        # valid generic quote. Only accepted coach feedback becomes a report issue.
+        speaker.key_issues = [
+            GroundedText(
+                text=item.explanation,
+                citations=[
+                    Evidence(segment_id=c.segment_id, quote=c.quote)
+                    for c in item.citations
+                ],
+            )
+            for item in [*language.feedback, *argument.feedback]
+            if item.speaker_id == speaker.speaker_id
+        ][:20]
+        if len({r.text.strip().casefold() for r in speaker.recommendations}) != len(
+            speaker.recommendations
+        ):
+            raise GroundingError("recommendations must be distinct")
+        for item in [*speaker.key_issues, *speaker.recommendations]:
+            if not item.text.strip():
+                raise GroundingError("report content must not be blank")
+            require_evidence(request, speaker.speaker_id, item.citations)
+            if item.note_id is not None and item.note_id not in {
+                note.feedback_id
+                for note in [*language.feedback, *argument.feedback]
+                if note.speaker_id == speaker.speaker_id
+            }:
+                raise GroundingError(
+                    "recommendation references a missing or other speaker's note"
+                )
+    return report
