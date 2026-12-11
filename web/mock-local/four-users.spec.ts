@@ -71,7 +71,10 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   const mai = await signIn(context, 'mai');
   const alex = await signIn(context, 'alex');
   for (const page of [linh, sam, mai, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await expect(linh.locator('.history-row')).toHaveCount(3);
   await shot(linh, '1-home');
+  await expect(alex.getByText('No debates yet. Your first one will appear here.', { exact: true })).toBeVisible();
+  await shot(alex, '1a-home-empty');
   await go(linh, '/rooms/new');
   await expect(linh.getByRole('button', { name: 'Create room', exact: true })).toBeVisible();
   await shot(linh, '2-create');
@@ -131,6 +134,18 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await expect(alex.getByText('You conceded the motion.', { exact: true })).toBeVisible();
   await expect(mai.getByText('Alex conceded the motion.', { exact: true })).toBeVisible({ timeout: 8000 });
   await shot(mai, '10-conceded');
+
+  // The debate that just ended is the newest row for both, and Linh's 24 debates take two pages.
+  await go(alex, '/profile');
+  await expect(alex.locator('.history-row')).toHaveCount(1);
+  await expect(alex.locator('.history-row')).toContainText('Conceded');
+  await go(linh, '/home');
+  await linh.getByRole('link', { name: 'See all', exact: true }).click();
+  await expect(linh.getByRole('heading', { name: 'Debate history', exact: true })).toBeFocused();
+  await expect(linh.locator('.history-row')).toHaveCount(20);
+  await shot(linh, '11-history');
+  await linh.getByRole('button', { name: 'Show more', exact: true }).click();
+  await expect(linh.locator('.history-row')).toHaveCount(24);
 });
 
 test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {

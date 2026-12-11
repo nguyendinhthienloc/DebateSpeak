@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, §7 (history) built in the frontend on `feature/SCRUM-xx-debate-history`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -107,9 +107,18 @@ Already specified as UC-03-08 (learner) and UC-03-09 (moderator). Placement on t
 ### 7. Debate history on Profile
 
 - **Profile:** below the form and links pane, a full-width **Debate history** section: one row per debate with motion, partner, date, length, how it ended, and report status (Ready, Processing, Not available). Newest first, 20 per page.
-- **Home:** "Recent debates" keeps the latest three rows and a **See all** link to `#/profile#history`.
+- **Home:** "Recent debates" keeps the latest three rows and a **See all** link to `#/profile/history`, which is Profile opened at the history section *(corrected 2026-12-03: the app uses hash routes, so a second # cannot work)*.
 - **Empty:** a dashed placeholder like the open seat: "No debates yet. Your first one will appear here."
 - **Rules:** no wins, losses, streaks or scores in the list. A conceded debate shows "Conceded" as how it ended, nothing more.
+
+Added 2026-12-03, before the build:
+
+- **Only finished debates** (`ENDED`). Rooms cancelled before the start are not debates.
+- **More rows:** a **Show more** button adds the next 20 and moves focus to the first new row. If it fails, the rows stay and the button can be pressed again.
+- **Failure:** "Your debates could not be loaded." with **Try again** (UC-10-02 E2).
+- **Empty on Profile** adds a **Set up room** link (UC-10-02 A1); on Home the doors are already above it.
+- **Backend without history (404):** Home keeps today's "Your past debates will appear here in a later release." and Profile shows no section, so the frontend can merge first.
+- **Rows do not open anything yet.** The transcript and the report are steps 10 and 11 of the plan, so FR-50 is only half met until then.
 
 ## API changes (proposed; backend owner Tài)
 

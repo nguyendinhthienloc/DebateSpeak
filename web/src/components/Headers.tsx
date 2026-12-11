@@ -11,7 +11,7 @@ export function AppBar({ path, onSignOut }: { path: string; onSignOut: () => voi
       <div className="header-actions">
         {session && <p className="small muted header-user" role="status">Signed in as {session.user.display_name}</p>}
         {session && <ActionLink to="/home" variant="text" current={path === '/home'}>Home</ActionLink>}
-        <ActionLink to="/profile" variant="text" className="account-link" current={path === '/profile'}>Account</ActionLink>
+        <ActionLink to="/profile" variant="text" className="account-link" current={path === '/profile' || path === '/profile/history'}>Account</ActionLink>
         {session && <button type="button" className="action action-text" onClick={onSignOut}>Sign out</button>}
       </div>
     </div>
