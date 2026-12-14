@@ -111,4 +111,6 @@ The first execution pins a secret-free fingerprint over source/prompt/schema, mo
 
 `Dockerfile.analysis` and isolated `compose.analysis.yml` package the private API/worker/Redis7 with healthchecks and AOF. The Redis port is internal; the service port binds loopback. Compose validation passed with placeholders. Image build/container deployment has not been run on this machine; actual Linux subprocess/AOF tests are separate evidence. The existing application backend must integrate service discovery/authenticated caller projection and its own PostgreSQL persistence.
 
+The worker Compose environment forwards `LLM_THINKING_MODE`, including an empty value when unset, so the local non-thinking DeepSeek profile is preserved in deployment. The private HTTP service receives neither the LLM/search credentials nor this provider option. `tests/unit/test_analysis_deployment.py` renders the actual Compose file with synthetic values and an empty env file; it requires only a Compose CLI, not a Docker daemon.
+
 Supply the provider/model/search settings through a trusted process environment or deployment secret manager. Keep keys and the private service token in ignored local configuration. No usable account, API key, provider success or peer approval is supplied by this repository. The standalone entry points do not implicitly load `.env`.

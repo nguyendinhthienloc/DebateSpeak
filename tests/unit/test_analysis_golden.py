@@ -67,7 +67,7 @@ class BenchmarkLLM:
             segment = next(s for s in payload["segments"] if s["speaker_id"] == speaker)
             return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
-        if schema.__name__ == "CoachDraft":
+        if schema.__name__ in {"LanguageCoachDraft", "ArgumentCoachDraft"}:
             speaker = payload["speaker_id"]
             citations = citation(speaker)
             if self.invalid_quotes:
@@ -177,7 +177,11 @@ async def test_semantic_benchmark_covers_full_engine_without_claiming_semantic_p
         "outputs"
     ].keys()
     assert llm.calls == Counter(
-        CoachDraft=6, ClaimDraft=1, JudgeDraft=6, LearningReport=1
+        LanguageCoachDraft=4,
+        ArgumentCoachDraft=2,
+        ClaimDraft=1,
+        JudgeDraft=6,
+        LearningReport=1,
     )
     assert result["diagnostics"]["injection_comparison"]["removed_segment_ids"] == [
         "injection"
@@ -202,11 +206,22 @@ async def test_benchmark_records_rejected_candidates_instead_of_only_retained_ac
         llm=BenchmarkLLM(invalid_quotes=True), fact_check=scripted_evidence
     )
     assert result["rejected_feedback_or_claims"] == 6
-    assert result["diagnostics"]["language_A2"] == {
+    diagnostic = result["diagnostics"]["language_A2"]
+    assert {
+        key: diagnostic[key] for key in ("accepted", "rejected", "returned_items")
+    } == {
         "accepted": 0,
         "rejected": 2,
         "returned_items": 2,
     }
+    assert diagnostic["rejected_feedback"] == 2
+    assert diagnostic["rejected_points"] == diagnostic["accepted_points"] == 0
+    assert diagnostic["rejection_details_truncated"] == 0
+    assert len(diagnostic["rejections"]) == 2
+    assert all(
+        item["component"] == "feedback" and "QUOTE_NOT_FOUND" in item["reason_codes"]
+        for item in diagnostic["rejections"]
+    )
     assert result["stages"]["learning_report"]["status"] == "blocked"
     assert result["failed"] > 0
 

@@ -60,7 +60,7 @@ class ScriptedLLM:
             segment = next(s for s in data["segments"] if s["speaker_id"] == speaker)
             return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
-        if schema.__name__ == "CoachDraft":
+        if schema.__name__ in {"LanguageCoachDraft", "ArgumentCoachDraft"}:
             speaker = data["speaker_id"]
             parsed = {
                 "items": [
@@ -158,7 +158,11 @@ async def test_http_submission_worker_engine_report_roundtrip_and_delete():
             )
             assert speaker["citations"][0]["quote"] == segment["text"]
         assert llm.calls == Counter(
-            CoachDraft=4, ClaimDraft=1, JudgeDraft=3, LearningReport=1
+            LanguageCoachDraft=2,
+            ArgumentCoachDraft=2,
+            ClaimDraft=1,
+            JudgeDraft=3,
+            LearningReport=1,
         )
         await client.post("/internal/analysis/job1/retry", headers=headers)
         assert len(queue) == 1  # completed jobs never dispatch again

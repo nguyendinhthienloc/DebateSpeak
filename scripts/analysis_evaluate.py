@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -132,6 +133,7 @@ async def evaluate_real_provider(
             json.dumps(
                 {
                     "debate_id": data["debate_id"],
+                    "motion": data.get("motion", ""),
                     "participants": data["participants"],
                     "consent": {speaker: True for speaker in data["participants"]},
                     "cefr_levels": {speaker: level for speaker in data["participants"]},
@@ -143,10 +145,19 @@ async def evaluate_real_provider(
     def inspect_feedback(name, report):
         if report is None:
             return
+        rejected_feedback = report.rejected_feedback_count
+        rejected_points = report.rejected_point_count
         diagnostics[name] = {
             "accepted": len(report.feedback),
             "rejected": report.rejected_count,
-            "returned_items": len(report.feedback) + report.rejected_count,
+            "returned_items": len(report.feedback) + rejected_feedback
+            if rejected_feedback is not None
+            else None,
+            "rejected_feedback": rejected_feedback,
+            "rejected_points": rejected_points,
+            "accepted_points": len(report.points),
+            "rejections": [item.model_dump(mode="json") for item in report.rejections],
+            "rejection_details_truncated": report.rejection_details_truncated,
         }
         if report.rejected_count:
             stages[name]["status"] = "partial"
@@ -229,6 +240,8 @@ async def evaluate_real_provider(
         if real_provider
         else "scripted-benchmark-test",
         "executed_at": datetime.now(UTC).isoformat(),
+        "benchmark_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "motion": data.get("motion", ""),
         "real_provider": real_provider,
         "provider": getattr(llm, "provider", "injected-test-double"),
         "model": getattr(llm, "model", "scripted-test-only"),

@@ -155,9 +155,68 @@ class CoachDraft(AnalysisModel):
     points_assessed: bool = Field(default=False, strict=True)
 
 
+class LanguageCoachItem(CoachItem):
+    note_kind: LanguageNoteKind | None = None
+
+
+class ArgumentCoachItem(CoachItem):
+    note_kind: ArgumentNoteKind | None = None
+
+
+class LanguageCoachDraft(CoachDraft):
+    items: list[LanguageCoachItem] = Field(max_length=100)
+    points: list[None] = Field(default_factory=list, max_length=0)
+    points_assessed: Literal[False] = False
+
+    @field_validator("points_assessed", mode="before")
+    @classmethod
+    def language_never_assesses_argument_points(cls, value):
+        if type(value) is not bool or value:
+            raise ValueError("language coach must set points_assessed to false")
+        return value
+
+
+class ArgumentCoachDraft(CoachDraft):
+    items: list[ArgumentCoachItem] = Field(max_length=100)
+
+
+CoachRejectionReason = Literal[
+    "WRONG_TARGET_SPEAKER",
+    "EMPTY_EXPLANATION",
+    "EMPTY_REMEDIATION",
+    "FLAGGED_SEGMENT",
+    "NO_CITATIONS",
+    "EMPTY_QUOTE",
+    "MISSING_SEGMENT",
+    "AMBIGUOUS_SEGMENT",
+    "WRONG_DEBATE",
+    "WRONG_SPEAKER",
+    "PARTIAL_SEGMENT",
+    "QUOTE_NOT_FOUND",
+    "INVALID_CITATION",
+    "UNCLEAR_SPAN",
+    "NOTE_KIND_MISMATCH",
+    "LANGUAGE_POINTS_FORBIDDEN",
+    "UNEXPECTED_ANSWER",
+    "MISSING_ANSWER",
+]
+
+
+class CoachRejection(AnalysisModel):
+    component: Literal["feedback", "point"]
+    expected_speaker_id: str
+    candidate_index: int = Field(ge=0)
+    reason_codes: list[CoachRejectionReason] = Field(min_length=1, max_length=20)
+
+
 class CoachReport(AnalysisModel):
     feedback: list[FeedbackItem]
     rejected_count: int = Field(ge=0)
+    # None marks historical records that only stored the combined total.
+    rejected_feedback_count: int | None = Field(default=None, ge=0)
+    rejected_point_count: int | None = Field(default=None, ge=0)
+    rejections: list[CoachRejection] = Field(default_factory=list, max_length=200)
+    rejection_details_truncated: int = Field(default=0, ge=0)
     truncated_count: int = Field(default=0, ge=0)
     note_kinds: dict[str, NoteKind] = Field(default_factory=dict)
     points: list[ArgumentPoint] = Field(default_factory=list)

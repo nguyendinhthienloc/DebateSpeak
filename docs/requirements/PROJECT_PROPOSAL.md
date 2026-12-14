@@ -378,3 +378,21 @@ Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead,
 The first real DeepSeek benchmark reached the configured output-token limits in argument/judge calls and failed structured output; report synthesis correctly remained blocked. Add optional LLM_THINKING_MODE=enabled/disabled for OpenAI-compatible endpoints that support the thinking request field. Empty means omit the field and preserve provider defaults. Reject unknown modes and unsupported adapter combinations before network calls. This setting must be part of execution provenance/fingerprints so checkpoints cannot mix reasoning configurations. For the low-budget DeepSeek profile, explicitly disable thinking without increasing token limits or retry counts. This is a provider request option, not a change to rubric, grounding or consensus rules.
 
 The real C1 output also inferred an automaticity/knowledge-gap cause from a single error. Coaching must not infer cognitive causes or systematic ability from one quote or a CEFR label; report only observed evidence and a concrete correction. Live receipts and human semantic decisions remain distinct; invalid/truncated outputs are failures, not empty passing diagnoses.
+
+
+### SCRUM-84 completion corrections (2026-12-14)
+
+Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance. Peer approval remains pending.
+
+Captured real-provider drafts establish a cross-coach schema defect: the shared union allowed a language response to emit FALLACY and an argument response to emit GRAMMAR. Argument responses also attributed the opponent's point to the target. Retain strict attribution/category guards. Supply role-specific provider schemas: language-only note types and no argument points; argument-only note types. Prompts explicitly identify the sole target and define points as claims MADE BY that target, with the other speaker allowed only in answer evidence. Empty feedback must be used for clean text instead of inventing a defect. Existing bounded one schema-repair attempt remains unchanged. Expose content-free aggregate rejection categories and separate note/point rejection totals, preserving legacy rejected_count and checkpoint readability. Never log rejected private text.
+
+The semantic fixture must declare a motion and the evaluator must propagate it. If no motion is supplied, coaching/judging must not invent one or penalize motion relevance; use unavailable/null relevance. Judges must distinguish an asserted claim from established truth: without supplied verification evidence, familiarity is not verification. Keep factual truth assessment in the fact-check stage. Forward LLM_THINKING_MODE through isolated worker Compose configuration.
+
+Add fifteen NEW dated refinements from actual pinned Spec Kit generated baselines, each with before/gap/after and regression mapping. Preserve historical repository-derived cases as historical, without retroactively claiming generated provenance. Actual model execution, automated contract assertions, AI-assisted semantic inspection and formal human reviewer approval are distinct evidence gates. No agent may fabricate the final peer signature or the shared full-stack frozen-run result.
+
+
+### Final live semantic inspection corrections
+
+Unavailable numeric dimensions still cannot cite another speaker or fabricated text: validate every nonempty citation list, even when the score is null. An empty list remains valid for an unavailable dimension. The captured real output exposed this nullable-score attribution gap. Clarify judge instructions to avoid declaring empirical assertions verified/accurate without supplied verification, and to leave unavailable-dimension citations empty. CEFR changes explanation/exercise complexity, not learner ability attribution: advanced learners receive transfer/editing exercises without claims that an isolated error proves a level mismatch.
+
+General practice recommendations with note_id:null are legitimate for error-free speakers. Do not fabricate an error note to satisfy a consumer requiring linked drills. Preserve raw learning-report recommendations and explicitly document the existing frontend handoff limit rather than certifying all UI sections READY.
