@@ -1,5 +1,7 @@
 # PA5 AI analysis correctness cases — SCRUM-84
 
+Current live-provider status (2026-12-14): [actual campaign and unresolved failures](../tuan/LIVE_PROVIDER_2026-12-14.md). Four manual areas now have real outputs; learning synthesis remains blocked. Historical not-run/pass counts below retain their original dates; no human semantic approval is claimed.
+
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 This file defines reproducible component and pipeline cases for FG-06/07/09/10. The anchor use case is **UC-06-01 Review language corrections**. This local development run does not satisfy the final frozen-build, merged-PR, human-review or real-provider gates in [TEST_PLAN.md](../TEST_PLAN.md) by itself.

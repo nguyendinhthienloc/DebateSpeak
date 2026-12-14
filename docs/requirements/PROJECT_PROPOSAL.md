@@ -369,3 +369,12 @@ Each stage records safe LLM call metadata(model,schema,prompt_tokens,completion_
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 Each executed stage retains at most ten attempt summaries and cumulative observed call counts, known prompt/completion tokens, and unknown-usage call counts. Failed or cancelled calls with missing usage are counted as unknown rather than zero. Retrying a failed stage adds only the new attempt; successful checkpoints do not double-count. Cancellation without deletion may retain lease-fenced metadata-only audit records while forbidding learner-output checkpoint writes. Authenticated deletion/retention expiry removes those audit records and never recreates the private snapshot. The audit omits prompts, transcripts, keys and vendor exception bodies and does not claim complete provider billing/cost coverage.
+
+
+### Live-provider bounded JSON correction (2026-12-14, SCRUM-84)
+
+Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance. Reviewer approval remains pending.
+
+The first real DeepSeek benchmark reached the configured output-token limits in argument/judge calls and failed structured output; report synthesis correctly remained blocked. Add optional LLM_THINKING_MODE=enabled/disabled for OpenAI-compatible endpoints that support the thinking request field. Empty means omit the field and preserve provider defaults. Reject unknown modes and unsupported adapter combinations before network calls. This setting must be part of execution provenance/fingerprints so checkpoints cannot mix reasoning configurations. For the low-budget DeepSeek profile, explicitly disable thinking without increasing token limits or retry counts. This is a provider request option, not a change to rubric, grounding or consensus rules.
+
+The real C1 output also inferred an automaticity/knowledge-gap cause from a single error. Coaching must not infer cognitive causes or systematic ability from one quote or a CEFR label; report only observed evidence and a concrete correction. Live receipts and human semantic decisions remain distinct; invalid/truncated outputs are failures, not empty passing diagnoses.

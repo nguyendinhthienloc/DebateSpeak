@@ -23,6 +23,7 @@ Linux/macOS use `.venv/bin/python` and `.venv/bin/arq` instead of `Scripts`. Con
 | `ANALYSIS_SERVICE_TOKEN` | Required nonempty high-entropy shared secret for the private service; never send to the browser |
 | `LLM_PROVIDER` | `gemini`, `openai` or `openai-compatible`; unknown/missing configuration fails startup |
 | `LLM_MODEL` | Explicit provider model identifier |
+| `LLM_THINKING_MODE` | Optional `enabled`/`disabled` for compatible chat endpoints supporting this field; empty omits it. DeepSeek low-budget profile uses `disabled`. Mode changes invalidate checkpoint reuse. |
 | `LLM_BASE_URL` | Optional provider endpoint; HTTPS or loopback HTTP only, no embedded credentials/query/fragment |
 | `LLM_API_KEY` | Required for remote LLM providers; optional for a loopback compatible server |
 | `SEARCH_PROVIDER` | `tavily` for factual claims |
