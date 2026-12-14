@@ -1,0 +1,30 @@
+{
+  "target_worktree": "pr75-76",
+  "target_commit": "a3f9719c48d6a587b574d8acd7c8f68508c15e1e",
+  "python": "3.12.16",
+  "platform": "Linux",
+  "pytest_exit_code": 0,
+  "counts": {
+    "tests": 380,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "checks": [
+    {
+      "name": "lint",
+      "exit_code": 0
+    },
+    {
+      "name": "format",
+      "exit_code": 0,
+      "files": 60
+    }
+  ],
+  "pytest_seconds": 65.644,
+  "real_redis_enabled": true,
+  "real_external_provider": false,
+  "warnings": 5,
+  "environment": "DEBUG=false; target-only PYTHONPATH; no .env; external LLM/search variables removed",
+  "runner_note": "Tests/lint/format passed; initial post-test Git metadata lookup failed on Windows worktree path under Linux and was resolved separately using host Git."
+}

@@ -1,1 +1,1 @@
-"""Post-debate analysis stages (FG-06 to FG-10)."""
+"""Grounded, asynchronous debate analysis (SCRUM-75/76)."""

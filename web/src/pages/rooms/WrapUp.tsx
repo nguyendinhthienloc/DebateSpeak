@@ -6,8 +6,12 @@ import './stage.css';
 function howItEnded(room: RoomSnapshot, userId?: string) {
   if (room.end_reason === 'TIMER') return 'The debate ended when time ran out.';
   if (room.end_reason === 'DISCONNECT') return 'The debate ended after the connection was lost.';
-  if (room.ended_by === userId) return 'You ended the debate.';
   const by = room.participants.find(person => person.user_id === room.ended_by);
+  // Conceding is a debate move, not a loss: no winner is named anywhere.
+  if (room.end_reason === 'CONCEDED') {
+    return by ? `${by.user_id === userId ? 'You' : by.display_name} conceded the motion.` : 'The debate ended when the motion was conceded.';
+  }
+  if (room.ended_by === userId) return 'You ended the debate.';
   return by ? `${by.display_name} ended the debate.` : 'The debate ended.';
 }
 
@@ -34,7 +38,7 @@ export function WrapUp({ room, userId }: { room: RoomSnapshot; userId?: string }
       </dl>
       <p className="wrap-report">Feedback report: coming in a later release</p>
       <div className="dock-actions">
-        <ActionLink to="/home" className="stage-danger">Back to home</ActionLink>
+        <ActionLink to="/home" className="stage-primary">Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
       </div>
     </div>

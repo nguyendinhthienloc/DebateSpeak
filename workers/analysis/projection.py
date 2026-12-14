@@ -1,0 +1,272 @@
+"""Caller-only report mapping for the proposed web/AI_HANDOFF contract.
+
+This is the trusted backend-to-UI boundary, not room membership authentication.
+The HTTP backend must derive viewer_id from its authenticated user, never accept
+it directly from an untrusted browser. Missing measurements remain absent/null.
+"""
+
+import hashlib
+
+from .coaches import (
+    ARGUMENT_KINDS,
+    CEFR_NOTE_LIMITS,
+    LANGUAGE_KINDS,
+    checked_evidence,
+    language_evidence_allowed,
+)
+from .models import (
+    AnalysisRequest,
+    CoachReport,
+    ConsensusReport,
+    Evidence,
+    LearningReport,
+)
+
+ARGUMENT_DIMENSIONS = (
+    "ARGUMENT_QUALITY",
+    "RELEVANCE",
+    "EVIDENCE",
+    "REASONING",
+    "REBUTTAL",
+    "COUNTERARGUMENTS",
+)
+LANGUAGE_DIMENSIONS = ("GRAMMAR", "VOCABULARY", "FLUENCY", "CLARITY")
+METRIC_NAMES = (
+    "words",
+    "words_per_minute",
+    "fillers_per_100_words",
+    "pauses",
+    "longest_pause_ms",
+    "talk_share",
+    "lexical_diversity",
+    "words_per_sentence",
+)
+
+
+def project_feedback(record: dict, viewer_id: str) -> dict:
+    """Return only the named participant's report, with honest part statuses.
+
+    A succeeded generic old-schema coach is not enough to claim structured note
+    kinds or point outcomes were assessed. No speech metrics are guessed from
+    typed text. Callers can integrate Khoa's genuinely measured metrics later.
+    """
+    request = AnalysisRequest.model_validate(record["request"])
+    if viewer_id not in request.participants:
+        raise PermissionError("viewer is not a participant in this analysis")
+    stages = record["stages"]
+
+    def status(name):
+        stage = stages[name]
+        if stage["status"] in {"pending", "running"} and record["status"] in {
+            "queued",
+            "running",
+        }:
+            return {"status": "PROCESSING"}
+        return {"status": "UNAVAILABLE"}
+
+    def valid_quote(evidence, speaker=viewer_id, language=False):
+        citations = [evidence]
+        return checked_evidence(request, speaker, citations) and (
+            not language or language_evidence_allowed(request, citations)
+        )
+
+    def quote(citation):
+        return {"line_id": citation.segment_id, "text": citation.quote}
+
+    result = {
+        "motion": request.motion,
+        "can_retry": record["status"] in {"partial", "failed"}
+        and record.get("error") != "recovery_exhausted",
+        "demo": bool(record.get("demo", False)),
+        "summary": status("report"),
+        "language": status("language"),
+        "argument": status("argument"),
+        "evidence": status("fact_check"),
+        "practice": status("report"),
+    }
+    # The current frontend has no visual demo treatment. Fail closed instead of
+    # showing a scripted learner assessment as if it were provider-backed.
+    if result["demo"] or record["status"] in {
+        "cancelled",
+        "expired",
+        "execution_conflict",
+    }:
+        for part in ("summary", "language", "argument", "evidence", "practice"):
+            result[part] = {"status": "UNAVAILABLE"}
+        return result
+
+    coaches = {}
+    notes_by_id = {}
+    for kind in ("language", "argument"):
+        if stages[kind]["status"] != "succeeded":
+            continue
+        report = CoachReport.model_validate(stages[kind]["output"])
+        coaches[kind] = report
+        owned = [item for item in report.feedback if item.speaker_id == viewer_id]
+        allowed = LANGUAGE_KINDS if kind == "language" else ARGUMENT_KINDS
+        # Untyped old output must not be labelled a grammar/fallacy finding by
+        # inference from prose. The frontend needs explicit assessed note kinds.
+        if any(
+            report.note_kinds.get(item.feedback_id) not in allowed for item in owned
+        ):
+            continue
+        notes = []
+        for item in owned[: CEFR_NOTE_LIMITS[request.cefr_levels[viewer_id]]]:
+            if not item.citations or not all(
+                valid_quote(Evidence(**c.model_dump()), language=kind == "language")
+                for c in item.citations
+            ):
+                continue
+            note = {
+                "id": item.feedback_id,
+                "kind": report.note_kinds[item.feedback_id],
+                "quote": quote(item.citations[0]),
+                "problem": item.explanation,
+                "repair": item.remediation,
+            }
+            notes.append(note)
+        if kind == "language":
+            result[kind] = {
+                "status": "READY",
+                "metrics": {name: None for name in METRIC_NAMES},
+                "notes": notes,
+                "scores": [],
+            }
+        elif report.points_assessed:
+            points = []
+            opponent = next(s for s in request.participants if s != viewer_id)
+            for point in report.points:
+                if point.speaker_id != viewer_id or not valid_quote(point.quote):
+                    continue
+                if point.outcome != "NO_ANSWER" and (
+                    point.answer is None or not valid_quote(point.answer, opponent)
+                ):
+                    continue
+                if point.outcome == "NO_ANSWER" and point.answer is not None:
+                    continue
+                points.append(
+                    {
+                        "id": point.point_id,
+                        "quote": quote(point.quote),
+                        "outcome": point.outcome,
+                        "answer": quote(point.answer) if point.answer else None,
+                        "comment": point.comment,
+                    }
+                )
+            result[kind] = {"status": "READY", "points": points, "notes": notes}
+        if result[kind]["status"] == "READY":
+            notes_by_id.update({item["id"]: item for item in notes})
+
+    consensus = None
+    if stages["judge"]["status"] == "succeeded":
+        consensus = ConsensusReport.model_validate(stages["judge"]["output"])
+        own_score = next(
+            (s for s in consensus.speakers if s.speaker_id == viewer_id), None
+        )
+        if own_score:
+            scores = {
+                d.name: {
+                    "name": d.name,
+                    "score": d.score,
+                    "reason": d.reason,
+                    "contested": d.contested,
+                }
+                for d in own_score.dimensions
+                if d.score is not None
+            }
+            if result["language"]["status"] == "READY":
+                result["language"]["scores"] = [
+                    scores[name]
+                    for name in LANGUAGE_DIMENSIONS
+                    if name in scores and name != "FLUENCY"
+                ]
+        else:
+            scores = {}
+    else:
+        scores = {}
+
+    if stages["report"]["status"] == "succeeded":
+        report = LearningReport.model_validate(stages["report"]["output"])
+        own = next((s for s in report.speakers if s.speaker_id == viewer_id), None)
+        if own and all(valid_quote(c) for c in own.citations):
+            if consensus and all(name in scores for name in ARGUMENT_DIMENSIONS):
+                result["summary"] = {
+                    "status": "READY",
+                    "text": own.summary,
+                    "judge": "DebateSpeak grounded judge v1",
+                    "evaluators": len(consensus.assessments),
+                    "scores": [scores[name] for name in ARGUMENT_DIMENSIONS],
+                }
+            drills = []
+            for index, item in enumerate(own.recommendations):
+                if item.note_id not in notes_by_id or not all(
+                    valid_quote(c) for c in item.citations
+                ):
+                    continue
+                identity = f"{record['job_id']}:{viewer_id}:{index}:{item.note_id}"
+                drills.append(
+                    {
+                        "id": hashlib.sha256(identity.encode()).hexdigest()[:24],
+                        "title": f"Practice {notes_by_id[item.note_id]['kind'].lower().replace('_', ' ')}",
+                        "task": item.text,
+                        "note_id": item.note_id,
+                    }
+                )
+            # No linked drill is an unavailable feature, rather than a false
+            # assertion that practice analysis ran and prescribed nothing.
+            if drills:
+                result["practice"] = {"status": "READY", "drills": drills}
+
+    if (
+        stages["fact_check"]["status"] == "succeeded"
+        and stages["claims"]["status"] == "succeeded"
+    ):
+        source_claims = {c["claim_id"]: c for c in stages["claims"]["output"]["claims"]}
+        claims = []
+        for item in stages["fact_check"]["output"].get("results", []):
+            source = source_claims.get(item["claim_id"])
+            if (
+                not source
+                or source["speaker_id"] != viewer_id
+                or item["status"] == "not_selected"
+            ):
+                continue
+            citation = Evidence(segment_id=source["segment_id"], quote=source["quote"])
+            if (
+                not valid_quote(citation)
+                or item["quote"] != source["quote"]
+                or item["speaker_id"] != viewer_id
+            ):
+                continue
+            assessments = []
+            for by, prefix in (("EVALUATOR", "evaluator"), ("SKEPTIC", "skeptic")):
+                if item.get(f"{prefix}_verdict") is not None:
+                    assessments.append(
+                        {
+                            "by": by,
+                            "verdict": item[f"{prefix}_verdict"]
+                            .upper()
+                            .replace(" ", "_"),
+                            "reason": item.get(f"{prefix}_rationale") or "",
+                        }
+                    )
+            verdict = item["verdict"].upper().replace(" ", "_")
+            sources = [
+                {"title": s["title"], "url": s["url"], "snippet": s["snippet"]}
+                for s in item["sources"]
+            ]
+            if not sources and verdict != "NOT_VERIFIABLE":
+                verdict = "INSUFFICIENT_EVIDENCE"
+            claims.append(
+                {
+                    "id": item["claim_id"],
+                    "quote": quote(citation),
+                    "claim": source["normalized_text"],
+                    "verdict": verdict,
+                    "contested": item["contested"],
+                    "assessments": assessments,
+                    "sources": sources,
+                }
+            )
+        result["evidence"] = {"status": "READY", "claims": claims}
+    return result

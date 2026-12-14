@@ -3,7 +3,7 @@ export const roomStatuses = ['LOBBY', 'READY', 'LIVE', 'ENDED', 'CANCELLED'] as 
 export type RoomStatus = typeof roomStatuses[number];
 export type Side = 'FOR' | 'AGAINST';
 export type InputMode = 'VOICE' | 'TYPE';
-export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CANCELLED' | 'EXPIRED';
+export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'CANCELLED' | 'EXPIRED';
 export type RoomFormat = 'FREE_FLOW' | 'TIMED_TURNS';
 
 export interface Participant {
@@ -14,6 +14,9 @@ export interface Participant {
   ready: boolean;
   input: InputMode | null;
 }
+
+/** A request for 2 more minutes in free flow. An expired request reads DECLINED. */
+export interface Extension { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: string }
 
 export interface RoomSnapshot {
   id: string;
@@ -29,6 +32,8 @@ export interface RoomSnapshot {
   ended_by: string | null;
   server_now: string;
   participants: Participant[];
+  /** `null` until someone asks; missing when the server does not support it, and then it is never offered. */
+  extension?: Extension | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -92,7 +92,7 @@ export function CreateRoomPage({ initialTopicId }: { initialTopicId?: string }) 
       {error && <p role="alert" className="small field-error">The room could not be created. Try again.</p>}
       <div className="action-bar action-bar-sticky create-actions">
         <button type="submit" className="action action-primary">Create room</button>
-        <ActionLink to="/home" variant="text" className="short-action">Back to home</ActionLink>
+        <ActionLink to="/home" variant="text">Back to home</ActionLink>
       </div>
     </form>
     {!narrow && <section className="create-pane" data-testid="motion-pane" aria-labelledby="motions-heading">

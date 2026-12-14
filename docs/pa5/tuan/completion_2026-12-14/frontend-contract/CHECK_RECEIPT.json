@@ -1,0 +1,42 @@
+{
+  "provenance": "actual real-provider outputs -> production projection -> pinned frontend handoff checker",
+  "receipt_sha256": "035fb7f0543d8cfa6b02a2d09ad701bbb932e7971074a0905218c08516e636c1",
+  "fixture_sha256": "b202b0d1c8f4dbf90aae4cb82014580c616e079e435dcb792df8026dc04475f4",
+  "benchmark_hash_matches_receipt": true,
+  "motion_matches_receipt": true,
+  "checker_sha256": "a7503e51e52251c2bc886428c748767bd012facf55ed78fd93f2b22229884564",
+  "checker_snapshot_commit": "03566363fb98624a5600cb3c42b575a8a1348d42",
+  "source_statuses_preserved": true,
+  "no_provider_calls": true,
+  "not_a_public_backend_or_browser_test": true,
+  "results": [
+    {
+      "viewer": "learner-a",
+      "checker_exit_code": 0,
+      "stdout": "transcript: accepted (COMPLETE, 6 lines)\nfeedback: accepted (summary READY, language READY, argument READY, evidence READY, practice READY)\nNo problems.\n",
+      "stderr": "",
+      "part_statuses": {
+        "summary": "READY",
+        "language": "READY",
+        "argument": "READY",
+        "evidence": "READY",
+        "practice": "READY"
+      },
+      "all_parts_ready": true
+    },
+    {
+      "viewer": "learner-b",
+      "checker_exit_code": 0,
+      "stdout": "transcript: accepted (COMPLETE, 6 lines)\nfeedback: accepted (summary READY, language READY, argument READY, evidence READY, practice UNAVAILABLE)\nNo problems.\n",
+      "stderr": "",
+      "part_statuses": {
+        "summary": "READY",
+        "language": "READY",
+        "argument": "READY",
+        "evidence": "READY",
+        "practice": "UNAVAILABLE"
+      },
+      "all_parts_ready": false
+    }
+  ]
+}

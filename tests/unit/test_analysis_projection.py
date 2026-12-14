@@ -1,0 +1,365 @@
+"""Caller isolation and exact proposed frontend contract; scripted inputs only."""
+
+import copy
+import json
+
+import pytest
+from app.adapters.llm import LLMResult
+from pydantic import ValidationError
+
+from tests.unit.test_analysis_engine import (
+    ScriptedLLM,
+    default_output,
+    evidence,
+    request,
+    scores,
+)
+from workers.analysis.coaches import coach, language_chunks
+from workers.analysis.judging import consensus, judge_debate
+from workers.analysis.models import (
+    AnalysisRequest,
+    DimensionAssessment,
+    GroundingError,
+    JudgeAssessment,
+)
+from workers.analysis.pipeline import AnalysisPipeline
+from workers.analysis.projection import (
+    ARGUMENT_DIMENSIONS,
+    LANGUAGE_DIMENSIONS,
+    project_feedback,
+)
+from workers.analysis.provider import InvalidOutputError, ProviderError
+from workers.analysis.store import MemoryStore
+
+
+def structured_output(role, payload):
+    result = default_output(role, payload)
+    if role in {"LANGUAGE_COACH", "ARGUMENT_COACH"}:
+        speaker = payload["speaker_id"]
+        result["items"][0]["note_kind"] = (
+            "GRAMMAR" if role == "LANGUAGE_COACH" else "FALLACY"
+        )
+        if role == "ARGUMENT_COACH":
+            other = "B" if speaker == "A" else "A"
+            result["points_assessed"] = True
+            result["points"] = [
+                {
+                    "speaker_id": speaker,
+                    "quote": evidence(speaker)[0],
+                    "outcome": "ANSWERED",
+                    "answer": evidence(other)[0],
+                    "comment": f"POINT_{speaker}_OWN",
+                }
+            ]
+    elif role.startswith("DEBATE_JUDGE"):
+        for score in result["scores"]:
+            score["dimensions"] = [
+                {
+                    "name": name,
+                    "score": None if name == "FLUENCY" else 41,
+                    "reason": f"DIMENSION_{score['speaker_id']}_OWN",
+                    "citations": []
+                    if name == "FLUENCY"
+                    else evidence(score["speaker_id"]),
+                }
+                for name in (*LANGUAGE_DIMENSIONS, *ARGUMENT_DIMENSIONS)
+            ]
+    elif role == "CLAIM_DETECTOR":
+        result = {"claims": []}
+    elif role == "LEARNING_COACH":
+        for speaker in result["speakers"]:
+            speaker["summary"] = f"SUMMARY_{speaker['speaker_id']}_OWN"
+            note = next(
+                n
+                for n in payload["language"]["feedback"]
+                if n["speaker_id"] == speaker["speaker_id"]
+            )
+            for recommendation in speaker["recommendations"]:
+                recommendation["note_id"] = note["feedback_id"]
+    return result
+
+
+async def completed_record():
+    async def facts(claims):
+        return {"available": True, "demo": False, "results": []}
+
+    snapshot = request(motion="Cities should improve public transport")
+    pipeline = AnalysisPipeline(MemoryStore(), ScriptedLLM(structured_output), facts)
+    await pipeline.submit("projection-job", snapshot)
+    result = await pipeline.run("projection-job")
+    assert result["status"] == "completed"
+    return result
+
+
+@pytest.mark.asyncio
+async def test_caller_report_maps_every_part_without_partner_private_output():
+    record = await completed_record()
+    for viewer, other in (("A", "B"), ("B", "A")):
+        projected = project_feedback(record, viewer)
+        assert all(
+            projected[part]["status"] == "READY"
+            for part in ("summary", "language", "argument", "evidence", "practice")
+        )
+        assert projected["motion"] == record["request"]["motion"]
+        assert projected["summary"]["text"] == f"SUMMARY_{viewer}_OWN"
+        assert f"SUMMARY_{other}_OWN" not in json.dumps(projected)
+        assert f"DIMENSION_{other}_OWN" not in json.dumps(projected)
+        assert f"POINT_{other}_OWN" not in json.dumps(projected)
+        assert all(s["score"] == 41 for s in projected["summary"]["scores"])
+        assert {s["name"] for s in projected["summary"]["scores"]} == set(
+            ARGUMENT_DIMENSIONS
+        )
+        assert {s["name"] for s in projected["language"]["scores"]} == {
+            "GRAMMAR",
+            "VOCABULARY",
+            "CLARITY",
+        }
+        assert all(value is None for value in projected["language"]["metrics"].values())
+        notes = projected["language"]["notes"] + projected["argument"]["notes"]
+        assert all(note["quote"]["line_id"] == f"s{viewer}" for note in notes)
+        assert projected["argument"]["points"][0]["answer"]["line_id"] == f"s{other}"
+        ids = {note["id"] for note in notes}
+        assert all(drill["note_id"] in ids for drill in projected["practice"]["drills"])
+
+
+@pytest.mark.asyncio
+async def test_projection_denies_nonparticipant_and_does_not_mutate_private_record():
+    record = await completed_record()
+    original = copy.deepcopy(record)
+    with pytest.raises(PermissionError):
+        project_feedback(record, "outsider")
+    project_feedback(record, "A")
+    assert record == original
+
+
+@pytest.mark.asyncio
+async def test_old_generic_scores_and_untyped_notes_do_not_become_fake_ui_assessments():
+    record = await completed_record()
+    for speaker in record["stages"]["judge"]["output"]["speakers"]:
+        speaker["dimensions"] = []
+    record["stages"]["argument"]["output"]["points_assessed"] = False
+    record["stages"]["language"]["output"]["note_kinds"] = {}
+    projected = project_feedback(record, "A")
+    assert projected["summary"] == {"status": "UNAVAILABLE"}
+    assert projected["language"] == {"status": "UNAVAILABLE"}
+    assert projected["argument"] == {"status": "UNAVAILABLE"}
+    assert projected["practice"] == {"status": "UNAVAILABLE"}
+
+
+@pytest.mark.asyncio
+async def test_demo_report_cannot_appear_as_real_in_unmodified_frontend():
+    record = await completed_record()
+    record["demo"] = True
+    projected = project_feedback(record, "A")
+    assert projected["demo"] is True
+    assert all(
+        projected[part] == {"status": "UNAVAILABLE"}
+        for part in ("summary", "language", "argument", "evidence", "practice")
+    )
+
+
+@pytest.mark.asyncio
+async def test_processing_and_failed_parts_are_not_empty_ready_results():
+    record = await completed_record()
+    record["status"] = "running"
+    record["stages"]["report"]["status"] = "pending"
+    record["stages"]["language"]["status"] = "running"
+    record["stages"]["argument"]["status"] = "failed"
+    projected = project_feedback(record, "A")
+    assert projected["summary"] == {"status": "PROCESSING"}
+    assert projected["language"] == {"status": "PROCESSING"}
+    assert projected["argument"] == {"status": "UNAVAILABLE"}
+
+
+@pytest.mark.asyncio
+async def test_argument_outcome_requires_real_other_speaker_answer():
+    def invalid(role, payload):
+        output = structured_output(role, payload)
+        if role == "ARGUMENT_COACH":
+            output["points"][0]["answer"] = evidence(payload["speaker_id"])[0]
+        return output
+
+    result = await coach(request(), ScriptedLLM(invalid), "argument")
+    assert result.points == []
+    assert result.rejected_count == 2
+
+
+@pytest.mark.asyncio
+async def test_language_note_kinds_and_unclear_overlap_are_enforced():
+    snapshot = request(unclear_spans={"sA": [(0, 6)]})
+    result = await coach(snapshot, ScriptedLLM(structured_output), "language")
+    assert [item.speaker_id for item in result.feedback] == ["B"]
+    assert result.rejected_count == 1
+
+
+def test_flagged_lines_are_excluded_before_authorized_snapshot_analysis_and_roundtrip():
+    original = request()
+    data = original.model_dump(mode="json")
+    data["segments"].append(
+        {**data["segments"][0], "segment_id": "flagged", "text": "Not what I said."}
+    )
+    data["flagged_segment_ids"] = ["flagged"]
+    snapshot = AnalysisRequest.model_validate(data)
+    assert "flagged" not in {s.segment_id for s in snapshot.segments}
+    assert AnalysisRequest.model_validate_json(snapshot.model_dump_json()) == snapshot
+
+
+@pytest.mark.parametrize("span", [[-1, 4], [2, 9999], [4, 4], [True, 4], ["1", 4]])
+def test_unclear_span_metadata_rejects_invalid_bounds_and_coercion(span):
+    with pytest.raises(ValidationError):
+        request(unclear_spans={"sA": [span]})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("level,cap", [("A2", 3), ("B1", 5), ("B2", 7), ("C1", 10)])
+async def test_language_notes_ranked_and_capped_across_all_chunks(level, cap):
+    def many(role, payload):
+        result = structured_output(role, payload)
+        source = result["items"][0]
+        result["items"] = [
+            {
+                **source,
+                "explanation": f"Issue {index}",
+                "frequency": index + 1,
+                "intelligibility_impact": 1,
+            }
+            for index in range(15)
+        ]
+        return result
+
+    result = await coach(
+        request(cefr_levels={"A": level, "B": level}), ScriptedLLM(many), "language"
+    )
+    for speaker in ("A", "B"):
+        owned = [item for item in result.feedback if item.speaker_id == speaker]
+        assert len(owned) == cap
+        assert owned[0].explanation == "Issue 14"
+
+
+def test_word_chunks_preserve_exact_source_ids_and_text_with_maximum_300_words():
+    original = request().segments[0]
+    text = "  ".join(f"word{index}" for index in range(701))
+    source = original.model_copy(update={"text": text})
+    chunks = language_chunks([source])
+    assert [len(chunk[0]["text"].split()) for chunk in chunks] == [300, 300, 101]
+    assert all(
+        item["segment_id"] == source.segment_id and item["text"] in text
+        for chunk in chunks
+        for item in chunk
+    )
+
+
+@pytest.mark.asyncio
+async def test_chunk_budget_reports_omitted_analysis_instead_of_silent_success():
+    original = request()
+    long = original.segments[0].model_copy(
+        update={"text": " ".join(f"word{i}" for i in range(901))}
+    )
+    llm = ScriptedLLM(lambda *_: {"items": []})
+    result = await coach(
+        request(segments=(long, original.segments[1])), llm, "language", max_chunks=2
+    )
+    assert result.truncated_count == 2
+    assert len(llm.calls) == 3  # two chunks A, one chunk B
+
+
+@pytest.mark.asyncio
+async def test_schema_failure_repairs_once_but_transport_failure_does_not_retry():
+    calls = {}
+
+    class RepairableLLM:
+        async def complete_json(self, *, system, user, **kwargs):
+            speaker = "A" if '"speaker_id": "A"' in user else "B"
+            calls[speaker] = calls.get(speaker, 0) + 1
+            if calls[speaker] == 1:
+                raise InvalidOutputError("invalid schema")
+            assert "Repair the previous invalid JSON/schema" in system
+            return LLMResult(
+                parsed={"items": []},
+                prompt_tokens=1,
+                completion_tokens=1,
+                model="scripted",
+                latency_ms=0,
+            )
+
+    result = await coach(request(), RepairableLLM(), "language")
+    assert result.feedback == []
+    assert calls == {"A": 2, "B": 2}
+    count = 0
+
+    class UnavailableLLM:
+        async def complete_json(self, **kwargs):
+            nonlocal count
+            count += 1
+            raise ProviderError("transport unavailable")
+
+    with pytest.raises(ProviderError):
+        await coach(request(), UnavailableLLM(), "language")
+    assert count == 2  # both initial speaker calls, no repair/retry
+
+
+@pytest.mark.asyncio
+async def test_judge_rejects_fabricated_numeric_fluency_without_real_speech_metrics():
+    def invented(role, payload):
+        result = structured_output(role, payload)
+        result["scores"][0]["dimensions"][2]["score"] = 99  # FLUENCY
+        result["scores"][0]["dimensions"][2]["citations"] = evidence("A")
+        return result
+
+    with pytest.raises(GroundingError):
+        await judge_debate(request(), ScriptedLLM(invented))
+
+
+@pytest.mark.asyncio
+async def test_language_dimension_cannot_penalize_unclear_source_words():
+    with pytest.raises(GroundingError):
+        await judge_debate(
+            request(unclear_spans={"sA": [(0, 6)]}), ScriptedLLM(structured_output)
+        )
+
+
+def test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians():
+    panel = []
+    for index, value in enumerate((40, 50, 70)):
+        own = scores(80)
+        for score in own:
+            score["dimensions"] = [
+                DimensionAssessment(
+                    name="REASONING",
+                    score=value,
+                    reason="Quote-supported reasoning assessment",
+                    citations=evidence(score["speaker_id"]),
+                )
+            ]
+        panel.append(JudgeAssessment(judge_id=f"judge{index}", scores=own))
+    result = consensus(panel, ("A", "B"))
+    assert result.speakers[0].median == 80
+    assert result.speakers[0].dimensions[0].score == 50
+    assert result.speakers[0].dimensions[0].contested is True
+    panel[0].scores[0].dimensions = []
+    result = consensus(panel, ("A", "B"))
+    assert result.speakers[0].dimensions[0].score is None
+    assert result.speakers[1].dimensions[0].score == 50
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("terminal", ["cancelled", "expired", "execution_conflict"])
+async def test_terminal_job_cannot_publish_previously_successful_private_parts(
+    terminal,
+):
+    record = await completed_record()
+    record["status"] = terminal
+    projected = project_feedback(record, "A")
+    assert projected["can_retry"] is False
+    assert all(
+        projected[name] == {"status": "UNAVAILABLE"}
+        for name in ("summary", "language", "argument", "evidence", "practice")
+    )
+
+
+@pytest.mark.asyncio
+async def test_exhausted_crash_recovery_does_not_offer_a_retry_that_service_will_reject():
+    record = await completed_record()
+    record["status"] = "failed"
+    record["error"] = "recovery_exhausted"
+    assert project_feedback(record, "A")["can_retry"] is False
