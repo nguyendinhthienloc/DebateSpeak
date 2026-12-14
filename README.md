@@ -143,6 +143,8 @@ docker compose --profile full up -d --build
 | **API** (Spring Boot) | `debatespeak-api` | `8000` |
 | **Worker** (Python, `/health` inside the network) | `debatespeak-worker` | `8001` (not published) |
 
+The `full` profile's worker only answers `/health`; it runs no analysis jobs. For reports and fact-checks, also start the analysis worker: `docker compose -f compose.analysis.yml up -d --build`.
+
 Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` to use LiveKit Cloud; left empty, the API uses the local dev server.
 
 ---
