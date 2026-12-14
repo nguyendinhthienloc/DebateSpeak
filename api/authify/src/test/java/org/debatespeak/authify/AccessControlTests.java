@@ -14,7 +14,6 @@ import org.debatespeak.authify.entity.UserEntity;
 import org.debatespeak.authify.repository.UserRepository;
 import org.debatespeak.authify.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -101,8 +100,6 @@ class AccessControlTests {
         assertThat((String) JsonPath.read(roomJson(alice, roomId), "$.status")).isEqualTo("READY");
     }
 
-    @Disabled("BUG-01: ready() checks the room state before the seat, so a stranger gets 409 and learns the "
-            + "room is in LOBBY. Enable once RoomService.ready() calls requireSeat first.")
     @Test
     void tcSec03_strangerLearnsNothingAboutLobbyRoom() throws Exception {
         String roomId = createRoom(alice);
@@ -115,6 +112,17 @@ class AccessControlTests {
 
         assertThat(result.getResponse().getStatus()).isIn(403, 404);
         assertThat((String) JsonPath.read(roomJson(alice, roomId), "$.status")).isEqualTo("LOBBY");
+    }
+
+    @Test
+    void tcSec03_strangerCannotUnreadyLobbyRoom() throws Exception {
+        String roomId = createRoom(alice);
+
+        MvcResult result = mvc.perform(delete("/api/v1/rooms/" + roomId + "/ready")
+                        .header("Authorization", bearer(bob)))
+                .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isIn(403, 404);
     }
 
     @Test
