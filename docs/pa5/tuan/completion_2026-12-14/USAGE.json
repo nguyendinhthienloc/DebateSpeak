@@ -1,0 +1,181 @@
+{
+  "reserved_upper_estimate_usd": 0.13607490000000003,
+  "calls": [
+    {
+      "call": 1,
+      "reserved_usd": 0.0070227,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1311,
+      "completion_tokens": 132
+    },
+    {
+      "call": 2,
+      "reserved_usd": 0.0068804999999999995,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1175,
+      "completion_tokens": 15
+    },
+    {
+      "call": 3,
+      "reserved_usd": 0.0070674,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1340,
+      "completion_tokens": 170
+    },
+    {
+      "call": 4,
+      "reserved_usd": 0.006925199999999999,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1204,
+      "completion_tokens": 15
+    },
+    {
+      "call": 5,
+      "reserved_usd": 0.0075714,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1765,
+      "completion_tokens": 280
+    },
+    {
+      "call": 6,
+      "reserved_usd": 0.0075714,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1765,
+      "completion_tokens": 15
+    },
+    {
+      "call": 7,
+      "reserved_usd": 0.0078168,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 972,
+      "completion_tokens": 66
+    },
+    {
+      "call": 8,
+      "reserved_usd": 0.0034665,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1407,
+      "completion_tokens": 186
+    },
+    {
+      "call": 9,
+      "reserved_usd": 0.0035177999999999997,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1442,
+      "completion_tokens": 196
+    },
+    {
+      "call": 10,
+      "reserved_usd": 0.0086988,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1697,
+      "completion_tokens": 2216
+    },
+    {
+      "call": 11,
+      "reserved_usd": 0.0086991,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1694,
+      "completion_tokens": 2257
+    },
+    {
+      "call": 12,
+      "reserved_usd": 0.0087012,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1697,
+      "completion_tokens": 2062
+    },
+    {
+      "call": 13,
+      "reserved_usd": 0.0086052,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1608,
+      "completion_tokens": 1888
+    },
+    {
+      "call": 14,
+      "reserved_usd": 0.0086055,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1605,
+      "completion_tokens": 2052
+    },
+    {
+      "call": 15,
+      "reserved_usd": 0.0086076,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 1608,
+      "completion_tokens": 2279
+    },
+    {
+      "call": 16,
+      "reserved_usd": 0.026317799999999995,
+      "status": "responded",
+      "http_status": 200,
+      "finish_reasons": [
+        "stop"
+      ],
+      "prompt_tokens": 13871,
+      "completion_tokens": 1327
+    }
+  ]
+}

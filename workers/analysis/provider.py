@@ -31,6 +31,7 @@ class HTTPJSONAdapter:
         transport: httpx.AsyncBaseTransport | None = None,
         client: httpx.AsyncClient | None = None,
         max_concurrency: int = 4,
+        thinking_mode: str | None = None,
     ):
         parsed = urlparse(base_url)
         local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
@@ -48,6 +49,11 @@ class HTTPJSONAdapter:
             raise ProviderError("invalid LLM provider configuration")
         if not api_key and not local:
             raise ProviderError("LLM_API_KEY is required for a remote provider")
+        if thinking_mode not in (None, "enabled", "disabled"):
+            raise ProviderError("LLM_THINKING_MODE must be enabled, disabled or empty")
+        if thinking_mode is not None and provider != "openai":
+            raise ProviderError("LLM_THINKING_MODE requires a compatible chat endpoint")
+        self.thinking_mode = thinking_mode
         if type(max_concurrency) is not int or not 1 <= max_concurrency <= 32:
             raise ProviderError("LLM max_concurrency must be an integer from 1 to 32")
         if client is not None and transport is not None:
@@ -102,6 +108,8 @@ class HTTPJSONAdapter:
                 "max_tokens": max_tokens,
                 "response_format": {"type": "json_object"},
             }
+            if self.thinking_mode is not None:
+                body["thinking"] = {"type": self.thinking_mode}
         try:
             async with self._semaphore:
                 if self._client is not None:
@@ -170,4 +178,5 @@ def from_env(*, client: httpx.AsyncClient | None = None) -> HTTPJSONAdapter:
         model=model,
         base_url=os.environ.get("LLM_BASE_URL", "").strip() or default_url,
         client=client,
+        thinking_mode=os.environ.get("LLM_THINKING_MODE", "").strip().lower() or None,
     )

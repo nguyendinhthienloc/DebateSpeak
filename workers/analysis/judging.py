@@ -26,7 +26,16 @@ Also assess dimensions individually: GRAMMAR, VOCABULARY, CLARITY, ARGUMENT_QUAL
 RELEVANCE, EVIDENCE, REASONING, REBUTTAL and COUNTERARGUMENTS. Each numeric dimension
 requires its own exact target-speaker citations and rationale. Do not copy a broad
 score into these different dimensions. Return score:null when there is insufficient
-evidence. FLUENCY must be score:null: no reliable speech timings/metrics are supplied."""
+evidence. FLUENCY must be score:null: no reliable speech timings/metrics are supplied.
+An assertion in the transcript is not verified evidence merely because it sounds
+familiar. No external fact-check results are supplied to this judge: assess whether
+the speaker provides support, without declaring factual assertions true or false.
+Never call an empirical assertion verified, correct or accurate without supplied
+verification evidence, even when it seems obvious. Say "the speaker asserts" and
+assess the cited support instead. Truth checking belongs to the separate fact checker.
+For every unavailable dimension return citations:[]; do not attach an arbitrary quote.
+If motion is empty, do not invent a motion or penalize topic relevance; RELEVANCE
+must have score:null. Distinguish unsupported claims from disproven claims."""
 JUDGE_FOCI = (
     "Independently examine structure: claim, supporting reasons and relevance of rebuttal.",
     "Independently examine evidence quality and whether conclusions exceed stated premises.",
@@ -128,6 +137,14 @@ async def judge_debate(request: AnalysisRequest, llm: LLMAdapter) -> ConsensusRe
             if len({d.name for d in score.dimensions}) != len(score.dimensions):
                 raise GroundingError("judge repeated a score dimension")
             for dimension in score.dimensions:
+                if dimension.name == "RELEVANCE" and not request.motion.strip():
+                    dimension.score = None
+                    dimension.reason = (
+                        "Motion not supplied; topic relevance is unavailable."
+                    )
+                    dimension.citations = []
+                if dimension.citations:
+                    require_evidence(request, score.speaker_id, dimension.citations)
                 if dimension.score is not None:
                     if dimension.name == "FLUENCY":
                         raise GroundingError(

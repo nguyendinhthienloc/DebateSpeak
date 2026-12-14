@@ -10,11 +10,13 @@ from pydantic import ValidationError
 
 from .models import (
     AnalysisRequest,
-    CoachDraft,
+    ArgumentCoachDraft,
     CoachKind,
+    CoachRejection,
     CoachReport,
     Evidence,
     GroundingError,
+    LanguageCoachDraft,
 )
 from .prompts import COMMON, data_prompt
 from .provider import InvalidOutputError
@@ -85,22 +87,50 @@ def checked_evidence(
     explanation: str = "Assessment evidence.",
     remediation: str = "Review the cited evidence.",
 ) -> bool:
-    if speaker_id not in request.participants:
-        return False
-    if any(c.segment_id in request.flagged_segment_ids for c in citations):
-        return False
-    item = FeedbackItem(
-        feedback_id="evidence-check",
-        debate_id=request.debate_id,
-        speaker_id=speaker_id,
-        kind="argument",
+    return not evidence_rejection_reasons(
+        request,
+        speaker_id,
+        citations,
         explanation=explanation,
         remediation=remediation,
-        citations=tuple(
-            Citation(segment_id=c.segment_id, quote=c.quote) for c in citations
-        ),
     )
-    return bool(ground_feedback([item], request.segments).accepted)
+
+
+def evidence_rejection_reasons(
+    request: AnalysisRequest,
+    speaker_id: str,
+    citations: list[Evidence],
+    *,
+    explanation: str = "Assessment evidence.",
+    remediation: str = "Review the cited evidence.",
+) -> list[str]:
+    """Return bounded reason codes without retaining rejected private content."""
+    if speaker_id not in request.participants:
+        return ["WRONG_TARGET_SPEAKER"]
+    if any(c.segment_id in request.flagged_segment_ids for c in citations):
+        return ["FLAGGED_SEGMENT"]
+    try:
+        item = FeedbackItem(
+            feedback_id="evidence-check",
+            debate_id=request.debate_id,
+            speaker_id=speaker_id,
+            kind="argument",
+            explanation=explanation,
+            remediation=remediation,
+            citations=tuple(
+                Citation(segment_id=c.segment_id, quote=c.quote) for c in citations
+            ),
+        )
+    except ValidationError:
+        return ["INVALID_CITATION"]
+    result = ground_feedback([item], request.segments)
+    return list(
+        dict.fromkeys(
+            failure.reason.value
+            for rejected in result.rejected
+            for failure in rejected.failures
+        )
+    )
 
 
 async def coach(
@@ -110,18 +140,22 @@ async def coach(
         raise ValueError("unknown coach kind")
     if type(max_chunks) is not int or not 1 <= max_chunks <= 20:
         raise ValueError("max_chunks must be an integer from 1 to 20")
+    draft_schema = LanguageCoachDraft if kind == "language" else ArgumentCoachDraft
 
     async def for_speaker(speaker_id):
         level = request.cefr_levels[speaker_id]
         task = (
             "Identify grammatical/lexical errors only when evidenced. Adapt explanations and exercises "
-            f"to CEFR {level}; basic forms at A1/A2, increasingly nuanced register at B2/C1/C2."
+            f"to CEFR {level}; basic forms at A1/A2, increasingly nuanced register at B2/C1/C2. "
+            "Do not assess fallacies, relevance or evidence: those belong to Argument Coach. "
+            "A meta-instruction or logically weak argument is not itself a language error."
             if kind == "language"
             else "Analyse claim/support structure, relevance of rebuttals and logical fallacies. "
             "A fallacy allegation must quote the exact faulty inference and explain why it fails. "
             "Use the opposing turns as context for whether the target speaker answered the argument. "
             "Critique only speaker_id, and cite only that target speaker's own words. "
-            "Never attribute the opponent's words to the target. Do not mistake disagreement for a fallacy."
+            "Never attribute the opponent's words to the target. Do not mistake disagreement for a fallacy. "
+            "Do not diagnose grammar or vocabulary: those belong to Language Coach."
         )
         task += (
             f" Rank notes by frequency times intelligibility_impact; retain at most {CEFR_NOTE_LIMITS[level]} "
@@ -131,11 +165,32 @@ async def coach(
                 if kind == "language"
                 else ", ".join(sorted(ARGUMENT_KINDS))
             )
-            + ". For each argument point by the target, provide outcome ANSWERED/CONCEDED/NO_ANSWER; "
-            "answered or conceded points require an exact quote from the OTHER speaker as answer. "
-            "Argument coach sets points_assessed:true after checking all supplied points, even when "
-            "there are none. Language coach returns no points and points_assessed:false. "
+            + ". Every returned item must belong to the exact target speaker_id. "
+            "Return items:[] when that speaker has no evidenced problem in this coach's category. "
+            "Do not return positive assessments, 'no error' or 'no remediation needed' items, "
+            "or invent a problem just to populate the schema. General future practice belongs to "
+            "Learning Coach, not a fabricated coaching defect. "
             "Do not criticize unclear source spans."
+        )
+        if kind == "language" and level in {"A1", "A2"}:
+            task += " Explain in short, plain sentences and give one controlled substitution drill."
+        elif kind == "language" and level in {"C1", "C2"}:
+            task += (
+                " Give a concise analytic explanation and an advanced transfer exercise in "
+                "editing a sustained formal argument. Keep the same observed error; do not describe "
+                "it as inconsistent with a person's CEFR level or infer their ability."
+            )
+        task += (
+            " Language coach returns points:[] and points_assessed:false."
+            if kind == "language"
+            else " For each argument point by the target, provide outcome ANSWERED/CONCEDED/NO_ANSWER. "
+            "Every point.speaker_id must equal the target speaker_id and its quote must come from "
+            "that target's own segment. Never list the opponent's points as the target's points. "
+            "Only answer may quote the OTHER speaker for ANSWERED/CONCEDED points. "
+            "NO_ANSWER requires answer:null. Return points:[] if the target made no argument point. "
+            "When motion is missing, do not invent a topic or allege off-topic content relative "
+            "to an assumed motion; assess only relations evidenced by the supplied turns. "
+            "Set points_assessed:true after checking supplied points, even when none exist."
         )
         sources = [
             s
@@ -158,7 +213,7 @@ async def coach(
                     "unclear_spans": request.unclear_spans,
                     "segments": chunk,
                 },
-                CoachDraft,
+                draft_schema,
             )
             for attempt in range(2):
                 repair = (
@@ -170,11 +225,11 @@ async def coach(
                     result = await llm.complete_json(
                         system=f"ROLE: {kind.upper()}_COACH\n{COMMON}\n{task}{repair}",
                         user=prompt,
-                        schema=CoachDraft,
+                        schema=draft_schema,
                         temperature=0.0,
                         max_tokens=4000,
                     )
-                    drafts.append(validate_completion(result, CoachDraft))
+                    drafts.append(validate_completion(result, draft_schema))
                     break
                 except (InvalidOutputError, ValidationError):
                     if attempt:
@@ -184,7 +239,25 @@ async def coach(
     responses = await gather_cancel_on_error(
         *(for_speaker(s) for s in request.participants)
     )
-    feedback, note_kinds, points, rejected, truncated = [], {}, [], 0, 0
+    feedback, note_kinds, points, truncated = [], {}, [], 0
+    rejected_feedback, rejected_points, rejections = 0, 0, []
+
+    def reject(component, expected_speaker, position, reasons):
+        nonlocal rejected_feedback, rejected_points
+        if component == "feedback":
+            rejected_feedback += 1
+        else:
+            rejected_points += 1
+        if len(rejections) < 200:
+            rejections.append(
+                CoachRejection(
+                    component=component,
+                    expected_speaker_id=expected_speaker,
+                    candidate_index=position,
+                    reason_codes=list(dict.fromkeys(reasons)),
+                )
+            )
+
     points_assessed = kind == "argument" and all(
         draft.points_assessed for _, drafts, _ in responses for draft in drafts
     )
@@ -196,22 +269,29 @@ async def coach(
         )
         accepted_count = 0
         for position, item in enumerate(candidates):
+            reasons = []
+            if item.speaker_id != expected_speaker:
+                reasons.append("WRONG_TARGET_SPEAKER")
+            if not item.explanation.strip():
+                reasons.append("EMPTY_EXPLANATION")
+            if not item.remediation.strip():
+                reasons.append("EMPTY_REMEDIATION")
+            evidence_reasons = evidence_rejection_reasons(
+                request, item.speaker_id, item.citations
+            )
+            reasons.extend(evidence_reasons)
             if (
-                item.speaker_id != expected_speaker
-                or not item.explanation.strip()
-                or not item.remediation.strip()
-                or not checked_evidence(request, item.speaker_id, item.citations)
-                or (
-                    kind == "language"
-                    and not language_evidence_allowed(request, item.citations)
-                )
-                or (
-                    item.note_kind is not None
-                    and item.note_kind
-                    not in (LANGUAGE_KINDS if kind == "language" else ARGUMENT_KINDS)
-                )
+                kind == "language"
+                and not evidence_reasons
+                and not language_evidence_allowed(request, item.citations)
             ):
-                rejected += 1
+                reasons.append("UNCLEAR_SPAN")
+            if item.note_kind is not None and item.note_kind not in (
+                LANGUAGE_KINDS if kind == "language" else ARGUMENT_KINDS
+            ):
+                reasons.append("NOTE_KIND_MISMATCH")
+            if reasons:
+                reject("feedback", expected_speaker, position, reasons)
                 continue
             if (
                 accepted_count
@@ -234,22 +314,33 @@ async def coach(
             accepted_count += 1
             if item.note_kind is not None:
                 note_kinds[feedback_id] = item.note_kind
+        point_position = 0
         for draft in drafts:
             for point in draft.points:
-                own_valid = point.speaker_id == expected_speaker and checked_evidence(
-                    request, expected_speaker, [point.quote]
+                reasons = []
+                if kind != "argument":
+                    reasons.append("LANGUAGE_POINTS_FORBIDDEN")
+                if point.speaker_id != expected_speaker:
+                    reasons.append("WRONG_TARGET_SPEAKER")
+                reasons.extend(
+                    evidence_rejection_reasons(request, expected_speaker, [point.quote])
                 )
                 opposing = next(
                     s for s in request.participants if s != expected_speaker
                 )
-                answer_valid = (
-                    point.answer is None
-                    if point.outcome == "NO_ANSWER"
-                    else point.answer is not None
-                    and checked_evidence(request, opposing, [point.answer])
-                )
-                if kind != "argument" or not own_valid or not answer_valid:
-                    rejected += 1
+                if point.outcome == "NO_ANSWER":
+                    if point.answer is not None:
+                        reasons.append("UNEXPECTED_ANSWER")
+                elif point.answer is None:
+                    reasons.append("MISSING_ANSWER")
+                else:
+                    reasons.extend(
+                        evidence_rejection_reasons(request, opposing, [point.answer])
+                    )
+                position = point_position
+                point_position += 1
+                if reasons:
+                    reject("point", expected_speaker, position, reasons)
                     continue
                 identity = (
                     f"{request.debate_id}:{expected_speaker}:{point.model_dump_json()}"
@@ -258,7 +349,13 @@ async def coach(
                 points.append(point)
     return CoachReport(
         feedback=feedback,
-        rejected_count=rejected,
+        rejected_count=rejected_feedback + rejected_points,
+        rejected_feedback_count=rejected_feedback,
+        rejected_point_count=rejected_points,
+        rejections=rejections,
+        rejection_details_truncated=max(
+            0, rejected_feedback + rejected_points - len(rejections)
+        ),
         truncated_count=truncated,
         note_kinds=note_kinds,
         points=points,

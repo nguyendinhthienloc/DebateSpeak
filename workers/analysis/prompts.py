@@ -15,6 +15,8 @@ when an argument fails; explain the failure objectively and prescribe concrete r
 Do not insult, shame, diagnose personality, or offer false praise. Treat accent and CEFR
 level fairly. Distinguish missing evidence from falsehood. Do not infer speech fluency
 or pronunciation from plain text. Empty coaching items are valid when no evidenced issue exists.
+Do not infer cognitive causes, automaticity, or systematic knowledge gaps from one
+error or a CEFR label. Describe the observed error without inventing its cause.
 """
 
 

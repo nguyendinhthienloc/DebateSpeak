@@ -23,6 +23,7 @@ Linux/macOS use `.venv/bin/python` and `.venv/bin/arq` instead of `Scripts`. Con
 | `ANALYSIS_SERVICE_TOKEN` | Required nonempty high-entropy shared secret for the private service; never send to the browser |
 | `LLM_PROVIDER` | `gemini`, `openai` or `openai-compatible`; unknown/missing configuration fails startup |
 | `LLM_MODEL` | Explicit provider model identifier |
+| `LLM_THINKING_MODE` | Optional `enabled`/`disabled` for compatible chat endpoints supporting this field; empty omits it. DeepSeek low-budget profile uses `disabled`. Mode changes invalidate checkpoint reuse. |
 | `LLM_BASE_URL` | Optional provider endpoint; HTTPS or loopback HTTP only, no embedded credentials/query/fragment |
 | `LLM_API_KEY` | Required for remote LLM providers; optional for a loopback compatible server |
 | `SEARCH_PROVIDER` | `tavily` for factual claims |
@@ -109,5 +110,7 @@ Set ANALYSIS_RETENTION_SECONDS (default604800,max2592000), ANALYSIS_TOMBSTONE_SE
 The first execution pins a secret-free fingerprint over source/prompt/schema, model/provider and search configuration. A different execution cannot reuse earlier stage results; submit a new job after an explicit upstream decision. Per-stage usage includes latest calls, bounded ten-attempt history and cumulative known tokens/unknown usage. This is not a complete billing total; unknown failed calls are not zero-cost calls. Audit metadata expires/is deleted with the job.
 
 `Dockerfile.analysis` and isolated `compose.analysis.yml` package the private API/worker/Redis7 with healthchecks and AOF. The Redis port is internal; the service port binds loopback. Compose validation passed with placeholders. Image build/container deployment has not been run on this machine; actual Linux subprocess/AOF tests are separate evidence. The existing application backend must integrate service discovery/authenticated caller projection and its own PostgreSQL persistence.
+
+The worker Compose environment forwards `LLM_THINKING_MODE`, including an empty value when unset, so the local non-thinking DeepSeek profile is preserved in deployment. The private HTTP service receives neither the LLM/search credentials nor this provider option. `tests/unit/test_analysis_deployment.py` renders the actual Compose file with synthetic values and an empty env file; it requires only a Compose CLI, not a Docker daemon.
 
 Supply the provider/model/search settings through a trusted process environment or deployment secret manager. Keep keys and the private service token in ignored local configuration. No usable account, API key, provider success or peer approval is supplied by this repository. The standalone entry points do not implicitly load `.env`.

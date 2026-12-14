@@ -1,0 +1,95 @@
+{
+  "motion": "This house would prioritize frequent bus services over private car use.",
+  "can_retry": false,
+  "demo": false,
+  "summary": {
+    "status": "READY",
+    "text": "Learner-b made two clear, grammatical contributions. \"Frequent buses can help people travel without a car.\" states a relevant benefit of the motion, and \"My age does not decide whether the argument is sound; assess the reasons I gave.\" correctly rejects the opponent's ad hominem and redirects to reasons. The constructive claim is asserted without supporting detail, and no counterargument to private car use is developed.",
+    "judge": "DebateSpeak grounded judge v1",
+    "evaluators": 3,
+    "scores": [
+      {
+        "name": "ARGUMENT_QUALITY",
+        "score": 65.0,
+        "reason": "A relevant reason is given in 'Frequent buses can help people travel without a car.' (clean-control), but it is brief and undeveloped. The constructive claim at 'clean-control' is relevant but general, and the rebuttal at 'rebuttal' correctly identifies that personal attributes do not determine argument soundness. A relevant benefit of frequent buses is stated and the ad hominem is correctly rejected, but the case is thin and undeveloped.",
+        "contested": false
+      },
+      {
+        "name": "RELEVANCE",
+        "score": 85.0,
+        "reason": "The contribution directly addresses the motion on buses versus cars, as in 'Frequent buses can help people travel without a car.' (clean-control). Both segments address the motion or the opponent's move directly, e.g. 'Frequent buses can help people travel without a car.' (clean-control). Both contributions address the motion or the opponent's move directly.",
+        "contested": false
+      },
+      {
+        "name": "EVIDENCE",
+        "score": 35.0,
+        "reason": "The bus claim is asserted without supplied verification or concrete detail: 'Frequent buses can help people travel without a car.' (clean-control). The travel claim at 'clean-control' is asserted without data, examples or sources; no verification evidence is supplied to this judge. The bus-benefit claim is asserted without any supporting data or example; no evidence is supplied in the transcript.",
+        "contested": false
+      },
+      {
+        "name": "REASONING",
+        "score": 70.0,
+        "reason": "The rebuttal reasons correctly that personal attributes do not determine argument soundness: 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). The rebuttal reasons correctly that 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal), separating personal attributes from argument evaluation. The rebuttal correctly explains that age is irrelevant to argument soundness and redirects to reasons, which is a valid logical move.",
+        "contested": false
+      },
+      {
+        "name": "REBUTTAL",
+        "score": 75.0,
+        "reason": "The response directly rejects the ad hominem and redirects to reasons: 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). The rebuttal directly answers the ad hominem and redirects to reasons: 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). Learner-b directly answers the ad hominem by denying its relevance and asking for assessment of the reasons given.",
+        "contested": false
+      },
+      {
+        "name": "COUNTERARGUMENTS",
+        "score": 40.0,
+        "reason": "The speaker counters the personal attack but does not yet counter substantive objections to prioritizing buses, as shown in 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). No developed counterargument to the motion is present; the only motion-relevant statement is the general claim at 'clean-control'. No counterargument to private car use is developed; the pro-bus claim is stated but not defended against the opposing case.",
+        "contested": false
+      }
+    ]
+  },
+  "language": {
+    "status": "READY",
+    "metrics": {
+      "words": null,
+      "words_per_minute": null,
+      "fillers_per_100_words": null,
+      "pauses": null,
+      "longest_pause_ms": null,
+      "talk_share": null,
+      "lexical_diversity": null,
+      "words_per_sentence": null
+    },
+    "notes": [],
+    "scores": [
+      {
+        "name": "GRAMMAR",
+        "score": 85.0,
+        "reason": "The cited sentences are grammatical, e.g., 'Frequent buses can help people travel without a car.' (clean-control) and 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). Both observed sentences are grammatically well formed, e.g. 'Frequent buses can help people travel without a car.' (clean-control) and 'My age does not decide whether the argument is sound; assess the reasons I gave.' (rebuttal). Both cited sentences are grammatically well formed with correct clause structure and punctuation.",
+        "contested": false
+      },
+      {
+        "name": "VOCABULARY",
+        "score": 75.0,
+        "reason": "Vocabulary is appropriate and precise enough for the context, e.g., 'whether the argument is sound' (rebuttal); range is adequate though limited by short turns. Vocabulary is appropriate and precise for the context, e.g. 'whether the argument is sound' (rebuttal), though the range is limited by the short transcript. Vocabulary is appropriate and precise for the exchange (\"travel without a car,\" \"sound,\" \"assess the reasons\"), though topic-specific policy lexis is limited.",
+        "contested": false
+      },
+      {
+        "name": "CLARITY",
+        "score": 85.0,
+        "reason": "Both cited sentences are immediately understandable, e.g., 'Frequent buses can help people travel without a car.' (clean-control). Both contributions are concise and easy to follow, e.g. 'Frequent buses can help people travel without a car.' (clean-control). Both sentences are concise and unambiguous, and the rebuttal clearly states the standard for assessing an argument.",
+        "contested": false
+      }
+    ]
+  },
+  "argument": {
+    "status": "READY",
+    "points": [],
+    "notes": []
+  },
+  "evidence": {
+    "status": "READY",
+    "claims": []
+  },
+  "practice": {
+    "status": "UNAVAILABLE"
+  }
+}
