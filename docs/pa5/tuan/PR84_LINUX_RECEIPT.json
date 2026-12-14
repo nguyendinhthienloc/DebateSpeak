@@ -1,0 +1,38 @@
+{
+  "target_worktree": "pr84",
+  "target_commit": "a3f9719c48d6a587b574d8acd7c8f68508c15e1e",
+  "python": "3.12.16",
+  "platform": "Linux",
+  "pytest_exit_code": 0,
+  "counts": {
+    "tests": 395,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "checks": [
+    {
+      "name": "lint",
+      "exit_code": 0,
+      "scope": "api/workers/tests and both QA scripts"
+    },
+    {
+      "name": "format",
+      "exit_code": 0,
+      "files": 64,
+      "scope": "api/workers/tests and both QA scripts"
+    }
+  ],
+  "elapsed_seconds": 73.43,
+  "real_redis_enabled": true,
+  "real_external_provider": false,
+  "environment": "DEBUG=false; target-only PYTHONPATH; no .env; external LLM/search variables removed",
+  "target_commit_at_receipt": "a3f9719c48d6a587b574d8acd7c8f68508c15e1e",
+  "pytest_console_seconds": 56.15,
+  "warnings": 4,
+  "python_source_manifest_sha256": "94122cf90d7dc354c0e00b71c7aa6094d7f5d6ee4dc96503a873775613746102",
+  "tested_python_files": 61,
+  "working_tree_contains_qa_changes": true,
+  "source_manifest": "PR_SOURCE_MANIFEST.json",
+  "source_digest": "0b8e84819241a3ac38a4b6d32569306c989fc29f22fcfbad6a27be4ee17cef7f"
+}

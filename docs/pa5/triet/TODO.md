@@ -1,17 +1,11 @@
 # TODO — Triết (Frontend & WebRTC/Audio Lead)
 
-Sprint 5 (PA5). Scope and rules: [../README.md](../README.md). Branch from `pa5`, PR into `pa5`.
+Sprint 5 (PA5). Branch from `pa5`, PR into `pa5`. Only the owner edits this file.
 
-| Task | Jira | Reviewer | Status |
-|---|---|---|---|
-| Live transcript on the stage, transcript viewer, export and flag; admin topic CRUD; abuse report modal | SCRUM-78 | Lộc | To Do |
-| Learning report page, argument and fallacy callouts, fact-check source cards and Contested badges, analysis progress and Retry, history and progress charts, delete debate | SCRUM-79 | Tài | To Do |
-| ≥ 15 frontend test cases in `docs/pa5/test_cases/triet_frontend_flows.md` (anchor: UC-03-01, ≥ 10 cases); Playwright E2E login → room → debate → report; execution log | SCRUM-81 | Lộc | To Do |
-| `docs/pa5/DEMO_SCRIPT.md`: 15-minute plan, every member has a section, offline fallback | SCRUM-86 | All | To Do |
-
-Notes:
-- The fact-check cards read FG-08 output: verdict (5 levels), `contested`, rationale, and sources (URL, title, snippet). The contract is in `workers/analysis/fact_check/README.md` (Lộc).
-
-## Reflection (for the reflective report, 3–5 sentences)
-
-_To be written by Triết._
+| Task | Jira | Status |
+|---|---|---|
+| FG-05 live transcript, export/flag, admin and moderation UI | SCRUM-78 | To Do (PRs #103–#105 open) |
+| FG-06 to FG-10 report, consensus, history UI | SCRUM-79 | To Do (PRs #102, #107, #109 open) |
+| Frontend flow test cases and E2E | SCRUM-81 | To Do (PR #112 open) |
+| Final live demo script and rehearsal | SCRUM-86 | To Do |
+| PA4 narrated demo video (carried over) | SCRUM-65 | In Progress |

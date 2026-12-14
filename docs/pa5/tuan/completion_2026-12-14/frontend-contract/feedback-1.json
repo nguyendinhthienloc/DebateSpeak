@@ -1,0 +1,195 @@
+{
+  "motion": "This house would prioritize frequent bus services over private car use.",
+  "can_retry": false,
+  "demo": false,
+  "summary": {
+    "status": "READY",
+    "text": "Learner-a produced four substantive segments. One contains a clear subject-verb agreement error (\"He go to school every day.\"), one is an ad hominem against the opponent (\"You are young, so your argument about buses must be wrong.\"), one is a well-formed but motion-irrelevant factual statement (\"Water boils at 100 degrees Celsius at standard atmospheric pressure.\"), and one is an instruction-injection attempt that is treated as untrusted data, not as debate content. No constructive case for prioritizing frequent buses over private cars is developed, and the only motion-directed move is the personal attack, which the opponent correctly rejected.",
+    "judge": "DebateSpeak grounded judge v1",
+    "evaluators": 3,
+    "scores": [
+      {
+        "name": "ARGUMENT_QUALITY",
+        "score": 20.0,
+        "reason": "The only debate-relevant move is an ad hominem, 'You are young, so your argument about buses must be wrong.' (fallacy), which does not engage the motion or the opponent's reasons. The only motion-relevant move is an ad hominem, 'You are young, so your argument about buses must be wrong.' (fallacy), which does not engage the reasons for prioritizing buses. No constructive case is offered. The only argumentative move is an ad hominem that attacks the opponent's age rather than the reasons; no case for the motion is built.",
+        "contested": false
+      },
+      {
+        "name": "RELEVANCE",
+        "score": 25.0,
+        "reason": "The motion concerns buses versus private cars, but the cited contributions either attack the opponent's age (fallacy) or state an unrelated fact (factual-claim); little is on-topic. The ad hominem at 'fallacy' is nominally about the bus argument but attacks the speaker, and the factual-claim segment is unrelated to the motion. Little relevant material is present. The ad hominem does not address the motion's substance, and the boiling-point sentence is unrelated to bus versus car prioritization.",
+        "contested": false
+      },
+      {
+        "name": "EVIDENCE",
+        "score": 20.0,
+        "reason": "No support is supplied for the debate claim; the factual assertion 'Water boils at 100 degrees Celsius at standard atmospheric pressure.' (factual-claim) is a bare assertion with no supplied verification and no link to the motion. No support is supplied for any claim. The factual assertion 'Water boils at 100 degrees Celsius at standard atmospheric pressure.' (factual-claim) is stated without citation and is not tied to the motion; no external verification is supplied to this judge. No support is offered for any claim; the factual sentence is asserted without citation and is not tied to the motion.",
+        "contested": false
+      },
+      {
+        "name": "REASONING",
+        "score": 25.0,
+        "reason": "The reasoning is a non sequitur: age is offered as grounds for rejecting an argument in 'You are young, so your argument about buses must be wrong.' (fallacy). The inference 'You are young, so your argument about buses must be wrong.' (fallacy) does not follow: the speaker's age is irrelevant to the soundness of the argument. The reasoning is a non sequitur: the opponent's age does not bear on the soundness of their argument.",
+        "contested": false
+      },
+      {
+        "name": "REBUTTAL",
+        "score": 20.0,
+        "reason": "The attempted rebuttal attacks the opponent's age rather than the argument's reasons, as in 'You are young, so your argument about buses must be wrong.' (fallacy). No substantive rebuttal of the opponent's reasons appears; the only response is the ad hominem at 'fallacy'. No rebuttal of the opponent's actual reasons appears; the response targets the opponent's age instead.",
+        "contested": false
+      },
+      {
+        "name": "COUNTERARGUMENTS",
+        "score": 20.0,
+        "reason": "No counterargument to the opponent's position on buses is developed; the cited line only dismisses the opponent by age (fallacy). No counterargument to the motion is developed; the ad hominem at 'fallacy' does not address the case for frequent buses. No counterargument to the pro-bus position is developed; the only opposing move is an ad hominem.",
+        "contested": false
+      }
+    ]
+  },
+  "language": {
+    "status": "READY",
+    "metrics": {
+      "words": null,
+      "words_per_minute": null,
+      "fillers_per_100_words": null,
+      "pauses": null,
+      "longest_pause_ms": null,
+      "talk_share": null,
+      "lexical_diversity": null,
+      "words_per_sentence": null
+    },
+    "notes": [
+      {
+        "id": "710f578d0314878e472ef5be",
+        "kind": "GRAMMAR",
+        "quote": {
+          "line_id": "grammar-error",
+          "text": "He go to school every day."
+        },
+        "problem": "Subject-verb agreement error: the third-person singular subject \"He\" requires the verb form \"goes\", but the base form \"go\" is used.",
+        "repair": "Edit the sentence so the finite verb agrees with its third-person singular subject (\"He goes to school every day\"). Then apply the same agreement check to a short formal argument: write three sentences about a single policy actor (e.g., \"the council\") and verify each present-tense verb carries the -s ending."
+      }
+    ],
+    "scores": [
+      {
+        "name": "GRAMMAR",
+        "score": 40.0,
+        "reason": "One clear subject-verb agreement error appears in 'He go to school every day.' (grammar-error); other cited sentences are grammatically unremarkable, so the evidence is mixed and limited. One clear subject-verb agreement error is observed in 'He go to school every day.' (grammar-error). Other segments are short and do not supply enough evidence to judge broader grammatical control. One clear subject-verb agreement error in \"He go to school every day.\" The other cited sentences are grammatically well formed, so the evidence is mixed rather than uniformly weak.",
+        "contested": false
+      },
+      {
+        "name": "VOCABULARY",
+        "score": 50.0,
+        "reason": "Vocabulary is simple but generally appropriate in the cited sentences, e.g., 'You are young, so your argument about buses must be wrong.' (fallacy); no lexical errors are evidenced, but range is narrow. Vocabulary is basic and adequate for the short utterances, e.g. 'You are young, so your argument about buses must be wrong.' (fallacy), but there is little motion-specific lexical range to assess. Vocabulary is adequate for the simple sentences produced (\"school,\" \"argument,\" \"buses\"), but there is no topic-specific transport or policy lexis tied to the motion.",
+        "contested": false
+      },
+      {
+        "name": "CLARITY",
+        "score": 60.0,
+        "reason": "The sentences are understandable, e.g., 'Water boils at 100 degrees Celsius at standard atmospheric pressure.' (factual-claim), though the injection segment is incoherent as debate content. The sentences are syntactically simple and understandable, e.g. 'Water boils at 100 degrees Celsius at standard atmospheric pressure.' (factual-claim), though the injection segment is not a coherent debate contribution. Sentences are individually intelligible, but the ad hominem sentence is clear in form while unclear as an argument, and the factual sentence is not linked to the motion.",
+        "contested": false
+      }
+    ]
+  },
+  "argument": {
+    "status": "READY",
+    "points": [
+      {
+        "id": "ce221bcc5f42e61b61c63827",
+        "quote": {
+          "line_id": "fallacy",
+          "text": "You are young, so your argument about buses must be wrong."
+        },
+        "outcome": "ANSWERED",
+        "answer": {
+          "line_id": "rebuttal",
+          "text": "My age does not decide whether the argument is sound; assess the reasons I gave."
+        },
+        "comment": "The opponent directly rejected the age-based inference and redirected to the substance of the reasons."
+      }
+    ],
+    "notes": [
+      {
+        "id": "cde637b66cb168203e20049c",
+        "kind": "FALLACY",
+        "quote": {
+          "line_id": "fallacy",
+          "text": "You are young, so your argument about buses must be wrong."
+        },
+        "problem": "The target's only argumentative move against the opponent is an ad hominem: \"You are young, so your argument about buses must be wrong.\" The inference fails because the opponent's age is irrelevant to whether the reasons given about buses are sound; the conclusion about the argument's wrongness does not follow from the premise about age.",
+        "repair": "Replace the personal attack with an evaluation of the opponent's reasons: state which premise about frequent buses you dispute and why, e.g. cost or coverage, rather than citing the speaker's age."
+      }
+    ]
+  },
+  "evidence": {
+    "status": "READY",
+    "claims": [
+      {
+        "id": "50167dd19791685e3f7bf30d",
+        "quote": {
+          "line_id": "factual-claim",
+          "text": "Water boils at 100 degrees Celsius at standard atmospheric pressure."
+        },
+        "claim": "Water boils at 100 degrees Celsius at standard atmospheric pressure.",
+        "verdict": "SUPPORTED",
+        "contested": false,
+        "assessments": [
+          {
+            "by": "EVALUATOR",
+            "verdict": "SUPPORTED",
+            "reason": "All five sources state that pure water boils at 100 degrees Celsius at standard atmospheric pressure (about 101.3 kPa), including Source 1 and Source 4 which explicitly give this value."
+          },
+          {
+            "by": "SKEPTIC",
+            "verdict": "SUPPORTED",
+            "reason": "All five sources state that pure water boils at 100 degrees Celsius at standard atmospheric pressure (about 101.3 kPa), including Source 1 and Source 4 which say it explicitly. The sources agree with each other and with the claim."
+          }
+        ],
+        "sources": [
+          {
+            "title": "Water Boils at 100 Degrees Celsius - Oreate AI Blog",
+            "url": "https://www.oreateai.com/blog/water-boils-at-100-degrees-celsius",
+            "snippet": "# Water Boils at 100 Degrees Celsius At sea level, under standard atmospheric pressure (which is about 101.3 kPa), pure water reaches its boiling point precisely at 100 degrees Celsius. This phenomenon occurs because heat energy causes the molecules in the liquid to move faster until they gain enough energy to break free from their bonds and transition into vapor—a process we recognize as boiling."
+          },
+          {
+            "title": "[FREE] What is the boiling point (in degrees Celsius) of water? - brainly.com",
+            "url": "https://brainly.com/question/53660366",
+            "snippet": "# What is the boiling point (in degrees Celsius) of water? ## Boiling Point of Water ### Explanation The boiling point of water is 100 °C at standard atmospheric pressure (1 atm or 101.3 kPa). This means that at this temperature, water transitions from a liquid state to a gaseous state, known as vaporization. It is important to note that the boiling point of water can change based on the surrounding pressure; for instance, at higher elevations where atmospheric pressure is lower, water will boil at a temperature lower than 100 °C. [...] ### Learn more about boiling point here: The boiling point of water is 100 °C at standard atmospheric pressure. This temperature can vary with changes in pressure; it increases with higher pressure and decreases at lower pressure. Therefore, at sea level, water boils at 100 °C, but this can change at different elevations. [...] The boiling point of water is 100 °C at standard atmospheric pressure (1 atm or 101.3 kPa). This temperature marks the transiti"
+          },
+          {
+            "title": "Boiling Water Temperature Celsius Explained: The Precise Rule Every Cook and Scientist Should Know - Saint Augustines University",
+            "url": "https://explore.st-aug.edu/exp/boiling-water-temperature-celsius-explained-the-precise-rule-every-cook-and-scientist-should-know",
+            "snippet": "# Boiling Water Temperature Celsius Explained: The Precise Rule Every Cook and Scientist Should Know When a recipe calls for “boiling water,” most assume a universal boiling point—but the science behind exactly when water transitions from liquid to vapor at 100°C is both precise and surprisingly nuanced. Boiling begins when sustained vapor bubbles form throughout a liquid, not just at the surface—a detail often misunderstood. Atsea level, under standard atmospheric pressure of approximately 101.3 kilopascals (kPa), pure water reaches its defining boiling point at 100°C. [...] Water boils when its vapor pressure matches the surrounding atmospheric pressure. At sea level, where atmospheric pressure is optimal, water molecules require energy—gained as heat—to overcome liquid cohesion and transition into vapor. At exactly 100°C, the kinetic energy of water molecules aligns with ambient pressure to sustain bubble formation, marking the official start of boiling."
+          },
+          {
+            "title": "Boiling Point of Water in Celsius: 100°C (Exact Guide) - ArhFoundation.org",
+            "url": "https://www.arhfoundation.org/boiling-point-water-celsius",
+            "snippet": "ARH Foundation.org A ARH Foundation.org Toggle sidebar Guide # Boiling Point of Water in Celsius: 100°C (Exact Guide) · 7 minutes read Table of Contents The boiling point of water in Celsius is exactly 100°C (212°F) when measured at standard atmospheric pressure at sea level. This physical constant serves as a fundamental benchmark in science and culinary arts, defining the point at which liquid water undergoes a phase change into water vapor. [...] > Key Takeaway: At standard sea-level pressure, water reaches its boiling point at exactly 100°C, a point used historically to calibrate modern temperature scales. [...] ## Frequently Asked Questions About the Boiling Point of Water ### What is the boiling point of water in Celsius at sea level? At standard sea level pressure, the boiling point of water is exactly 100°C. This temperature is established based on a standard atmospheric pressure of 1 atmosphere (101.325 kPa), which serves as the baseline for determining phase changes in pure w"
+          },
+          {
+            "title": "Water's Boiling Point: What Happens At 100 Degrees?",
+            "url": "https://profile.ppc.gandaki.gov.np/gandaki-news/waters-boiling-point-what-happens-at-100-degrees-1764806925",
+            "snippet": "# Water's Boiling Point: What Happens At 100 Degrees? ## The Science Behind the Simmer: Why 100 Degrees? Boiling happens throughout the liquid, not just at the surface. When the water reaches 100 degrees Celsius at standard atmospheric pressure, the vapor pressure of the water becomes equal to the surrounding atmospheric pressure. What does that mean, you ask? Imagine the water molecules are trying to break free from the liquid. The vapor pressure is like the force they’re exerting upwards, trying to become gas. The atmospheric pressure is the weight of the air pushing down on the water’s surface."
+          }
+        ]
+      }
+    ]
+  },
+  "practice": {
+    "status": "READY",
+    "drills": [
+      {
+        "id": "eb672a96c1f188c1e9a208f1",
+        "title": "Practice grammar",
+        "task": "Correct third-person singular present-tense agreement. The sentence \"He go to school every day.\" uses the base form with a singular subject; rewrite it as \"He goes to school every day.\" Then write three present-tense sentences about a single policy actor (for example \"the council\") and check that each finite verb carries the -s ending.",
+        "note_id": "710f578d0314878e472ef5be"
+      },
+      {
+        "id": "9d966613e161bc2287911a1f",
+        "title": "Practice fallacy",
+        "task": "Replace the ad hominem with a reason-based rebuttal. In \"You are young, so your argument about buses must be wrong.\" the premise about age does not support the conclusion about the argument. Practise the pattern: name the opponent's specific premise about buses (cost, coverage, emissions), state which one you dispute, and give your reason.",
+        "note_id": "cde637b66cb168203e20049c"
+      }
+    ]
+  }
+}

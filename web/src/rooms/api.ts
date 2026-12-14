@@ -78,8 +78,14 @@ export function getMediaToken(id: string, signal: AbortSignal): Promise<MediaTok
   return request(`/rooms/${encodeURIComponent(id)}/token`, 'POST', isMediaToken, signal, {});
 }
 
-export function endRoom(id: string, reason: 'MANUAL' | 'DISCONNECT', signal: AbortSignal): Promise<RoomSnapshot> {
+export function endRoom(id: string, reason: 'MANUAL' | 'DISCONNECT' | 'CONCEDED', signal: AbortSignal): Promise<RoomSnapshot> {
   return request(`/rooms/${encodeURIComponent(id)}/end`, 'POST', isRoomSnapshot, signal, { reason });
+}
+
+export type ExtensionAction = 'REQUEST' | 'ACCEPT' | 'DECLINE';
+
+export function extendRoom(id: string, action: ExtensionAction, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/extension`, 'POST', isRoomSnapshot, signal, { action });
 }
 
 export function sendTurn(id: string, text: string, signal: AbortSignal): Promise<TypedTurn> {
