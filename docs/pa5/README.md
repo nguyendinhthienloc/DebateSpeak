@@ -1,6 +1,6 @@
 # PA5 — Sprint 5
 
-Sprint 5 runs **2026-12-03 to 2026-12-11** (Jira "Sprint 5"). Demo date and venue: to be announced. Each member's tasks: `loc/`, `triet/`, `tai/`, `khoa/`, `tuan/` → `TODO.md`. Assignment: [PA5-2026.pdf](../assignments/PA5-2026.pdf).
+Sprint 5 runs **2026-12-03 to 2026-12-11** (Jira "Sprint 5"). Each member's tasks: `loc/`, `triet/`, `tai/`, `khoa/`, `tuan/` → `TODO.md`. Assignment: [PA5-2026.pdf](../assignments/PA5-2026.pdf).
 
 ## How to work (everyone)
 1. Branch task branches from `pa5`: `feature/SCRUM-<nn>-<short-name>`.
@@ -9,7 +9,7 @@ Sprint 5 runs **2026-12-03 to 2026-12-11** (Jira "Sprint 5"). Demo date and venu
 4. Spec before code: write or update the Spec Kit artifacts in `specs/` before the feature code.
 5. Every document section starts with one line: *Performed by: … | Reviewed by: … | Edited by: …*
 6. Record your own status only in your own `TODO.md`. Lộc alone edits [CHECKLIST.md](CHECKLIST.md).
-7. Lộc merges `pa5` into `dev` and `main` once, after the freeze.
+7. After the freeze, Lộc opens pull requests from `pa5` into `dev` and `main`.
 
 ## What PA5 grades (160 pts total)
 
