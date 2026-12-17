@@ -89,6 +89,8 @@ Two columns from 960px, together filling the content height at 1440 by 900:
   Format (Free flow, Timed turns), Your side (For, Random, Against) and Create room.
 - **Right:** the motion list as an Ink pane, using Home's topics pane treatment.
   Each row shows the motion, category and level. Selecting a row updates the left column.
+- **Spacing (2026-12-02):** the choice rows share the column's spare height, so Create room
+  follows the last choice instead of floating under a gap. Options in a row are equally wide.
 
 Below 960px: one column, the selected motion first, the list opened by "Choose
 another motion", and Create room stuck to the bottom of the screen.
@@ -101,7 +103,8 @@ so choosing it replaces the Length control with "About 7 minutes".
 The motion and "Waiting for your partner · 1 of 2 joined" on top. A Yellow panel
 holds the code at giant size in two groups of four, **Copy invite link** (primary)
 and **Copy code**, with "Expires in 29 minutes". Your seat and the open seat sit
-below. **Cancel room** is a quiet text action. The page moves to Agree by itself
+below. The panel spans the content column; from 1100px the copy actions stand beside the
+code (2026-12-02). **Cancel room** is a quiet text action. The page moves to Agree by itself
 when the partner joins.
 
 ### Join (`#/join/:code`)
@@ -128,6 +131,9 @@ Both seats show names and sides. Two cards sit side by side:
    sound at a normal speaking level (RMS above 0.08); background noise alone does not pass.
    A quiet **Type instead** action skips the mic request and the test for this debate.
    If no microphone is found, a notice says so and offers Type instead.
+
+The hint that explains a locked **I'm ready**, and any failure, sit in the same bar as the
+button, so they stay in view on phones (2026-12-02).
 
 **I'm ready** unlocks when the box is ticked and either the browser has allowed the mic
 (Test pressed; hearing speech is not required) or Type instead is on. A blocked mic still
@@ -161,7 +167,10 @@ Spotlight rules:
   it, held for at least 6 seconds or until the next turn.
 
 In timed turns, the bar is divided into phases and a line under it names the phase,
-the turn holder and the turn time left. Nobody is muted when a turn ends.
+the turn holder and the turn time left. ~~Nobody is muted when a turn ends.~~
+*Changed 2026-11-29 (proposed, not built): the off-turn voice debater is soft-muted
+by their own browser in Opening, Rebuttal and Closing. See
+[debate controls](2026-11-29-debate-controls-design.md) and `docs/pa4/Changes.md` §5.*
 
 ### Typing instead of speaking
 

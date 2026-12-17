@@ -37,11 +37,11 @@ export function formatClock(seconds: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** The phase running after `elapsedSeconds`, and the seconds left in it. Undefined once all phases are over. */
-export function phaseAt(elapsedSeconds: number): { phase: Phase; turnLeft: number } | undefined {
+/** The phase running after `elapsedSeconds`, its place in `timedPhases`, and the seconds left in it. Undefined once all phases are over. */
+export function phaseAt(elapsedSeconds: number): { phase: Phase; index: number; turnLeft: number } | undefined {
   let start = 0;
-  for (const phase of timedPhases) {
-    if (elapsedSeconds < start + phase.seconds) return { phase, turnLeft: start + phase.seconds - Math.max(elapsedSeconds, start) };
+  for (const [index, phase] of timedPhases.entries()) {
+    if (elapsedSeconds < start + phase.seconds) return { phase, index, turnLeft: start + phase.seconds - Math.max(elapsedSeconds, start) };
     start += phase.seconds;
   }
   return undefined;
