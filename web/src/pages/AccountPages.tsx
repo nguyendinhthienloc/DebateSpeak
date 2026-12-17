@@ -9,6 +9,7 @@ import { useAuthForm } from '../auth/useAuthForm';
 import { validateCredentials, validateProfile, validateRegistration } from '../auth/validation';
 import { Podium } from '../components/AuthStage';
 import { LevelGuide } from './LevelGuide';
+import { AccountNav } from '../components/AccountNav';
 import './account.css';
 
 const levels = cefrLevels;
@@ -220,7 +221,6 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
     }
   }
 
-  const isAdmin = session?.user.role === 'ADMIN';
   return <form ref={form} className="account-page profile-page account-form" noValidate onSubmit={submit} aria-busy={pending || !profile}>
     <PageHeading title="Your profile" />
     {loadError && <div className="note note-error" role="alert"><p className="small field-error">{loadError}</p>
@@ -250,12 +250,6 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
         <button type="submit" className="action action-primary" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button>
       </div>
     </>}
-    <nav className="account-secondary" aria-label="Account settings">
-      <ActionLink to="/forgot-password" variant="text">Change password</ActionLink>
-      <ActionLink to="/account/sessions" variant="text">Active sessions</ActionLink>
-      <ActionLink to="/account/delete" variant="text">Delete account</ActionLink>
-      {isAdmin && <ActionLink to="/admin/users" variant="text">Manage accounts</ActionLink>}
-      <button type="button" className="action action-text" onClick={onSignOut}>Sign out</button>
-    </nav>
+    <AccountNav current="/profile" onSignOut={onSignOut} />
   </form>;
 }

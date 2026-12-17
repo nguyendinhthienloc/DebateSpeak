@@ -4,7 +4,7 @@ import json
 import logging
 import signal
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from workers.health import get_worker_status
 from workers.transcription.config import TranscriptionConfig
@@ -32,11 +32,9 @@ class _HealthHandler(BaseHTTPRequestHandler):
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     config = TranscriptionConfig.from_env()
-    server = HTTPServer(("0.0.0.0", config.worker_health_port), _HealthHandler)
-    stop_event = threading.Event()
+    server = ThreadingHTTPServer(("0.0.0.0", config.worker_health_port), _HealthHandler)
 
     def _shutdown(_signum: int, _frame: object) -> None:
-        stop_event.set()
         threading.Thread(target=server.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, _shutdown)

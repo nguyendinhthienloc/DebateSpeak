@@ -160,7 +160,7 @@
   .action-secondary:hover { background: var(--background); }
   .action-text { min-height: 44px; padding: 10px 12px; border: 0; border-radius: 0; color: var(--link); background: transparent; }
   .action-text:hover { text-decoration: underline; }
-  .action:disabled { color: var(--muted); background: transparent; border: 1.5px dashed var(--border); cursor: not-allowed; }
+  .action:disabled, .action[aria-disabled="true"] { color: var(--muted); background: transparent; border: 1.5px dashed var(--border); cursor: not-allowed; }
   .short-action { align-self: flex-start; width: 180px; max-width: 100%; }
   .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; }
   .field-error { color: var(--error); }
@@ -207,7 +207,7 @@
   .action, .choice span, .password-toggle, input, select, textarea {
     transition: background-color var(--dur-1) ease, color var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-2) var(--ease-spring);
   }
-  .action:active:not(:disabled) { transform: scale(.97); }
+  .action:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
   .choice-check { animation: pop var(--dur-2) var(--ease-spring) both; }
   .note { animation: reveal var(--dur-2) var(--ease-out) both; }
   .participant { animation: enter var(--dur-3) var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 60ms); }
