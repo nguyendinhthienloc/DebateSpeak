@@ -114,7 +114,7 @@ every 5 s.
 
 Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
 `extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
-and the reports rows (built on `feature/SCRUM-xx-report-problem`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+the reports rows (built on `feature/SCRUM-xx-report-problem`) and the topics rows (built on `feature/SCRUM-xx-topics`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -125,6 +125,9 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 | `GET /admin/reports` | admin | | `{"reports":[ReportRow]}` | 403 | FR-17, UC-03-09 |
 | `GET /admin/reports/{id}` | admin | | Report | 403, 404 | FR-17, UC-03-09 |
 | `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"END_DEBATE"\|"SUSPEND","reason"}` | `{"status":"resolved"}` | 403 own debate, 409 already decided or debate already over, 422 | FR-17 |
+| `GET /admin/topics` | admin | | `{"topics":[AdminTopic]}` | 403 | FR-07, UC-02-02 |
+| `POST /topics` | admin | `motion`, `category`, `cefr_level`, `vocabulary` | AdminTopic | 403, 422 | FR-07 |
+| `PATCH /topics/{id}` | admin | `version` and any of the fields above or `is_active` | AdminTopic | 403, 404, 409 old `version`, 422 | FR-07 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
@@ -148,7 +151,10 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
   first, 20 per page, `page` from 1; `next_page` is a number or `null`.
-- No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
+- `AdminTopic`: a Topic plus `is_active`, `version` (number, rises with every save) and `vocabulary`: up to 10
+  strings of up to 60 characters. `motion` 1 to 200, `category` 1 to 80. `GET /topics` returns only active
+  topics and may carry `vocabulary` too; Create room shows it. `POST /rooms` with a retired topic is 422, as for an unknown one.
+- No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
 ### Questions for Tài
@@ -203,6 +209,16 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
      `SUSPEND` closes that gap.
    - **Until then:** no `can_report`, so no button; the admin page says reports are not available on
      this server yet. This frontend can merge first.
+
+5. **Can admins manage the motions?** (asked 2026-12-03, FR-07, a Must)
+   - **Why:** the eight motions are written in `seedTopics`. A bad or outdated one can only be changed in code.
+   - **Change:** `is_active`, `vocabulary` and `@Version` on `TopicEntity`, the three rows above behind
+     `requireAdmin`, and `listTopics` limited to active topics.
+   - **Copy the motion into the room first:** `RoomService` reads `topic(room).getMotion()` for every
+     snapshot, so editing a topic would reword finished debates, their transcripts and reports. Add a
+     `motion` column to `RoomEntity`, filled on create, and fill it once for old rooms.
+   - **Until then:** browsing works today. The admin page says motions cannot be managed on this
+     server yet. This frontend can merge first.
 
 ## Check against the frontend
 

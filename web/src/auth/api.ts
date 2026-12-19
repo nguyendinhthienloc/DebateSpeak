@@ -1,7 +1,7 @@
-import { isAdminUser, isProfileResponse, isRecord, isReport, isReportRow, isSessionList, isTokenResponse, isUserResponse } from './contracts';
+import { isAdminTopic, isAdminUser, isProfileResponse, isRecord, isReport, isReportRow, isSessionList, isTokenResponse, isUserResponse } from './contracts';
 import type {
-  ActiveSession, AdminUser, AuthField, Credentials, FieldErrors, ProfileResponse, ProfileUpdate, Registration, Report, ReportAction, ReportRow,
-  TokenResponse, UserResponse,
+  ActiveSession, AdminTopic, AdminUser, AuthField, Credentials, FieldErrors, ProfileResponse, ProfileUpdate, Registration, Report, ReportAction, ReportRow,
+  TokenResponse, TopicInput, UserResponse,
 } from './contracts';
 import { clearSession, getAccessToken } from './session';
 
@@ -25,6 +25,9 @@ const fieldMessages: Record<AuthField, string> = {
   goals: 'Use up to 5 goals of up to 120 characters each.',
   reason: 'Give a reason of up to 500 characters.',
   action: 'Choose an outcome.',
+  motion: 'Write a motion of up to 200 characters.',
+  category: 'Give a category of up to 80 characters.',
+  vocabulary: 'Use up to 10 lines of up to 60 characters.',
 };
 
 function validationFields(body: unknown): FieldErrors {
@@ -50,7 +53,7 @@ function responseError(status: number, body: unknown, path: string, method: stri
   if (status === 403 && path === '/users/me' && method === 'DELETE') {
     return new AuthApiError('Password is incorrect. Your account was not deleted.', { password: 'Check your password and try again.' });
   }
-  if (status === 403 && path.startsWith('/admin/')) {
+  if (status === 403 && (path.startsWith('/admin/') || path.startsWith('/topics'))) {
     return new AuthApiError('Only administrators can do this.');
   }
   if (status === 404 && path.startsWith('/admin/users?')) {
@@ -61,6 +64,12 @@ function responseError(status: number, body: unknown, path: string, method: stri
   }
   if (status === 409 && path.startsWith('/admin/reports/')) {
     return new AuthApiError('This report or its debate changed while you were reading. Go back to the list and open it again.');
+  }
+  if (status === 404 && path === '/admin/topics') {
+    return new AuthApiError('Motions cannot be managed on this server yet.');
+  }
+  if (status === 409 && path.startsWith('/topics/')) {
+    return new AuthApiError('Someone else changed this motion first. Copy your changes, go back to the list and open it again.');
   }
   if (status === 404 && path.startsWith('/auth/sessions/')) {
     return new AuthApiError('This session has already ended. Refresh the list.');
@@ -214,6 +223,21 @@ export function getReport(id: string, signal: AbortSignal): Promise<Report> {
 export function resolveReport(id: string, action: ReportAction, reason: string, signal: AbortSignal) {
   return request(`/admin/reports/${encodeURIComponent(id)}/resolve`, { body: { action, reason }, status: 200, auth: true,
     valid: (value): value is { status: 'resolved' } => isRecord(value) && value.status === 'resolved' }, signal);
+}
+
+export async function listAdminTopics(signal: AbortSignal): Promise<AdminTopic[]> {
+  const result = await request('/admin/topics', { method: 'GET', status: 200, auth: true,
+    valid: (value): value is { topics: AdminTopic[] } => isRecord(value) && Array.isArray(value.topics) && value.topics.every(isAdminTopic) }, signal);
+  return result.topics;
+}
+
+export function createTopic(input: TopicInput, signal: AbortSignal): Promise<AdminTopic> {
+  return request('/topics', { body: input, status: 201, valid: isAdminTopic, auth: true }, signal);
+}
+
+/** `version` is the one that was read: the server answers 409 if someone saved since. */
+export function updateTopic(id: string, input: Partial<TopicInput & { is_active: boolean }> & { version: number }, signal: AbortSignal): Promise<AdminTopic> {
+  return request(`/topics/${encodeURIComponent(id)}`, { method: 'PATCH', body: input, status: 200, valid: isAdminTopic, auth: true }, signal);
 }
 
 export type RecoveryAction = 'forgot-password' | 'resend-verification' | 'verify-email' | 'reset-password';

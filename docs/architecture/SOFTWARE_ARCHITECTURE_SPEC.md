@@ -1134,7 +1134,8 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /auth/logout` | Revoke current session family and clear cookie | Refresh cookie; idempotent |
 | `GET /users/me` / `PATCH /users/me` | Read/update own profile | Learner |
 | `DELETE /me` | Delete account and data | Learner |
-| `GET /topics` | List/search topics (filters: `category`, `difficulty`) | Learner |
+| `GET /topics` | List the topics on offer; the web client filters them (2026-12-03) | Learner |
+| `GET /admin/topics` | List every topic, retired ones too (*proposed 2026-12-03, see `web/API_CONTRACT.md`*) | Admin |
 | `POST /topics` | Create topic | Admin |
 | `PATCH /topics/{id}` | Edit or retire topic | Admin |
 | `POST /rooms` | Create room (topic, format, duration, stance mode) | Learner |

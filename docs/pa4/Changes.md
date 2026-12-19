@@ -8,13 +8,13 @@ This is the **single Changes.md for PA4**. The original PA3 files remain unchang
 > **PENDING CHANGES: read before the final submission.** On 2026-11-29 the debate
 > controls in [§5](#5-pending-debate-controls-proposed-2026-11-29-not-built) changed
 > written decisions (turn muting, motion rules, new FR-61 to FR-64, Concede instead of
-> forfeit, history on Profile). **P-01 to P-07 are built in the frontend but not merged;
-> P-04 to P-07 also need backend changes that Tài has not agreed to yet.** Before the freeze,
+> forfeit, history on Profile). **P-01 to P-07 and P-09 are built in the frontend but not merged;
+> P-04 to P-07 and P-09 also need backend changes that Tài has not agreed to yet.** Before the freeze,
 > each row in §5 must be either built and marked Done, or reverted in every listed
 > document. Branches: `feature/SCRUM-xx-debate-features`,
 > `feature/SCRUM-xx-turn-mute-poi`, `feature/SCRUM-xx-concede`,
-> `feature/SCRUM-xx-extend-time`, `feature/SCRUM-xx-debate-history` and
-> `feature/SCRUM-xx-report-problem` (rename when the Jira IDs exist).
+> `feature/SCRUM-xx-extend-time`, `feature/SCRUM-xx-debate-history`,
+> `feature/SCRUM-xx-report-problem` and `feature/SCRUM-xx-topics` (rename when the Jira IDs exist).
 
 ## 1. Revision basis and TA-feedback status
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*
@@ -86,5 +86,6 @@ Requested by the user on 2026-11-29. Design: [debate controls](../superpowers/sp
 | P-06 | Design spec §6; DESIGN.md; API contract (Proposed) | Placement for the existing abuse report (UC-03-08, FR-16) and moderator queue (UC-03-09, FR-17): in audio settings and on the wrap-up, never in the dock. Added 2026-12-03: a moderator can also end a live debate (new `end_reason` `MODERATED`). | Already required; no requirement change. | Built (frontend) on `feature/SCRUM-xx-report-problem`; `room-report.spec.ts`, `admin-reports.spec.ts`. Not merged. Backend change not agreed: see Questions for Tài in `web/API_CONTRACT.md`. |
 | P-07 | DESIGN.md (Layout, new section); API contract `GET /me/debates` | Debate history on Profile; Home keeps the latest three. **Changes** DESIGN.md's Profile layout. No wins, scores or streaks in the list. | FR-50 had no place in the UI. | Built (frontend) on `feature/SCRUM-xx-debate-history`; `profile-history.spec.ts`. Not merged. Rows do not open a transcript or report yet, so FR-50 is only partly met. Backend change not agreed: see Questions for Tài in `web/API_CONTRACT.md`. |
 | P-08 | Architecture spec traceability line | 60 → 64 requirements (34 Must, 17 Should, 13 Could). FR-61 to FR-64 are Should. | Keep the count honest. | Spec only |
+| P-09 | [Motions design](../superpowers/specs/2026-12-03-topics-design.md); architecture spec endpoint rows; API contract (Proposed) | Added 2026-12-03: browse and filter motions (UC-02-01, FR-06) and the moderator's motion list (UC-02-02, FR-07). The filters run in the browser, so `GET /topics` takes no filter parameters. New `GET /admin/topics`. Edits carry a `version`. | Both were Must requirements with no screen. | Built (frontend) on `feature/SCRUM-xx-topics`; `topics.spec.ts`, `admin-topics.spec.ts`. Not merged. Browsing needs no backend change; managing does, not agreed: see Questions for Tài in `web/API_CONTRACT.md`. |
 
-**Before the freeze:** the documents listed in P-01 to P-07 still say "not built" beside each change; update those notes when the branches merge. PDFs for `USE_CASE_SPECIFICATIONS.md` and this file were not rebuilt on this branch. Rebuild them with `python report/pdf/build.py <file.md>` after the team accepts or reverts §5. The checklist owner (Lộc) should know that A1 and A2 changed after being marked Complete.
+**Before the freeze:** the documents listed in P-01 to P-07 and P-09 still say "not built" beside each change; update those notes when the branches merge. PDFs for `USE_CASE_SPECIFICATIONS.md` and this file were not rebuilt on this branch. Rebuild them with `python report/pdf/build.py <file.md>` after the team accepts or reverts §5. The checklist owner (Lộc) should know that A1 and A2 changed after being marked Complete.

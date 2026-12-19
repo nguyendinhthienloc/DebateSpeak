@@ -11,12 +11,14 @@ export const routes = [
   { path: '/reset-password', label: 'Reset password' },
   { path: '/verify-email', label: 'Verify email' },
   { path: '/rooms/new', label: 'Create room' },
+  { path: '/topics', label: 'Motions' },
   { path: '/profile', label: 'Profile' },
   { path: '/profile/history', label: 'Debate history' },
   { path: '/account/sessions', label: 'Active sessions' },
   { path: '/account/delete', label: 'Delete account' },
   { path: '/admin/users', label: 'Manage accounts' },
   { path: '/admin/reports', label: 'Reports' },
+  { path: '/admin/topics', label: 'Manage motions' },
 ] as const;
 
 export type RoutePath = typeof routes[number]['path'];
