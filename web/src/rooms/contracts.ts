@@ -36,6 +36,10 @@ export interface RoomSnapshot {
   extension?: Extension | null;
   /** The server takes abuse reports for this room. Missing means it does not, and nothing is offered. */
   can_report?: boolean;
+  /** Live speech-to-text. Missing means the server has none, and no captions are offered. */
+  captions?: 'ON' | 'UNAVAILABLE';
+  /** A finished debate with a transcript to read. */
+  has_transcript?: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -110,6 +114,7 @@ export interface DebateRow {
   ended_at: string;
   end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED';
   report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+  has_transcript?: boolean;
 }
 
 export interface DebatePage { debates: DebateRow[]; next_page: number | null }
@@ -122,6 +127,31 @@ function isDebateRow(value: unknown): value is DebateRow {
 export function isDebatePage(value: unknown): value is DebatePage {
   return isRecord(value) && Array.isArray(value.debates) && value.debates.every(isDebateRow)
     && (value.next_page === null || typeof value.next_page === 'number');
+}
+
+/** `unclear` lists the [start, end] character positions in `text` the recogniser was unsure of. */
+export interface TranscriptLine { id: string; user_id: string; at_ms: number; source: 'TYPED' | 'SPOKEN'; text: string; unclear?: [number, number][] }
+export interface Transcript {
+  status: 'COMPLETE' | 'PARTIAL' | 'PROCESSING';
+  motion: string;
+  started_at: string;
+  participants: { user_id: string; display_name: string | null; side: Side | null }[];
+  lines: TranscriptLine[];
+}
+
+const isSpan = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
+
+function isTranscriptLine(value: unknown): value is TranscriptLine {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.user_id === 'string' && typeof value.at_ms === 'number'
+    && (value.source === 'TYPED' || value.source === 'SPOKEN') && typeof value.text === 'string'
+    && (value.unclear === undefined || (Array.isArray(value.unclear) && value.unclear.every(isSpan)));
+}
+
+export function isTranscript(value: unknown): value is Transcript {
+  return isRecord(value) && ['COMPLETE', 'PARTIAL', 'PROCESSING'].includes(value.status as string)
+    && typeof value.motion === 'string' && typeof value.started_at === 'string'
+    && Array.isArray(value.participants) && value.participants.every(person => isRecord(person) && typeof person.user_id === 'string')
+    && Array.isArray(value.lines) && value.lines.every(isTranscriptLine);
 }
 
 /** What an invite code shows before joining. `room_id` is set only when the caller is already seated. */

@@ -190,6 +190,37 @@ test('a moderator changes the motions, and a learner browses them', async ({ con
   await expect(linh.locator('.history-row').filter({ hasText: 'Homework should be optional' }).first()).toBeVisible();
 });
 
+test('a finished debate can be read and downloaded', async ({ context }, info) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  // The oldest of the three on Home is the seeded debate with spoken lines.
+  await linh.getByRole('link', { name: /^Read transcript/ }).last().click();
+  await expect(linh.getByRole('list', { name: 'Transcript' }).getByRole('listitem')).toHaveCount(5);
+  await shot(linh, '1-transcript');
+  const [file] = await Promise.all([linh.waitForEvent('download'), linh.getByRole('button', { name: 'Download Markdown', exact: true }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^debate-\d{4}-\d\d-\d\d\.md$/);
+
+  const sam = await signIn(context, 'sam');
+  await expect(sam).toHaveURL(/#\/home$/);
+  await join(sam, await createRoom(linh));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await readyByTyping(linh);
+  await readyByTyping(sam);
+  await linh.getByLabel('Type your turn', { exact: true }).fill('Social media steals sleep.', { timeout: 15_000 });
+  await linh.getByRole('button', { name: 'Send', exact: true }).click();
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(sam.getByRole('link', { name: 'Read the transcript', exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(sam, '2-wrap-up');
+  await sam.getByRole('link', { name: 'Read the transcript', exact: true }).click();
+  await expect(sam.getByText('Social media steals sleep.', { exact: true })).toBeVisible();
+  // Mai was not there.
+  const mai = await signIn(context, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+  await go(mai, new URL(sam.url()).hash.slice(1));
+  await expect(mai.getByText('This transcript is not available.', { exact: true })).toBeVisible();
+});
+
 test('a report reaches the moderator, who ends the debate for both', async ({ context }, info) => {
   const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
   const linh = await signIn(context, 'linh');
@@ -271,6 +302,12 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await expect(sam.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 45_000 });
   await expect(linh.getByText("Muted · Sam's turn", { exact: true })).toBeVisible();
   await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await linh.getByRole('button', { name: 'Audio settings', exact: true }).click();
+  await linh.getByRole('checkbox', { name: 'Show captions' }).check();
+  await shot(linh, '5-captions-setting');
+  await linh.keyboard.press('Escape');
+  await expect(linh.getByTestId('spotlight-caption')).toContainText('Mock caption');
+  await shot(linh, '6-captions');
   await sam.getByRole('button', { name: 'End debate', exact: true }).click();
   await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();
   await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });

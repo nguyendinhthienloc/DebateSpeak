@@ -114,7 +114,7 @@ every 5 s.
 
 Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
 `extension` (built on `feature/SCRUM-xx-extend-time`), `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`)
-the reports rows (built on `feature/SCRUM-xx-report-problem`) and the topics rows (built on `feature/SCRUM-xx-topics`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+the reports rows (built on `feature/SCRUM-xx-report-problem`) the topics rows (built on `feature/SCRUM-xx-topics`), and captions and the transcript (built on `feature/SCRUM-xx-transcript`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -128,6 +128,7 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 | `GET /admin/topics` | admin | | `{"topics":[AdminTopic]}` | 403 | FR-07, UC-02-02 |
 | `POST /topics` | admin | `motion`, `category`, `cefr_level`, `vocabulary` | AdminTopic | 403, 422 | FR-07 |
 | `PATCH /topics/{id}` | admin | `version` and any of the fields above or `is_active` | AdminTopic | 403, 404, 409 old `version`, 422 | FR-07 |
+| `GET /rooms/{id}/transcript` | participant, `ENDED` | | Transcript | 403, 404 | FR-27, UC-05-02 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
@@ -154,6 +155,16 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 - `AdminTopic`: a Topic plus `is_active`, `version` (number, rises with every save) and `vocabulary`: up to 10
   strings of up to 60 characters. `motion` 1 to 200, `category` 1 to 80. `GET /topics` returns only active
   topics and may carry `vocabulary` too; Create room shows it. `POST /rooms` with a retired topic is 422, as for an unknown one.
+- The snapshot gains `captions`: `"ON"` while speech-to-text runs in a `LIVE` room, `"UNAVAILABLE"` when it broke;
+  missing when there is none. An `ENDED` room gains `has_transcript: true`, and so does its `DebateRow`.
+- Captions are LiveKit data messages, topic `caption`:
+  `{"user_id","segment","text","final"}`. `segment` counts up per person; a partial is replaced by the next message with the same number.
+  Send them from the server (`RoomService.SendData`) or a **hidden** participant: the UI ignores a caption
+  that comes from a debater. A worker that is not hidden would also be taken for the partner.
+- `Transcript`: `status` (`COMPLETE`, `PARTIAL`, `PROCESSING`), `motion`, `started_at`,
+  `participants`: `[{"user_id","display_name","side"}]` (`display_name` is `null` for a deleted account) and
+  `lines`: `[{"id","user_id","at_ms","source":"TYPED"|"SPOKEN","text","unclear"}]` in time order. `unclear` is a list of
+  `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
 - No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
@@ -219,6 +230,18 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
      `motion` column to `RoomEntity`, filled on create, and fill it once for old rooms.
    - **Until then:** browsing works today. The admin page says motions cannot be managed on this
      server yet. This frontend can merge first.
+
+6. **Can the room get captions and a transcript?** (asked 2026-12-03, FR-23 to FR-27, for Tài and Khoa)
+   - **Why:** every kind of feedback in PA5 must quote the transcript, so nothing after this works without it.
+     The badge on the stage already says "Transcribing", and today that is not true.
+   - **Change:** a worker that joins each LIVE room hidden, with one STT stream per microphone track, and saves final
+     lines as `source = "SPOKEN"`; `GET /rooms/{id}/transcript`; the fields above. The typed half is already stored.
+   - **Three things in today's code:** `transcript_segments.text` holds 500 characters, so a long spoken line would
+     fail. `GET /rooms/{id}/turns` returns every source; it must return `TYPED` only, or spoken lines would show
+     as typed turns. `workers/audio_pipeline.py` falls back to `LocalMockSTTAdapter`, which makes up text, and fills
+     in a confidence of 0.95 when there is none. In a real room that would invent a learner's words: on failure
+     it must save nothing and the snapshot must say `UNAVAILABLE`.
+   - **Until then:** no `captions` and no `has_transcript`, so the UI offers neither. This frontend can merge first.
 
 ## Check against the frontend
 

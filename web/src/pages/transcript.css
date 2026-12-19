@@ -1,0 +1,16 @@
+/* One White pane of lines in time order, like Debate history. */
+.transcript { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; max-width: 52rem; min-width: 0; margin-inline: auto; overflow-wrap: anywhere; }
+.transcript-lines { margin: 0; padding: 0 clamp(1rem, 2vw, 1.5rem); list-style: none; border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised); }
+.transcript-lines li { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: .25rem 1.5rem; padding-block: 1rem; }
+.transcript-lines li + li { border-top: 1px solid var(--line); }
+.transcript-who { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: .25rem .5rem; min-width: 0; }
+.transcript-who > * { min-width: 0; }
+.transcript-words { white-space: pre-wrap; }
+.unclear { text-decoration: underline dotted 2px; text-underline-offset: 4px; }
+.transcript-gap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: 1rem; border: var(--edge); border-style: dashed; border-radius: var(--surface-radius); }
+.transcript-gap .action { width: auto; }
+.transcript-save { display: flex; flex-direction: column; gap: .75rem; }
+.action.transcript-back { align-self: flex-start; padding-inline: 0; }
+@media (max-width: 640px) {
+  .transcript-lines li { grid-template-columns: minmax(0, 1fr); }
+}
