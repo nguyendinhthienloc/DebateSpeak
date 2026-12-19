@@ -131,12 +131,15 @@ public class RoomService {
         return snapshot(room, now);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = RoomExpiredException.class)
     public RoomResponses.Preview lookup(UserEntity user, String rawCode) {
         RoomEntity room = rooms.findByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         applyTime(room, Instant.now());
         if (!Set.of("LOBBY", "READY").contains(room.getStatus())) {
+            if ("EXPIRED".equals(room.getEndReason())) {
+                throw expiredRoom();
+            }
             throw missing("room_not_found");
         }
         List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
@@ -163,12 +166,15 @@ public class RoomService {
         );
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = RoomExpiredException.class)
     public RoomResponses.Snapshot join(UserEntity user, String rawCode) {
         RoomEntity room = rooms.findLockedByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         Instant now = Instant.now();
         applyTime(room, now);
+        if ("CANCELLED".equals(room.getStatus()) && "EXPIRED".equals(room.getEndReason())) {
+            throw expiredRoom();
+        }
         if (!"LOBBY".equals(room.getStatus())) {
             throw conflict("room_unavailable");
         }
@@ -508,6 +514,16 @@ public class RoomService {
 
     private ApiException missing(String code) {
         return new ApiException(HttpStatus.NOT_FOUND, code, "Room is not available");
+    }
+
+    private RoomExpiredException expiredRoom() {
+        return new RoomExpiredException();
+    }
+
+    private static final class RoomExpiredException extends ApiException {
+        private RoomExpiredException() {
+            super(HttpStatus.NOT_FOUND, "room_not_found", "Room is not available");
+        }
     }
 
     private String liveKitToken(RoomEntity room, UserEntity user, RoomParticipantEntity seat, Instant now) {
