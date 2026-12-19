@@ -3,7 +3,7 @@ export const roomStatuses = ['LOBBY', 'READY', 'LIVE', 'ENDED', 'CANCELLED'] as 
 export type RoomStatus = typeof roomStatuses[number];
 export type Side = 'FOR' | 'AGAINST';
 export type InputMode = 'VOICE' | 'TYPE';
-export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'CANCELLED' | 'EXPIRED';
+export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED' | 'CANCELLED' | 'EXPIRED';
 export type RoomFormat = 'FREE_FLOW' | 'TIMED_TURNS';
 
 export interface Participant {
@@ -34,6 +34,8 @@ export interface RoomSnapshot {
   participants: Participant[];
   /** `null` until someone asks; missing when the server does not support it, and then it is never offered. */
   extension?: Extension | null;
+  /** The server takes abuse reports for this room. Missing means it does not, and nothing is offered. */
+  can_report?: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -48,6 +50,24 @@ export function isRoomSnapshot(value: unknown): value is RoomSnapshot {
   return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string'
     && roomStatuses.includes(value.status as RoomStatus)
     && Array.isArray(value.participants) && value.participants.every(isParticipant);
+}
+
+/** Reasons for an abuse report, with the words people see. */
+export const reportReasons = {
+  HARASSMENT: 'Insults or harassment', HATE: 'Hate speech', SEXUAL: 'Sexual content', OTHER: 'Something else',
+} as const;
+export type ReportReason = keyof typeof reportReasons;
+
+export interface ReportDraft { reason: ReportReason | ''; note: string }
+/**
+ * Kept by RoomPage, not the form: if the partner ends the debate mid-sentence, the same report continues on the wrap-up.
+ * `undefined` is closed.
+ */
+export type ReportState = ReportDraft | 'sent' | undefined;
+export const emptyReport: ReportDraft = { reason: '', note: '' };
+
+export function isReportReceipt(value: unknown): value is { id: string } {
+  return isRecord(value) && typeof value.id === 'string';
 }
 
 export interface Topic {
@@ -81,7 +101,7 @@ export interface DebateRow {
   side: Side;
   started_at: string;
   ended_at: string;
-  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED';
+  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED';
   report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
 }
 

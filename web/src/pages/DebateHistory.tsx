@@ -7,7 +7,7 @@ import './history.css';
 
 // Facts only: no winner, score or streak (DESIGN.md, No winners).
 const endings: Record<DebateRow['end_reason'], string> = {
-  TIMER: 'Time ran out', MANUAL: 'Ended early', DISCONNECT: 'Connection lost', CONCEDED: 'Conceded',
+  TIMER: 'Time ran out', MANUAL: 'Ended early', DISCONNECT: 'Connection lost', CONCEDED: 'Conceded', MODERATED: 'Ended by a moderator',
 };
 const reports: Record<DebateRow['report_status'], string> = {
   READY: 'Report ready', PROCESSING: 'Report in progress', UNAVAILABLE: 'Report not available',

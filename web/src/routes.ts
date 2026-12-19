@@ -16,6 +16,7 @@ export const routes = [
   { path: '/account/sessions', label: 'Active sessions' },
   { path: '/account/delete', label: 'Delete account' },
   { path: '/admin/users', label: 'Manage accounts' },
+  { path: '/admin/reports', label: 'Reports' },
 ] as const;
 
 export type RoutePath = typeof routes[number]['path'];

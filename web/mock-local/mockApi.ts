@@ -41,6 +41,8 @@ const endSessions = (ended: (session: Session) => boolean) => {
   for (const session of sessions.filter(ended)) sessions.splice(sessions.indexOf(session), 1);
 };
 const rooms: Room[] = [];
+interface AbuseReport { id: string; created_at: number; room: Room; reporter: User; reported: User; reason: string; note: string; decided: boolean }
+const reports: AbuseReport[] = [];
 const topics = [
   ['Social media does more harm than good for teenagers', 'Society', 'B1'],
   ['Cities should ban private cars from the centre', 'Environment', 'B1'],
@@ -74,6 +76,10 @@ for (let past = 1; past <= 23; past += 1) {
   });
 }
 
+// One report is waiting, so Alex's queue is not empty on a fresh start.
+rooms[0].turns = [{ seq: 1, user_id: users[1].id, text: 'You are too slow to debate me.', at_ms: 60_000 }, { seq: 2, user_id: users[0].id, text: 'Please keep to the motion.', at_ms: 65_000 }];
+reports.push({ id: randomUUID(), created_at: rooms[0].ended_at ?? now(), room: rooms[0], reporter: users[0], reported: users[1], reason: 'HARASSMENT', note: 'Kept insulting my English.', decided: false });
+
 /** Applies expiry and the time limit before every read and write, like RoomService.settle. */
 function settle(room: Room) {
   if ((room.status === 'LOBBY' || room.status === 'READY') && now() > room.expires_at) {
@@ -91,6 +97,7 @@ function view(room: Room) {
     duration_seconds: room.duration_seconds, expires_at: iso(room.expires_at),
     started_at: room.started_at ? iso(room.started_at) : null, ended_at: room.ended_at ? iso(room.ended_at) : null,
     end_reason: room.end_reason, ended_by: room.ended_by, server_now: iso(now()),
+    ...(room.status === 'LIVE' || room.status === 'ENDED' ? { can_report: true } : {}),
     extension: room.extension && { ...room.extension, expires_at: iso(room.extension.expires_at) },
     participants: room.seats.map(seat => ({ ...seat, display_name: users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner' })),
   };
@@ -187,6 +194,33 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (path.startsWith('/admin/')) {
     if (me.role !== 'ADMIN') return fail(403, 'forbidden');
+    const row = (item: AbuseReport) => {
+      settle(item.room);
+      return { id: item.id, created_at: iso(item.created_at), reason: item.reason, motion: item.room.motion, room_live: item.room.status === 'LIVE',
+        reported_name: item.reported.display_name, reporter_name: item.reporter.display_name };
+    };
+    if (path === '/admin/reports' && method === 'GET') {
+      return [200, { reports: reports.filter(item => !item.decided).map(row).sort((a, b) => Number(b.room_live) - Number(a.room_live)).slice(0, 50) }];
+    }
+    const reportPath = /^\/admin\/reports\/([0-9a-f-]{36})(\/resolve)?$/.exec(path);
+    if (reportPath) {
+      const item = reports.find(report => report.id === reportPath[1]);
+      if (!item) return fail(404, 'report_not_found');
+      const own = item.room.seats.some(seat => seat.user_id === me.id);
+      if (!reportPath[2]) {
+        const before = item.created_at - (item.room.started_at ?? 0);
+        return [200, { ...row(item), note: item.note, own_debate: own, context: item.room.turns.filter(turn => turn.at_ms <= before).slice(-10)
+          .map(turn => ({ name: users.find(user => user.id === turn.user_id)?.display_name ?? 'Learner', text: turn.text })) }];
+      }
+      if (own) return fail(403, 'own_debate');
+      const live = row(item).room_live;
+      if (item.decided || (input.action === 'END_DEBATE' && !live)) return fail(409, 'report_changed');
+      if (!['DISMISS', 'END_DEBATE', 'SUSPEND'].includes(String(input.action)) || !String(input.reason ?? '').trim()) return fail(422, 'invalid_decision');
+      item.decided = true;
+      if (input.action !== 'DISMISS' && live) Object.assign(item.room, { status: 'ENDED', end_reason: 'MODERATED', ended_by: null, ended_at: now() });
+      if (input.action === 'SUSPEND') { suspended.add(item.reported.id); endSessions(entry => entry.user_id === item.reported.id); }
+      return [200, { status: 'resolved' }];
+    }
     const action = /^\/admin\/users\/([0-9a-f-]{36})\/(suspend|reactivate)$/.exec(path);
     const target = users.find(user => (action ? user.id === action[1] : user.email === url.searchParams.get('email')?.toLowerCase()));
     if (!target) return fail(404, 'user_not_found');
@@ -287,6 +321,16 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
     Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' || input.reason === 'CONCEDED' ? input.reason : 'MANUAL', ended_by: me.id, ended_at: now() });
     return [200, view(room)];
+  }
+  if (action === '/reports' && method === 'POST') {
+    const other = users.find(user => user.id !== me.id && room.seats.some(item => item.user_id === user.id));
+    if ((room.status !== 'LIVE' && room.status !== 'ENDED') || !other) return fail(409, 'invalid_state');
+    const note = String(input.note ?? '');
+    if (!['HARASSMENT', 'HATE', 'SEXUAL', 'OTHER'].includes(String(input.reason)) || note.length > 500) return fail(422, 'invalid_report');
+    const same = reports.find(item => item.room === room && item.reporter === me && item.reason === input.reason && item.note === note);
+    const report = same ?? { id: randomUUID(), created_at: now(), room, reporter: me, reported: other, reason: String(input.reason), note, decided: false };
+    if (!same) reports.push(report);
+    return [201, { id: report.id }];
   }
   if (action === '/extension' && method === 'POST') {
     const { extension, started_at } = room;

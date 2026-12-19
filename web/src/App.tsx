@@ -6,6 +6,7 @@ import type { TokenResponse, UserResponse } from './auth/contracts';
 import { ProfilePage, RegisterPage, SignInPage } from './pages/AccountPages';
 import { DeleteAccountPage, RequireSession, SessionsPage } from './pages/AccountSettingsPages';
 import { AdminUsersPage } from './pages/AdminPage';
+import { AdminReportsPage } from './pages/AdminReportsPage';
 import { RecoveryPage } from './pages/RecoveryPage';
 import { HomePage } from './pages/HomePage';
 import { CreateRoomPage } from './pages/rooms/CreateRoomPage';
@@ -120,6 +121,7 @@ export default function App() {
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
       case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;
       case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage onSignOut={signOut} /></RequireSession>;
+      case '/admin/reports': return <RequireSession title="Reports"><AdminReportsPage onSignOut={signOut} /></RequireSession>;
       default: return <div className="stack-20"><PageHeading title="Page not found">This link does not match a page.</PageHeading><ActionLink to="/home" className="short-action">Back to home</ActionLink></div>;
     }
   }

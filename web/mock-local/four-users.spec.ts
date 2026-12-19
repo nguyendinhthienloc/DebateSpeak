@@ -148,6 +148,43 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await expect(linh.locator('.history-row')).toHaveCount(24);
 });
 
+test('a report reaches the moderator, who ends the debate for both', async ({ context }, info) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  const mai = await signIn(context, 'mai');
+  const alex = await signIn(context, 'alex');
+  for (const page of [linh, mai, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await join(mai, await createRoom(linh));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await readyByTyping(linh);
+  await readyByTyping(mai);
+  await linh.getByRole('button', { name: 'Audio settings', exact: true }).click({ timeout: 15_000 });
+  await shot(linh, '1-audio-settings');
+  await linh.getByRole('button', { name: 'Report a problem', exact: true }).click();
+  await linh.getByLabel('What is the problem?', { exact: true }).selectOption({ label: 'Insults or harassment' });
+  await linh.getByLabel('What happened? (optional)', { exact: true }).fill('Mai keeps insulting me.');
+  await shot(linh, '2-report-form');
+  await linh.getByRole('button', { name: 'Send report', exact: true }).click();
+  await expect(linh.getByText('Report sent. A moderator will review it.', { exact: true })).toBeVisible();
+
+  await go(alex, '/admin/reports');
+  await expect(alex.locator('.session-item')).toHaveCount(2);
+  await expect(alex.locator('.session-item').first()).toContainText('Live now');
+  await shot(alex, '3-queue');
+  await alex.getByRole('button', { name: 'Review Report about Mai', exact: true }).click();
+  await alex.getByLabel('Outcome', { exact: true }).selectOption({ label: 'End the debate' });
+  await alex.getByLabel('Reason for this decision', { exact: true }).fill('Insults during the debate');
+  await alex.getByRole('button', { name: 'Save decision', exact: true }).click();
+  await shot(alex, '4-decision');
+  await alex.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(alex.getByText('Debate ended.', { exact: true })).toBeVisible();
+  await expect(alex.locator('.session-item')).toHaveCount(1);
+  for (const page of [linh, mai]) await expect(page.getByText('A moderator ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
+  expect(await mai.locator('main').innerText()).not.toMatch(/insult|report sent/i);
+  await mai.getByRole('button', { name: 'Report a problem', exact: true }).click();
+  await shot(mai, '5-wrap-report');
+});
+
 test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
   test.setTimeout(150_000);
   const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));

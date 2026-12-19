@@ -1,12 +1,14 @@
 import { StageBar } from '../../components/Headers';
 import { ActionLink } from '../../components/ui';
 import { debateLength } from '../../rooms/clock';
-import type { RoomSnapshot } from '../../rooms/contracts';
+import { emptyReport, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
+import { ReportForm } from './ReportForm';
 import './stage.css';
 
 function howItEnded(room: RoomSnapshot, userId?: string) {
   if (room.end_reason === 'TIMER') return 'The debate ended when time ran out.';
   if (room.end_reason === 'DISCONNECT') return 'The debate ended after the connection was lost.';
+  if (room.end_reason === 'MODERATED') return 'A moderator ended the debate.';
   const by = room.participants.find(person => person.user_id === room.ended_by);
   // Conceding is a debate move, not a loss: no winner is named anywhere.
   if (room.end_reason === 'CONCEDED') {
@@ -17,7 +19,9 @@ function howItEnded(room: RoomSnapshot, userId?: string) {
 }
 
 /** The end of a debate, still on the stage. Audio is already released: the live stage unmounts first. */
-export function WrapUp({ room, userId }: { room: RoomSnapshot; userId?: string }) {
+export function WrapUp({ room, userId, report, onReport }: {
+  room: RoomSnapshot; userId?: string; report: ReportState; onReport: (next: ReportState) => void;
+}) {
   const partner = room.participants.find(person => person.user_id !== userId);
   const duration = room.started_at && room.ended_at ? debateLength(room.started_at, room.ended_at) : undefined;
   return <div className="stage wrap">
@@ -35,6 +39,8 @@ export function WrapUp({ room, userId }: { room: RoomSnapshot; userId?: string }
         <ActionLink to="/home" className="stage-primary">Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
       </div>
+      {report ? <div className="report-pane"><ReportForm roomId={room.id} report={report} onChange={onReport} onClose={() => onReport(undefined)} /></div>
+        : room.can_report && <button type="button" className="stage-link report-link" onClick={() => onReport(emptyReport)}>Report a problem</button>}
     </div>
   </div>;
 }

@@ -1,5 +1,5 @@
 import { clearSession, getAccessToken } from '../auth/session';
-import { isDebatePage, isMediaToken, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
+import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -90,6 +90,11 @@ export type ExtensionAction = 'REQUEST' | 'ACCEPT' | 'DECLINE';
 
 export function extendRoom(id: string, action: ExtensionAction, signal: AbortSignal): Promise<RoomSnapshot> {
   return request(`/rooms/${encodeURIComponent(id)}/extension`, 'POST', isRoomSnapshot, signal, { action });
+}
+
+/** Always about the other participant: the server works out both people. */
+export function reportRoom(id: string, reason: ReportReason, note: string, signal: AbortSignal): Promise<{ id: string }> {
+  return request(`/rooms/${encodeURIComponent(id)}/reports`, 'POST', isReportReceipt, signal, { reason, note });
 }
 
 export function sendTurn(id: string, text: string, signal: AbortSignal): Promise<TypedTurn> {

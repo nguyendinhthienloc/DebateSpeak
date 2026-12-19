@@ -1151,8 +1151,8 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /debates/{id}/report/regenerate` | Retry failed stages | Participant |
 | `POST /debates/{id}/segments/{seg}/flag` | Flag mis-transcribed segment | Participant |
 | `GET /me/progress` | Score and error trends | Learner |
-| `POST /reports/abuse` | Report abuse | Learner |
-| `GET /admin/reports` / `PATCH /admin/reports/{id}` | Moderation queue | Admin |
+| `POST /rooms/{id}/reports` | Report abuse (*proposed 2026-12-03, see `web/API_CONTRACT.md`*) | Participant |
+| `GET /admin/reports`, `GET /admin/reports/{id}`, `POST /admin/reports/{id}/resolve` | Moderation queue (*proposed 2026-12-03*) | Admin |
 | `PATCH /admin/users/{id}` | Suspend/reactivate | Admin |
 | `GET/PUT /admin/ai-config` | Models, evaluator count, prompt versions, flags | Admin |
 | `GET /admin/usage` | Token/cost summary | Admin |

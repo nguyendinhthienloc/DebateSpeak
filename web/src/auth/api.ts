@@ -1,6 +1,6 @@
-import { isAdminUser, isProfileResponse, isRecord, isSessionList, isTokenResponse, isUserResponse } from './contracts';
+import { isAdminUser, isProfileResponse, isRecord, isReport, isReportRow, isSessionList, isTokenResponse, isUserResponse } from './contracts';
 import type {
-  ActiveSession, AdminUser, AuthField, Credentials, FieldErrors, ProfileResponse, ProfileUpdate, Registration,
+  ActiveSession, AdminUser, AuthField, Credentials, FieldErrors, ProfileResponse, ProfileUpdate, Registration, Report, ReportAction, ReportRow,
   TokenResponse, UserResponse,
 } from './contracts';
 import { clearSession, getAccessToken } from './session';
@@ -24,6 +24,7 @@ const fieldMessages: Record<AuthField, string> = {
   native_language: 'Check your native language (up to 64 characters).',
   goals: 'Use up to 5 goals of up to 120 characters each.',
   reason: 'Give a reason of up to 500 characters.',
+  action: 'Choose an outcome.',
 };
 
 function validationFields(body: unknown): FieldErrors {
@@ -54,6 +55,12 @@ function responseError(status: number, body: unknown, path: string, method: stri
   }
   if (status === 404 && path.startsWith('/admin/users?')) {
     return new AuthApiError('No account uses this email.', { email: 'No account uses this email.' });
+  }
+  if (status === 404 && path.startsWith('/admin/reports')) {
+    return new AuthApiError(path === '/admin/reports' ? 'Reports are not available on this server yet.' : 'This report is no longer available.');
+  }
+  if (status === 409 && path.startsWith('/admin/reports/')) {
+    return new AuthApiError('This report or its debate changed while you were reading. Go back to the list and open it again.');
   }
   if (status === 404 && path.startsWith('/auth/sessions/')) {
     return new AuthApiError('This session has already ended. Refresh the list.');
@@ -192,6 +199,21 @@ export function findUser(email: string, signal: AbortSignal): Promise<AdminUser>
 export function setSuspended(id: string, suspend: boolean, reason: string, signal: AbortSignal): Promise<AdminUser> {
   const path = `/admin/users/${encodeURIComponent(id)}/${suspend ? 'suspend' : 'reactivate'}`;
   return request(path, { ...(suspend ? { body: { reason } } : {}), status: 200, valid: isAdminUser, auth: true }, signal);
+}
+
+export async function listReports(signal: AbortSignal): Promise<ReportRow[]> {
+  const result = await request('/admin/reports', { method: 'GET', status: 200, auth: true,
+    valid: (value): value is { reports: ReportRow[] } => isRecord(value) && Array.isArray(value.reports) && value.reports.every(isReportRow) }, signal);
+  return result.reports;
+}
+
+export function getReport(id: string, signal: AbortSignal): Promise<Report> {
+  return request(`/admin/reports/${encodeURIComponent(id)}`, { method: 'GET', status: 200, valid: isReport, auth: true }, signal);
+}
+
+export function resolveReport(id: string, action: ReportAction, reason: string, signal: AbortSignal) {
+  return request(`/admin/reports/${encodeURIComponent(id)}/resolve`, { body: { action, reason }, status: 200, auth: true,
+    valid: (value): value is { status: 'resolved' } => isRecord(value) && value.status === 'resolved' }, signal);
 }
 
 export type RecoveryAction = 'forgot-password' | 'resend-verification' | 'verify-email' | 'reset-password';
