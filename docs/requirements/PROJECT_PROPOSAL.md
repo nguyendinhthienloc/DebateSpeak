@@ -412,3 +412,5 @@ Streaming acceptance requires an interim caption during an open microphone sessi
 The integration slice must keep captions and stored finals private, accept simultaneous speakers and retries without duplicate text, and exclude speech from typed-turn polling. Test the authenticated worker-to-database path with synthetic data before live tests.
 
 Room participants can opt into displaying captions while their voice room is assigned. If the worker stops polling, show unavailability without interrupting the debate.
+
+The live stage must distinguish availability of captions from recording. A missing availability signal must not tell students that speech processing is active.

@@ -298,7 +298,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   return <div className={`stage${panelOpen ? ' stage-with-panel' : ''}`}>
    <div className="stage-col">
     <StageBar className="stage-head">
-      <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : notTranscribing ? 'Live · Not transcribing · Audio not saved' : 'Live · Transcribing · Audio not saved'}</p>
+      <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : notTranscribing ? 'Live · Not transcribing · Audio not saved' : room.captions === 'ON' ? 'Live · Transcribing · Audio not saved' : 'Live · Audio not saved'}</p>
     </StageBar>
     <div className="stage-clock">
       <div className="clock-bar" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={room.duration_seconds}

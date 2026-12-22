@@ -3,7 +3,7 @@ import { installFakeAudio } from './helpers/fakeAudio';
 import { openLiveRoom, roomId, samId, signInAs } from './helpers/rooms';
 
 test('the stage shows the countdown, then connects and opens the mic', async ({ page }) => {
-  await openLiveRoom(page, { startsInSeconds: 3 });
+  await openLiveRoom(page, { startsInSeconds: 3, fields: { captions: 'ON' } });
   await expect(page.getByTestId('countdown')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__audio.connects.length), { timeout: 6000 }).toBe(1);
   expect(await page.evaluate(() => window.__audio.connects[0].publishMic)).toBe(true);

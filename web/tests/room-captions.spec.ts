@@ -63,6 +63,7 @@ test('an old caption goes away by itself', async ({ page }) => {
 
 test('a server without speech-to-text offers no captions', async ({ page }) => {
   await openLiveRoom(page);
+  await expect(page.getByText('Live · Audio not saved', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Audio settings', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Audio settings' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Show captions' })).toHaveCount(0);
