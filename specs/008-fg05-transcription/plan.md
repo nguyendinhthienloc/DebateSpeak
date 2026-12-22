@@ -124,3 +124,5 @@ For streaming STT test the full duplex transport against a loopback service. Con
 Use the SCRUM-72 snapshot and final ingestion contract. Verify zero assignments before dual voice readiness, stable next_seq cursors after reconnection, rejection of unknown speakers and late writes, typed-only turns, ordered transcript access and separation from analysis failures.
 
 For a local media integration test, join two isolated RTC clients using Spring tokens, publish distinct synthetic tones, and require both clients to receive attributed captions. Use loopback services and a disposable PostgreSQL database. Never open the host microphone.
+
+The RTC test must reconnect one speaker using a fresh Spring token and a new microphone track. Require the recovered final to use sequence 2, preserve sequence 1 for the other participant, and return exactly three distinct stored lines.
