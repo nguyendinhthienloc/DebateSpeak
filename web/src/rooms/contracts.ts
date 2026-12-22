@@ -73,6 +73,30 @@ export function isTopicList(value: unknown): value is { topics: Topic[] } {
   return isRecord(value) && Array.isArray(value.topics) && value.topics.every(isTopic);
 }
 
+/** One finished debate in the caller's own history. There is no score or result field. */
+export interface DebateRow {
+  room_id: string;
+  motion: string;
+  partner_name: string | null;
+  side: Side;
+  started_at: string;
+  ended_at: string;
+  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED';
+  report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+}
+
+export interface DebatePage { debates: DebateRow[]; next_page: number | null }
+
+function isDebateRow(value: unknown): value is DebateRow {
+  return isRecord(value) && typeof value.room_id === 'string' && typeof value.motion === 'string'
+    && typeof value.started_at === 'string' && typeof value.ended_at === 'string';
+}
+
+export function isDebatePage(value: unknown): value is DebatePage {
+  return isRecord(value) && Array.isArray(value.debates) && value.debates.every(isDebateRow)
+    && (value.next_page === null || typeof value.next_page === 'number');
+}
+
 /** What an invite code shows before joining. `room_id` is set only when the caller is already seated. */
 export interface RoomPreview {
   room_id: string | null;

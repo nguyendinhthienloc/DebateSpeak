@@ -112,8 +112,8 @@ every 5 s.
 
 ## Proposed: debate controls (2026-11-29, not built)
 
-Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`) and
-`extension` (built on `feature/SCRUM-xx-extend-time`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
+`extension` (built on `feature/SCRUM-xx-extend-time`) and `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
@@ -133,6 +133,8 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 - `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
+  `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
+  first, 20 per page, `page` from 1; `next_page` is a number or `null`.
 - No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
@@ -163,6 +165,19 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
      the room from it, so the timer needs no change. Please test a late accept and a second request.
    - **Until then:** the snapshot has no `extension` field, so the UI never offers it.
      This frontend can merge first.
+
+3. **Can the backend add `GET /me/debates`?** (asked 2026-12-03, FR-50, a Must)
+   - **Why:** learners have no way back to anything they did. The rooms are already stored;
+     only a read is missing.
+   - **Change:** the caller's seats joined to `ENDED` rooms, paged as above. Take the user from
+     the token only, never from a parameter. Send `report_status: "UNAVAILABLE"` until reports exist.
+   - **Two things in `RoomService.applyTime` would make history wrong:**
+     a room is only ended by time when someone reads it, so if both people close the tab it stays
+     `LIVE` and never appears (apply the time limit to the caller's `LIVE` rooms first); and a `TIMER`
+     end stores `ended_at = now`, so a room read the next day looks a day long (store
+     `started_at + duration_seconds`).
+   - **Until then:** the path returns 404 and the UI keeps the "later release" text. This
+     frontend can merge first.
 
 ## Check against the frontend
 

@@ -1,5 +1,5 @@
 import { clearSession, getAccessToken } from '../auth/session';
-import { isMediaToken, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type InputMode, type MediaToken, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
+import { isDebatePage, isMediaToken, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -42,6 +42,10 @@ export function getRoom(id: string, signal: AbortSignal): Promise<RoomSnapshot> 
 
 export async function listTopics(signal: AbortSignal): Promise<Topic[]> {
   return (await request('/topics', 'GET', isTopicList, signal)).topics;
+}
+
+export function listDebates(page: number, signal: AbortSignal): Promise<DebatePage> {
+  return request(`/me/debates?page=${page}`, 'GET', isDebatePage, signal);
 }
 
 export function createRoom(input: CreateRoomInput, signal: AbortSignal): Promise<RoomSnapshot> {

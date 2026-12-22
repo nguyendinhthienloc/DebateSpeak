@@ -120,6 +120,7 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. The real backend refuses this until the change in [API_CONTRACT.md](API_CONTRACT.md) |
 | Free flow: **End debate**, **Ask for 2 more minutes** | The partner gets a card with **Accept** and **Not now** for up to 20 seconds. Accept: "2 minutes added" and both clocks move. One request per debate. Mock only: the real backend does not have it yet, so the button is hidden there |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
+| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens Profile at **Debate history**. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
 | On **Debate finished** | Partner and length, "Feedback report: coming in a later release", **Back to home** and **Set up another room** |
 
 Needs LiveKit, so only the automated tests cover it for now: hearing the

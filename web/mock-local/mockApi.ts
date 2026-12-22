@@ -21,6 +21,7 @@ interface Room {
   started_at: number | null; ended_at: number | null; end_reason: string | null; ended_by: string | null; seats: Seat[];
   turns: { seq: number; user_id: string; text: string; at_ms: number }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
+  report?: 'READY' | 'PROCESSING';
 }
 
 const newUser = (email: string, display_name: string, cefr_level: string, role: User['role'] = 'LEARNER'): User =>
@@ -57,6 +58,20 @@ function newCode() {
     const code = Array.from({ length: 8 }, () => codeLetters[Math.floor(Math.random() * codeLetters.length)]).join('');
     if (!rooms.some(room => room.code === code)) return code;
   }
+}
+
+// Linh starts with 23 finished debates (two pages) and Sam and Mai with their share; Alex has none, for the empty state.
+for (let past = 1; past <= 23; past += 1) {
+  const started = now() - past * 26 * 3_600_000;
+  const [linh, sam, mai] = users;
+  const partner = past % 3 ? sam : mai;
+  rooms.push({
+    id: randomUUID(), code: null, status: 'ENDED', motion: topics[past % topics.length].motion, format: 'FREE_FLOW', duration_seconds: 600,
+    random_sides: true, expires_at: started, started_at: started, ended_at: started + (past % 4 ? 3 + (past % 7) : 10) * 60_000,
+    end_reason: ['TIMER', 'MANUAL', 'CONCEDED', 'DISCONNECT'][past % 4], ended_by: past % 4 === 1 || past % 4 === 2 ? partner.id : null,
+    seats: [linh, partner].map((user, index) => ({ user_id: user.id, side: (index + past) % 2 ? 'FOR' as const : 'AGAINST' as const, is_creator: index === 0, ready: true, input: 'VOICE' as const })),
+    turns: [], extension: null, report: past === 1 ? 'PROCESSING' : past % 5 ? 'READY' : undefined,
+  });
 }
 
 /** Applies expiry and the time limit before every read and write, like RoomService.settle. */
@@ -183,6 +198,17 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     return [200, { id, email, display_name, role, created_at, is_suspended: suspended.has(id) }];
   }
   if (path === '/topics' && method === 'GET') return [200, { topics }];
+  if (path === '/me/debates' && method === 'GET') {
+    rooms.forEach(settle);
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+    const mine = rooms.filter(item => item.status === 'ENDED' && item.seats.some(seat => seat.user_id === me.id))
+      .sort((a, b) => (b.ended_at ?? 0) - (a.ended_at ?? 0));
+    return [200, { next_page: mine.length > page * 20 ? page + 1 : null, debates: mine.slice((page - 1) * 20, page * 20).map(item => ({
+      room_id: item.id, motion: item.motion, side: item.seats.find(seat => seat.user_id === me.id)?.side,
+      partner_name: users.find(user => user.id !== me.id && item.seats.some(seat => seat.user_id === user.id))?.display_name ?? null,
+      started_at: iso(item.started_at ?? 0), ended_at: iso(item.ended_at ?? 0), end_reason: item.end_reason, report_status: item.report ?? 'UNAVAILABLE',
+    })) }];
+  }
 
   if (path === '/rooms' && method === 'POST') {
     const topic = topics.find(item => item.id === input.topic_id);
