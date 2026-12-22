@@ -11,6 +11,7 @@ from app.adapters.stt import STTAdapter
 from workers.audio_pipeline import (
     AudioPipelineManager,
     SpeakerAudioTrack,
+    SpeakerTranscriptSegment,
     Stance,
     STTUnavailableError,
 )
@@ -21,7 +22,12 @@ from workers.transcription.publisher import (
     SegmentPublisher,
     TranscriptSink,
 )
-from workers.transcription.vad import SilenceInterval, SileroVADSegmenter, VADConfig
+from workers.transcription.vad import (
+    FRAME_BYTES,
+    SilenceInterval,
+    SileroVADSegmenter,
+    VADConfig,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +180,94 @@ class TranscriptionRoomSession:
             await consumer
             self._tasks.pop(track_sid, None)
 
+    async def process_live(
+        self,
+        speaker: str,
+        stance: Stance,
+        sid: str,
+        chunks: AsyncIterator[bytes],
+        offset_ms: int,
+    ):
+        """Stream one microphone. Never replay submitted speech on provider failure."""
+        vad = await asyncio.to_thread(SileroVADSegmenter, self.vad_config)
+        self._vads[speaker] = vad
+        stream = None
+        sent_ms = 0
+        delivery_failed = False
+
+        async def receive():
+            nonlocal delivery_failed
+            async for event in stream.events():
+                words = [
+                    w.model_copy(
+                        update={
+                            "start_ms": w.start_ms + offset_ms,
+                            "end_ms": w.end_ms + offset_ms,
+                        }
+                    )
+                    for w in event.words
+                ]
+                segment = SpeakerTranscriptSegment(
+                    room_id=self.room_id,
+                    speaker_id=speaker,
+                    speaker_stance=stance,
+                    track_sid=sid,
+                    text=event.text,
+                    is_final=event.is_final,
+                    start_ms=words[0].start_ms if words else offset_ms + sent_ms,
+                    end_ms=words[-1].end_ms if words else offset_ms + sent_ms,
+                    confidence=event.confidence,
+                    words=words,
+                )
+                try:
+                    await self.publisher.handle_segment(segment)
+                except Exception:
+                    delivery_failed = True
+                    raise
+                if event.is_final and event.text.strip():
+                    self._persisted_any = True
+
+        reader = None
+        try:
+            stream = await self.pipeline.default_adapter.open_stream(
+                language="en", hints=self.hints
+            )
+            reader = asyncio.create_task(receive())
+            pending = bytearray()
+            async for chunk in chunks:
+                if reader.done():
+                    await reader
+                    break
+                pending.extend(chunk)
+                while len(pending) >= FRAME_BYTES:
+                    frame = bytes(pending[:FRAME_BYTES])
+                    del pending[:FRAME_BYTES]
+                    speech = vad.push_pcm16(frame)
+                    await stream.send_audio(frame if speech else bytes(FRAME_BYTES))
+                    sent_ms += FRAME_BYTES // 32
+            if pending and vad.push_pcm16(
+                bytes(pending) + bytes(FRAME_BYTES - len(pending))
+            ):
+                await stream.send_audio(bytes(pending))
+            await stream.close()
+            await asyncio.wait_for(reader, timeout=5)
+            return
+        except Exception as exc:
+            self._failed_tracks.add(sid)
+            logger.warning("Live recognition interrupted (%s)", type(exc).__name__)
+            if delivery_failed:
+                return
+        finally:
+            if reader:
+                reader.cancel()
+                await asyncio.gather(reader, return_exceptions=True)
+            if stream:
+                await stream.abort()
+        if self.pipeline.fallback_adapter is not None:
+            await self.process_windows(
+                speaker, stance, sid, chunks, offset_ms + sent_ms, fallback_only=True
+            )
+
     async def process_windows(
         self,
         speaker: str,
@@ -181,6 +275,8 @@ class TranscriptionRoomSession:
         sid: str,
         chunks: AsyncIterator[bytes],
         offset_ms: int,
+        *,
+        fallback_only: bool = False,
     ) -> None:
         """Bound buffered providers to four seconds, preserving pauses and room timing."""
         if speaker not in self._vads:
@@ -196,7 +292,7 @@ class TranscriptionRoomSession:
             nonlocal offset_ms, voiced, quiet
             if voiced and not self._closed:
                 adapters = (
-                    self.pipeline.default_adapter,
+                    None if fallback_only else self.pipeline.default_adapter,
                     self.pipeline.fallback_adapter,
                 )
                 for adapter in adapters:
@@ -332,7 +428,12 @@ async def run_livekit_room_agent(
     async def pump(track, speaker):
         stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1, capacity=500)
         try:
-            await session.process_windows(
+            processor = (
+                session.process_live
+                if getattr(primary_adapter, "live_streaming", False)
+                else session.process_windows
+            )
+            await processor(
                 speaker,
                 speakers[speaker],
                 track.sid,
