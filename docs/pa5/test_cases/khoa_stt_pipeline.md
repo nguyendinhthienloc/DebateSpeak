@@ -6,7 +6,7 @@ Jira: SCRUM-83. Format and IDs: [TEST_PLAN.md §4](../TEST_PLAN.md#4-test-case-f
 
 **What "Auto" proves here.** Cases marked `Auto` run under `pytest` against the Python worker and speech-metrics modules (`tests/unit/test_audio_pipeline.py`, plus `tests/unit/test_transcription_worker.py` and `tests/unit/test_speech_metrics.py` from `SCRUM-72`). Networked HTTP calls to Deepgram, Groq Whisper, and Spring Boot use `httpx.MockTransport`, and LiveKit room events use in-memory PCM16 streams, so `Auto` tests prove deterministic speaker attribution, VAD segmentation, caption/persistence contracts, no-fabrication failure handling, and metric math. Real WebRTC media delivery and database persistence with Spring Boot require manual verification in `TC-05-01-11` and `TC-05-01-12`.
 
-How to run from repository root: `pytest tests/unit/test_audio_pipeline.py tests/unit/test_transcription_worker.py tests/unit/test_transcription_runtime.py tests/unit/test_speech_metrics.py -v`.
+Install the API development dependencies and the LiveKit and WebSocket packages listed in [worker setup](../../../workers/transcription/README.md). Verify zero skips. Run from the repository root with `pytest tests/unit/test_audio_pipeline.py tests/unit/test_transcription_worker.py tests/unit/test_transcription_runtime.py tests/unit/test_speech_metrics.py -v`.
 
 ## 1. UC-05-01 — View speaker-attributed live transcript
 *Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
@@ -60,7 +60,7 @@ Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speakin
 | TC-05-01-02 | 2026-12-22 | Automated (pytest) | Pass | `test_single_speaker_track_attribution` | — |
 | TC-05-01-03 | 2026-12-22 | Automated (pytest) | Pass | `test_deterministic_speaker_isolation_two_speakers` | — |
 | TC-05-01-04 | 2026-12-22 | Automated (pytest) | Pass | `test_vad_segments_speech_and_records_pause_intervals` | — |
-| TC-05-01-05 | 2026-12-22 | Automated (pytest) | Pass | `test_segment_publisher_streams_captions_and_persists_final_only` | — |
+| TC-05-01-05 | 2026-12-22 | Automated (pytest) | Pass | `test_segment_publisher_streams_captions_and_persists_final_only`, `test_live_interim_before_track_end_and_final_persistence` | — |
 | TC-05-01-06 | 2026-12-22 | Automated (pytest) | Pass | `test_deepgram_and_whisper_adapters_with_mock_transport` | — |
 | TC-05-01-07 | 2026-12-22 | Automated (pytest) | Pass | `test_compute_unclear_spans_marks_low_confidence_words` | — |
 | TC-05-01-08 | 2026-12-22 | Automated (pytest) | Pass | `test_live_track_does_not_fabricate_text_when_stt_fails`, `test_session_handles_stt_failure_honestly` | — |
@@ -75,6 +75,6 @@ Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speakin
 
 ### Run evidence for 2026-12-22
 
-[Sanitized test results](../khoa/STT_RESULTS.json) cover worker revision `6a1e1f6` on test branch revision `c81d7ac`. All 29 Python checks passed, covering 14 of 16 documented cases. The additional checks include assignment withdrawal, snapshot failure, authorized microphone selection, connection replacement sequence handling and discarding buffered audio on cancellation. The RTC test used the SDK with a simulated room. Two manual cases remain open.
+[Sanitized test results](../khoa/STT_RESULTS.json) cover worker revision `4c095b0` on test branch revision `ad654e8`. All 30 Python checks passed, covering 14 of 16 documented cases. The additional checks include assignment withdrawal, snapshot failure, authorized microphone selection, sequence cursor recovery and discarding buffered audio on cancellation. A loopback WebSocket test confirmed interim delivery before microphone closure and final-only storage with room-relative word timing. The RTC test used the SDK with a simulated room. Two manual cases remain open.
 
 For TC-05-01-11 record both speakers’ consent, caption attribution during overlap and the ordered final segments after ending the session. For TC-05-01-12 compare the ordered speaker and sequence pairs before and after a reconnect within 60 seconds. Record duplicate counts, omit credentials and raw audio, and link failures to the QA owner. Do not infer these results from the automated suite.

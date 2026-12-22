@@ -1,5 +1,5 @@
 {
-  "revision": "c81d7ac",
+  "revision": "ad654e8",
   "date": "2026-12-22",
   "passed": [
     "tests.unit.test_audio_pipeline::test_single_speaker_track_attribution",
@@ -19,6 +19,7 @@
     "tests.unit.test_transcription_worker::test_deepgram_and_whisper_adapters_with_mock_transport",
     "tests.unit.test_transcription_worker::test_window_finalizes_before_disconnect_and_resumes_sequence",
     "tests.unit.test_transcription_worker::test_revocation_discards_unsubmitted_audio",
+    "tests.unit.test_transcription_worker::test_live_interim_before_track_end_and_final_persistence",
     "tests.unit.test_transcription_runtime::test_start_once_and_stop_on_revocation",
     "tests.unit.test_transcription_runtime::test_no_ineligible_rooms",
     "tests.unit.test_transcription_runtime::test_invalid_snapshots",
@@ -48,7 +49,8 @@
       "test_vad_segments_speech_and_records_pause_intervals"
     ],
     "TC-05-01-05": [
-      "test_segment_publisher_streams_captions_and_persists_final_only"
+      "test_segment_publisher_streams_captions_and_persists_final_only",
+      "test_live_interim_before_track_end_and_final_persistence"
     ],
     "TC-05-01-06": [
       "test_deepgram_and_whisper_adapters_with_mock_transport"
