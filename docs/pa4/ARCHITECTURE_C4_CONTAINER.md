@@ -12,7 +12,7 @@ flowchart TB
   api -->|JPA| pg[("PostgreSQL 16")]
   spa <-->|WebRTC| lk["LiveKit"]
   lk -->|Separate microphones| speech["Python transcription worker"]
-  speech -->|Buffered speech| provider["STT adapter"]
+  speech -->|Streaming or buffered speech| provider["STT adapter"]
   speech -.->|Room assignments and final segments| api
   api -.->|Authorized transcript and report retrieval| service["Private analysis API"]
   service --> queue[("Redis 7")]

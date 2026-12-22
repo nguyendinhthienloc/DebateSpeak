@@ -29,7 +29,7 @@ graph LR
 
     subgraph Backend ["Application & Processing"]
         API["Spring Boot API<br/>REST and authentication"]
-        Worker["Transcription Worker<br/>Silero VAD + STT"]
+        Worker["Transcription Worker<br/>VAD and STT adapters"]
         Agents["Multi-Agent Pipeline<br/>Language, Argument, Fact-Check"]
     end
 
@@ -49,7 +49,7 @@ Dotted connections depend on pending backend integration.
 ## 2. Key Capabilities
 
 - **Low-Latency Peer Audio (LiveKit Cloud SFU):** High-reliability WebRTC media exchange across NAT/firewalls with isolated per-speaker audio tracks.
-- **Real-Time Speech Processing:** Voice Activity Detection (Silero VAD), pause and speech rate metrics, and streaming speech-to-text with word-level timestamps.
+- **Real-Time Speech Processing:** Voice activity detection (RMS or optional Silero), pause and speech rate metrics, and streaming speech-to-text with word-level timestamps.
 - **Multi-Agent Evaluation Engine:**
   - **Language Coach:** Evaluates spoken grammar, CEFR-aligned vocabulary breadth, and filler-word patterns.
   - **Argument Coach:** Analyzes argument claims, logical structure, rebuttals, and informal fallacies.
@@ -67,7 +67,7 @@ Dotted connections depend on pending backend integration.
 | **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, JWT auth, room lifecycle state machine |
 | **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Relational persistence, session state, background job orchestration |
 | **Real-Time Audio** | LiveKit Cloud SFU, LiveKit Client SDK | Low-latency WebRTC audio streaming, per-speaker track routing |
-| **Speech Pipeline** | Silero VAD, STT Adapter (Cloud streaming API / local fallback) | Voice segmentation, word-level timestamps, pause detection |
+| **Speech Pipeline** | RMS or Silero VAD, Deepgram streaming, optional local Whisper fallback | Voice segmentation, word-level timestamps, pause detection |
 | **AI Intelligence** | LLM Adapter Protocol, Search Adapter Protocol | Multi-agent analysis, grounding validation, factual verification |
 | **Infrastructure** | Docker Compose, Caddy (TLS/HTTPS reverse proxy) | Reproducible multi-service deployment with mic-permission TLS support |
 

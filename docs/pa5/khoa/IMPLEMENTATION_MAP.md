@@ -2,7 +2,7 @@
 
 Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
 
-Compared `pa5` at `794eef4` with the local SCRUM-70, SCRUM-72 and SCRUM-83 stack through `eded242`. The earlier assignment PDFs remain historical snapshots. The PA5 sections in the Markdown diagrams supersede earlier planned labels for this branch.
+Compared `pa5` at `794eef4` with the local SCRUM-70, SCRUM-72 and SCRUM-83 stack through `1a272cc`. The earlier assignment PDFs remain historical snapshots. The PA5 sections in the Markdown diagrams supersede earlier planned labels for this branch.
 
 ## Coverage by increment
 
@@ -12,7 +12,7 @@ Compared `pa5` at `794eef4` with the local SCRUM-70, SCRUM-72 and SCRUM-83 stack
 | PA2 vision and Spec Kit | [Vision](../../requirements/VISION_DOCUMENT.md) and [spec index](../../../specs/README.md) retain requirements and targets | No claim of measured learning outcomes |
 | PA3 accounts and rooms | [Auth contract](../../api/fg01-auth-contract.md), Spring controllers and React clients | Additional topic management routes remain proposals |
 | PA4 room and voice | [Room contract](../../../specs/006-fg03-rooms/spec.md) and [LiveKit grants](../../../specs/007-fg04-audio/spec.md) | Verify guest departure, expiry and two-browser audio on the release build |
-| PA5 FG-05 and FG-06 | [Worker](../../../workers/transcription/README.md) and [test results](STT_RESULTS.json) cover microphone admission, buffered adapters, VAD and deterministic metrics | SCRUM-73 must provide authenticated room assignments, final ingestion and storage. Map FOR to AFFIRMATIVE and AGAINST to NEGATIVE. Run TC-05-01-11 and 12. |
+| PA5 FG-05 and FG-06 | [Worker](../../../workers/transcription/README.md) and [test results](STT_RESULTS.json) cover microphone admission, WebSocket and buffered adapters, VAD and deterministic metrics | SCRUM-73 must provide authenticated room assignments, final ingestion and storage. Map FOR to AFFIRMATIVE and AGAINST to NEGATIVE. Run TC-05-01-11 and 12. |
 | PA5 FG-06 through FG-10 | [Analysis service](../../../workers/analysis/README.md) contains coach, fact-check, judge and report stages. Debate history UI exists. | Spring dispatch, public report/history APIs and integrated frontend acceptance remain open. Component evidence cannot establish live delivery. |
 
 ## Current diagrams
