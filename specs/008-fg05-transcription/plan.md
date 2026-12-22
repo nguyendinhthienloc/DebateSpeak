@@ -109,4 +109,4 @@ tests/unit/
    - Maintain a per-speaker `segment` counter (`1, 2, 3...`), publishing partial and final JSON to topic `caption` and forwarding finalized segments (`is_final=True`) to the Spring Boot internal ingestion endpoint (or Redis stream) with `(session_id, speaker_id, seq)` idempotency key.
 4. **Backend & Frontend Integration Boundaries**:
    - **Backend (`SCRUM-73`, `SCRUM-74` — Tài)**: `transcript_segments` table (`TEXT` column for `text`, `source` in `{SPOKEN, TYPED}`, unique `(session_id, speaker_id, seq)`), `GET /rooms/{id}/turns` filtered to `TYPED`, `GET /rooms/{id}/transcript`, and `PUT/DELETE /rooms/{id}/transcript/{line_id}/flag`.
-   - **Frontend (`SCRUM-78` — Triết)**: Already consumes `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.
+   - **Frontend (`SCRUM-78` — Triết)**: Must consume `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.

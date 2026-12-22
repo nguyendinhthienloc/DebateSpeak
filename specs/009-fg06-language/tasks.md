@@ -24,16 +24,16 @@
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 **Goal**: Generate CEFR-scaled language notes and 4 dimension scores strictly grounded in verbatim transcript lines.  
-**Independent Test**: Run `pytest tests/unit/test_language_coach.py` using fake `LLMAdapter` (plus one real-provider smoke run).
+**Independent Test**: Run `pytest tests/unit/test_analysis_coach_contracts.py` using fake `LLMAdapter` (plus one real-provider smoke run).
 
-- [ ] **T004** [P] [US2] Define Pydantic schemas in `workers/analysis/language_coach/schemas.py` matching `web/contract/feedback.json` (`language.status`, `metrics`, `notes`, `scores`).
-- [ ] **T005** [P] [US2] Author CEFR-aware prompts (`A2`–`C1`) and `<transcript>...</transcript>` untrusted-data delimiters in `workers/analysis/language_coach/prompts.py`.
-- [ ] **T006** [US2] Implement `workers/analysis/language_coach/stage.py`:
+- [ ] **T004** [P] [US2] Define Pydantic schemas in `workers/analysis/models.py` matching `web/contract/feedback.json` (`language.status`, `metrics`, `notes`, `scores`).
+- [ ] **T005** [P] [US2] Author CEFR-aware prompts (`A2`–`C1`) and `<transcript>...</transcript>` untrusted-data delimiters in `workers/analysis/prompts.py`.
+- [ ] **T006** [US2] Implement `workers/analysis/coaches.py`:
   - Filter out `flagged: true` segments and reject notes targeting `unclear` character spans.
   - Chunk speaker turns (~300 words) and invoke `LLMAdapter.complete_json()` with 1 schema-repair retry before marking `UNAVAILABLE`.
   - Validate every note via `ground_feedback()` (`api/app/domain/grounding.py`) for exact letter-for-letter matching.
   - Clamp scores (`GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`) to `[0, 100]` and enforce CEFR note caps (`3`/`5`/`7`/`10`).
-- [ ] **T007** [P] [US2] Write `tests/unit/test_language_coach.py` covering verbatim grounding, cross-speaker rejection, flagged/unclear exclusion, CEFR note caps, schema-repair retry, and prompt-injection resistance.
+- [ ] **T007** [P] [US2] Write `tests/unit/test_analysis_coach_contracts.py` covering verbatim grounding, cross-speaker rejection, flagged/unclear exclusion, CEFR note caps, schema-repair retry, and prompt-injection resistance.
 
 ---
 
