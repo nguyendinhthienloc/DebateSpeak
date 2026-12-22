@@ -8,7 +8,9 @@ import { updateSessionUser, useSession } from '../auth/session';
 import { useAuthForm } from '../auth/useAuthForm';
 import { validateCredentials, validateProfile, validateRegistration } from '../auth/validation';
 import { Podium } from '../components/AuthStage';
+import { ProfileHistory } from './DebateHistory';
 import { LevelGuide } from './LevelGuide';
+import { AccountNav } from '../components/AccountNav';
 import './account.css';
 
 const levels = cefrLevels;
@@ -148,9 +150,9 @@ export function RegisterPage({ onRegistered }: { onRegistered: (user: UserRespon
   </Podium>;
 }
 
-export function ProfilePage({ onSignOut }: { onSignOut: () => void }) {
+export function ProfilePage({ atHistory, onSignOut }: { atHistory: boolean; onSignOut: () => void }) {
   const { session } = useSession();
-  return session ? <SignedInProfile key={session.user.id} onSignOut={onSignOut} /> : <SampleProfile />;
+  return session ? <SignedInProfile key={session.user.id} atHistory={atHistory} onSignOut={onSignOut} /> : <SampleProfile />;
 }
 
 function SampleProfile() {
@@ -174,7 +176,7 @@ function SampleProfile() {
   </div>;
 }
 
-function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
+function SignedInProfile({ atHistory, onSignOut }: { atHistory: boolean; onSignOut: () => void }) {
   const [profile, setProfile] = useState<ProfileResponse>();
   const [loadError, setLoadError] = useState('');
   const [reload, setReload] = useState(0);
@@ -220,8 +222,7 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
     }
   }
 
-  const isAdmin = session?.user.role === 'ADMIN';
-  return <form ref={form} className="account-page profile-page account-form" noValidate onSubmit={submit} aria-busy={pending || !profile}>
+  return <><form ref={form} className="account-page profile-page account-form" noValidate onSubmit={submit} aria-busy={pending || !profile}>
     <PageHeading title="Your profile" />
     {loadError && <div className="note note-error" role="alert"><p className="small field-error">{loadError}</p>
       <button type="button" className="action action-text" onClick={() => setReload(reload + 1)}>Try again</button></div>}
@@ -250,12 +251,7 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
         <button type="submit" className="action action-primary" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button>
       </div>
     </>}
-    <nav className="account-secondary" aria-label="Account settings">
-      <ActionLink to="/forgot-password" variant="text">Change password</ActionLink>
-      <ActionLink to="/account/sessions" variant="text">Active sessions</ActionLink>
-      <ActionLink to="/account/delete" variant="text">Delete account</ActionLink>
-      {isAdmin && <ActionLink to="/admin/users" variant="text">Manage accounts</ActionLink>}
-      <button type="button" className="action action-text" onClick={onSignOut}>Sign out</button>
-    </nav>
-  </form>;
+    <AccountNav current="/profile" onSignOut={onSignOut} />
+  </form>
+  <ProfileHistory goTo={atHistory && Boolean(profile || loadError)} /></>;
 }

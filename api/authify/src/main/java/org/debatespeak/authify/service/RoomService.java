@@ -268,11 +268,10 @@ public class RoomService {
         RoomEntity room = locked(id);
         Instant now = Instant.now();
         applyTime(room, now);
+        RoomParticipantEntity seat = requireSeat(room, user);
         if (!"READY".equals(room.getStatus())) {
             throw conflict("invalid_room_state");
         }
-
-        RoomParticipantEntity seat = requireSeat(room, user);
         seat.setReady(true);
         seat.setInput(input);
         participants.save(seat);
@@ -298,10 +297,10 @@ public class RoomService {
         RoomEntity room = locked(id);
         Instant now = Instant.now();
         applyTime(room, now);
+        RoomParticipantEntity seat = requireSeat(room, user);
         if (!"READY".equals(room.getStatus())) {
             throw conflict("invalid_room_state");
         }
-        RoomParticipantEntity seat = requireSeat(room, user);
         seat.setReady(false);
         seat.setInput(null);
         participants.save(seat);

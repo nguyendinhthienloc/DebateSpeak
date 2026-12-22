@@ -3,7 +3,7 @@ export const roomStatuses = ['LOBBY', 'READY', 'LIVE', 'ENDED', 'CANCELLED'] as 
 export type RoomStatus = typeof roomStatuses[number];
 export type Side = 'FOR' | 'AGAINST';
 export type InputMode = 'VOICE' | 'TYPE';
-export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CANCELLED' | 'EXPIRED';
+export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'CANCELLED' | 'EXPIRED';
 export type RoomFormat = 'FREE_FLOW' | 'TIMED_TURNS';
 
 export interface Participant {
@@ -14,6 +14,9 @@ export interface Participant {
   ready: boolean;
   input: InputMode | null;
 }
+
+/** A request for 2 more minutes in free flow. An expired request reads DECLINED. */
+export interface Extension { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: string }
 
 export interface RoomSnapshot {
   id: string;
@@ -29,6 +32,8 @@ export interface RoomSnapshot {
   ended_by: string | null;
   server_now: string;
   participants: Participant[];
+  /** `null` until someone asks; missing when the server does not support it, and then it is never offered. */
+  extension?: Extension | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,6 +71,30 @@ function isTopic(value: unknown): value is Topic {
 
 export function isTopicList(value: unknown): value is { topics: Topic[] } {
   return isRecord(value) && Array.isArray(value.topics) && value.topics.every(isTopic);
+}
+
+/** One finished debate in the caller's own history. There is no score or result field. */
+export interface DebateRow {
+  room_id: string;
+  motion: string;
+  partner_name: string | null;
+  side: Side;
+  started_at: string;
+  ended_at: string;
+  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED';
+  report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+}
+
+export interface DebatePage { debates: DebateRow[]; next_page: number | null }
+
+function isDebateRow(value: unknown): value is DebateRow {
+  return isRecord(value) && typeof value.room_id === 'string' && typeof value.motion === 'string'
+    && typeof value.started_at === 'string' && typeof value.ended_at === 'string';
+}
+
+export function isDebatePage(value: unknown): value is DebatePage {
+  return isRecord(value) && Array.isArray(value.debates) && value.debates.every(isDebateRow)
+    && (value.next_page === null || typeof value.next_page === 'number');
 }
 
 /** What an invite code shows before joining. `room_id` is set only when the caller is already seated. */

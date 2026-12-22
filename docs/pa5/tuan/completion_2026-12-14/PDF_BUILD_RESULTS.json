@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-14",
+  "bounds_tolerance_pt": 0.5,
+  "builder": "report/pdf/build.py via Pandoc/latexmk",
+  "results": [
+    {
+      "source": "docs/pa5/tuan/LOCAL_COMPLETION_2026-12-14.md",
+      "source_sha256": "f92ea3ed3794e2e99506f34eed27fb4d6a5b993d312957dc170b6af511c4d42c",
+      "pdf_sha256": "b87a04dff6e2fd74ed4d4a362cbeaedae9f848f72ff32d4b17ca37a7a84d4050",
+      "pages": 3,
+      "text_chars": 8143,
+      "date_present": true,
+      "overflow": [],
+      "last_definition_pages": []
+    },
+    {
+      "source": "docs/pa5/test_cases/tuan_ai_analysis.md",
+      "source_sha256": "cd1c2d159154ab61dedd9bcde935a4bc188876bc2c71cda0940471b825bb3094",
+      "pdf_sha256": "452f9f5fe33e5d68efde91ca6d4ff090783408c6bb50903148c69a99c5fae2c9",
+      "pages": 19,
+      "text_chars": 41778,
+      "date_present": true,
+      "overflow": [],
+      "last_definition_pages": [
+        7
+      ]
+    }
+  ]
+}

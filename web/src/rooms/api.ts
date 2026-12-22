@@ -1,5 +1,5 @@
 import { clearSession, getAccessToken } from '../auth/session';
-import { isMediaToken, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type InputMode, type MediaToken, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
+import { isDebatePage, isMediaToken, isRoomPreview, isRoomSnapshot, isTopicList, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type RoomPreview, type RoomSnapshot, type Topic, type TypedTurn } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -44,6 +44,10 @@ export async function listTopics(signal: AbortSignal): Promise<Topic[]> {
   return (await request('/topics', 'GET', isTopicList, signal)).topics;
 }
 
+export function listDebates(page: number, signal: AbortSignal): Promise<DebatePage> {
+  return request(`/me/debates?page=${page}`, 'GET', isDebatePage, signal);
+}
+
 export function createRoom(input: CreateRoomInput, signal: AbortSignal): Promise<RoomSnapshot> {
   return request('/rooms', 'POST', isRoomSnapshot, signal, input);
 }
@@ -78,8 +82,14 @@ export function getMediaToken(id: string, signal: AbortSignal): Promise<MediaTok
   return request(`/rooms/${encodeURIComponent(id)}/token`, 'POST', isMediaToken, signal, {});
 }
 
-export function endRoom(id: string, reason: 'MANUAL' | 'DISCONNECT', signal: AbortSignal): Promise<RoomSnapshot> {
+export function endRoom(id: string, reason: 'MANUAL' | 'DISCONNECT' | 'CONCEDED', signal: AbortSignal): Promise<RoomSnapshot> {
   return request(`/rooms/${encodeURIComponent(id)}/end`, 'POST', isRoomSnapshot, signal, { reason });
+}
+
+export type ExtensionAction = 'REQUEST' | 'ACCEPT' | 'DECLINE';
+
+export function extendRoom(id: string, action: ExtensionAction, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/extension`, 'POST', isRoomSnapshot, signal, { action });
 }
 
 export function sendTurn(id: string, text: string, signal: AbortSignal): Promise<TypedTurn> {

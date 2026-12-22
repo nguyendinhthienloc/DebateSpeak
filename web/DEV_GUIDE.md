@@ -15,7 +15,7 @@ Branch `feature/SCRUM-xx-typed-turns`. It builds on
 | Wrap up (SCRUM-63) | **Debate finished** on the stage: how it ended, partner, length; the feedback report is marked "coming in a later release" | `room-wrap.spec.ts` |
 | Live audio settings (SCRUM-63) | Gear in the dock: microphone and speaker pickers, live mic meter, partner volume; "Your microphone stopped" alert with a truthful Mute button; a **No microphone found** notice offering **Type instead** (lobby and stage); the lobby test only needs the mic allowed, and the mic picked there is used in the debate | `room-audio-settings.spec.ts`, `room-audio.spec.ts`, `room-agree.spec.ts` |
 | Typed turns | **Type instead** of the microphone test; a **Typed turns** panel (500 characters, plain text, kept after reload); a voice debater can open it with **Type** | `room-type.spec.ts` |
-| Mock API | `web/mock-local/`: auth, rooms and typed turns in memory, two accounts | Used by sections 2 to 5 |
+| Mock API | `web/mock-local/`: auth, accounts, admin, rooms, typed turns and a stand-in for LiveKit in memory, four accounts | Used by sections 2 to 5 |
 | Docs | [API_CONTRACT.md](API_CONTRACT.md) lists every room endpoint the backend must build; auth docs moved to [docs/api/](../docs/api/fg01-auth-contract.md); this guide | |
 
 Nothing here needs a backend change to merge: all room endpoints are still
@@ -46,18 +46,33 @@ memory. It runs only with the dev server and is never part of `npm run build`.
 npm run dev -- --config mock-local/vite.mock.config.ts
 ```
 
-Open `http://localhost:5174`. Accounts: `linh@example.com` and
-`sam@example.com`, password `debate-practice`. You can register more.
+Four accounts, all with password `debate-practice`. Give each person their own
+address and they stay signed in separately, in ordinary tabs of one browser:
 
-- **Use two browser windows that do not share cookies**, for example a normal
-  window and a private one. Two tabs in the same window become the same user
-  after a reload.
+| Person | Address | Email |
+| --- | --- | --- |
+| Linh, learner | `http://linh.localhost:5174` | `linh@example.com` |
+| Sam, learner | `http://sam.localhost:5174` | `sam@example.com` |
+| Mai, learner | `http://mai.localhost:5174` | `mai@example.com` |
+| Alex, admin | `http://alex.localhost:5174` | `alex@example.com` |
+
+That is enough for two rooms at once, or a third person at a full room. You can
+register more accounts.
+
+- **An address is only a separate cookie jar.** Any account can sign in at any of
+  them. Two tabs at the same address become the same user after a reload. If a
+  browser does not open `*.localhost`, use a normal and a private window.
+- **An invite link keeps the sender's address.** When Linh copies a link, change
+  `linh` to `sam` before opening it as Sam, or use the code.
 - Data lives in memory and resets when the server restarts.
-- Mocked: sign in, register, refresh, sign out, profile, the sessions list,
-  topics, every room endpoint and typed turns.
-- Not mocked: the LiveKit token, so the live stage always says
-  "Audio is not connected. Try again". Also revoking a session, account
-  deletion and admin.
+- Mocked: sign in, register, refresh, sign out, profile, sessions and signing
+  one out, account deletion, admin find/suspend/reactivate, topics, every room
+  endpoint and typed turns.
+- Mocked without sound: the LiveKit connection (`mock-local/mockAudio.ts`). The
+  browser opens the real microphone and shows its level, and the partner sees
+  who is here, muted or speaking, and points of information. **You cannot hear
+  each other**; that needs LiveKit.
+- Not mocked: account recovery by email.
 - Rooms waiting for a partner or for Ready expire after 30 minutes.
 
 ## 3. Demo the microphone check
@@ -98,14 +113,18 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | Both click **I'm ready** | A 3-second countdown in both windows, then the stage |
 | Watch the clock | A progress bar and exact digits, the same in both windows |
 | Create the room with **Timed turns** | The phase and who holds the turn: Opening, Rebuttal, Cross-talk, Closing (390 seconds in all) |
+| Timed turns, both with a microphone | Off-turn, the status reads "Muted · Linh's turn" and Mute becomes **Stay muted**; press it and your mic does not open at your turn. "Your turn ends in 5 seconds" and "Your mic opens in 5 seconds" come before each change |
+| Off-turn in Opening or Rebuttal, after 10 seconds: **Offer a point** | The partner gets a card with **Accept** and **Decline** for 10 seconds. Accept opens your mic for 15 seconds |
 | **End debate**, then **Keep debating** | The question closes; nothing ends |
 | **End debate**, then **End for both of you** | Both see **Debate finished**, "You ended the debate." for the one who ended it |
+| **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. The real backend refuses this until the change in [API_CONTRACT.md](API_CONTRACT.md) |
+| Free flow: **End debate**, **Ask for 2 more minutes** | The partner gets a card with **Accept** and **Not now** for up to 20 seconds. Accept: "2 minutes added" and both clocks move. One request per debate. Mock only: the real backend does not have it yet, so the button is hidden there |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
+| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens Profile at **Debate history**. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
 | On **Debate finished** | Partner and length, "Feedback report: coming in a later release", **Back to home** and **Set up another room** |
 
 Needs LiveKit, so only the automated tests cover it for now: hearing the
-partner, **Mute**, the speaking spotlight, connection quality, the 60-second
-partner wait, and **Turn on sound** when the browser blocks playback. Run
+partner, partner volume, connection quality, and **Turn on sound** when the browser blocks playback. Run
 `npx playwright test tests/room-live.spec.ts tests/room-audio.spec.ts`.
 
 ## 5. Demo typed turns
@@ -230,3 +249,12 @@ npm run test:e2e
 One file: `npx playwright test tests/room-type.spec.ts` (add `--headed` to
 watch). Tests mock all HTTP, the microphone and LiveKit, so no API is needed.
 They reuse a dev server already on port 5173.
+
+**Four people on the mock API.** This walk signs in all four accounts, runs two
+rooms at once, and tries a full room, a typed debate, timed turns by voice with
+a point of information, sessions, suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
+pictures of each screen in `test-results/mock/`:
+
+```powershell
+npx playwright test --config mock-local/playwright.config.ts
+```

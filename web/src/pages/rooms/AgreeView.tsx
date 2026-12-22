@@ -122,15 +122,15 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
       </section>
     </div>
     <div className="action-bar action-bar-sticky">
+      <p id="ready-hint" className="small muted action-bar-note">
+        {me?.ready ? 'You are ready. The debate starts when you both are.' : 'Tick the box and test your microphone, or choose Type instead.'}
+      </p>
+      {failed && <p className="small field-error action-bar-note" role="alert">That did not go through. Try again.</p>}
       {me?.ready
         ? <button type="button" className="action action-secondary" onClick={notReady}>Not ready yet</button>
         : <button type="button" className="action action-primary" disabled={!canBeReady || pending} aria-describedby="ready-hint" onClick={ready}>I'm ready</button>}
       <button type="button" className="action action-text" onClick={leave}>Leave room</button>
     </div>
-    <p id="ready-hint" className="small muted">
-      {me?.ready ? 'You are ready. The debate starts when you both are.' : 'Tick the box and test your microphone, or choose Type instead.'}
-    </p>
-    {failed && <p className="small field-error" role="alert">That did not go through. Try again.</p>}
     {noMic && !typing && <NoMicNotice onType={typeNow} onDismiss={() => setNoMic(false)} />}
   </div>;
 }

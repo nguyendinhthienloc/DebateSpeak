@@ -1,0 +1,279 @@
+{
+  "algorithm": "SHA-256; CRLF normalized to LF; sorted path/hash entries as canonical JSON",
+  "source_digest": "0b8e84819241a3ac38a4b6d32569306c989fc29f22fcfbad6a27be4ee17cef7f",
+  "entries": [
+    {
+      "path": ".dockerignore",
+      "sha256_lf": "1ff1d4b4a4f8e123d03d78a65bd9f6c296a477c07a195ad99a44e115b9b853e1"
+    },
+    {
+      "path": ".env.example",
+      "sha256_lf": "ff18f05c652ca9a520eea689b2a5e4922146c9cf922fc819a1c022c13b595507"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256_lf": "5fcae67c980d48d066c4f0ff8ee743e8a7f39858ecd02f8d6d8c4ac2e9a2bf24"
+    },
+    {
+      "path": "Dockerfile.analysis",
+      "sha256_lf": "ea040babd65e1b9f67ac66a6e5bc149bca6143ff32a8d079746b6c102b57f32d"
+    },
+    {
+      "path": "api/app/__init__.py",
+      "sha256_lf": "927f3613783cc2e9ec77181cb4d95f65ee873fc6dc9c89d0410fa0ce08543a9c"
+    },
+    {
+      "path": "api/app/adapters/__init__.py",
+      "sha256_lf": "bb03c94d55736672ea104f51e579c00012b38dfdf4c5b20e5ccf5c2898a768f1"
+    },
+    {
+      "path": "api/app/adapters/llm.py",
+      "sha256_lf": "1a5fab567bf7151d970cf37217ae8ab85643b8153b0fc61d02d7dd5b91c1d4be"
+    },
+    {
+      "path": "api/app/adapters/stt.py",
+      "sha256_lf": "a795205024400386cb20f5527af72ba6283cea8d79f9da166fa5686b526fd97e"
+    },
+    {
+      "path": "api/app/config.py",
+      "sha256_lf": "a4eb4828253a7891bbd9e2b6cc2deb47402edafb76c4b9422ddace27e0b1ed2e"
+    },
+    {
+      "path": "api/app/domain/__init__.py",
+      "sha256_lf": "5408e6d5e1751507cf73865fc54dddf929f3fe02905fef432e7271d16409a029"
+    },
+    {
+      "path": "api/app/domain/grounding.py",
+      "sha256_lf": "7c817c2baa4d524ba954900ba53c10bcc6d2e7a5620050933c9acd10d206a408"
+    },
+    {
+      "path": "api/app/domain/rooms.py",
+      "sha256_lf": "684a34d31f3ccba46ff0e361a25f12749830ff2e0525edcaeafa11b92ce4f870"
+    },
+    {
+      "path": "api/app/main.py",
+      "sha256_lf": "351eabbb2dbf54487909508cd4d72cd6f0f67c14c1fcdeabbfccf898e4db48ef"
+    },
+    {
+      "path": "api/pyproject.toml",
+      "sha256_lf": "98923e80541c3149fb539821dd77656163dcc73c3424774b890690394d802a59"
+    },
+    {
+      "path": "compose.analysis.yml",
+      "sha256_lf": "9ee1551e4fd36c86ac1891a45973668b2b3667d26a5d3fadfe1902dc42a6175a"
+    },
+    {
+      "path": "ruff.toml",
+      "sha256_lf": "fb8f24d65d0ba524736bc80d16e0cb915799707df9df1c658426ef616aa60dea"
+    },
+    {
+      "path": "scripts/analysis_evaluate.py",
+      "sha256_lf": "c0b6500d906dccf427811fb2497f2828b21a1a6ce8ee63f11cf30e1ca9363a3f"
+    },
+    {
+      "path": "scripts/analysis_review.py",
+      "sha256_lf": "19e0e51764734914d8d592f5537ea75d738867bee771110271b3f93820bad24a"
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha256_lf": "467d487aa2b9ff78e543cf0b00ab9426104fd7861612a5c08fd6cc47293b3848"
+    },
+    {
+      "path": "tests/fixtures/analysis_provider_stub.py",
+      "sha256_lf": "217a38b1c27b81a9f4704aa6bfe27c08160dbd3a48900644a11712d68a92461a"
+    },
+    {
+      "path": "tests/integration/test_analysis_process.py",
+      "sha256_lf": "30f662bdf1ae150cbde83ee78c3564afacaf1e8fc8cfbef5a9b7fb65494c28cc"
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "sha256_lf": "4072ccdab2157ba3069dc1cee5ed69b53e35e1a2b869ecc6a004d7620e5dca5d"
+    },
+    {
+      "path": "tests/unit/test_analysis_engine.py",
+      "sha256_lf": "78e76b6d4da928c8319ebcaac42f0ecec2ac638e28b641a245db2a9fea496918"
+    },
+    {
+      "path": "tests/unit/test_analysis_golden.py",
+      "sha256_lf": "b00d5a8a447cbf478db9b16d7a980634dd01efb3d6011b9d63b4c1ef70f691cc"
+    },
+    {
+      "path": "tests/unit/test_analysis_lifecycle.py",
+      "sha256_lf": "2846961e700c399fff3cb26bf6555b900eea9d101fc3a3e47e519ed676d59f82"
+    },
+    {
+      "path": "tests/unit/test_analysis_pipeline.py",
+      "sha256_lf": "276d6bb508dde3554e352d9d1de8c00eb30e5b00ac7b46b3b709b309a1e10028"
+    },
+    {
+      "path": "tests/unit/test_analysis_projection.py",
+      "sha256_lf": "81cce0f71b559475eb94b3a879b3c758c8d43e64d892271d88f9d3788c830c9f"
+    },
+    {
+      "path": "tests/unit/test_analysis_redis.py",
+      "sha256_lf": "072656301e9b3bf85aa4f1a1cb2be889a93595240b2c9a0649cbd6f917f15b78"
+    },
+    {
+      "path": "tests/unit/test_analysis_refinements.py",
+      "sha256_lf": "40441d742e66d333b787f7f9c6826c9da9130b733f0490409df345646a8a7802"
+    },
+    {
+      "path": "tests/unit/test_analysis_service.py",
+      "sha256_lf": "de3caf779b27a60593b7e44e3efd0181251d5806e01356f61db7be4001336043"
+    },
+    {
+      "path": "tests/unit/test_analysis_telemetry.py",
+      "sha256_lf": "45b33915633c90edabaa6216261aa3dd0f3f88dc9480d1f031db38c301d1f95b"
+    },
+    {
+      "path": "tests/unit/test_architecture_invariants.py",
+      "sha256_lf": "7aaa2f492c937dc93495d5164c00c7ea72406320aa4a9c345e43877631f0032e"
+    },
+    {
+      "path": "tests/unit/test_audio_pipeline.py",
+      "sha256_lf": "1e8dccb9850640e7e36ff88e3bc5289a68b5d5b996f32e01be2c650999afe50b"
+    },
+    {
+      "path": "tests/unit/test_fact_check.py",
+      "sha256_lf": "38dc3dce3c43858f864275c4458c733b440b1a796b5bf184c9d31c961f618ecf"
+    },
+    {
+      "path": "tests/unit/test_grounding.py",
+      "sha256_lf": "7d4d5636d6c38bb38cfd4a919598a02aad748e39c01c186893f6203266959d64"
+    },
+    {
+      "path": "tests/unit/test_health.py",
+      "sha256_lf": "0cb8ddd771ee31d21430cf54975b9bb64af34a37116c47093df8ec9a8028e821"
+    },
+    {
+      "path": "tests/unit/test_llm_adapter.py",
+      "sha256_lf": "4b2c408c6576e05467748c1cbe242230d8d84bf9cbbff2e4a0b111f66aa6d394"
+    },
+    {
+      "path": "tests/unit/test_room_state_machine.py",
+      "sha256_lf": "32c33be2f3c39cef55c4e21830e668ef2a47528efb1306b5c28fc3011d764618"
+    },
+    {
+      "path": "tests/unit/test_stt_adapter.py",
+      "sha256_lf": "54914b3677a7e5f3f3c0eac5e8c5e7cb26faa6a2eb679dd7414278e5abfaeeb3"
+    },
+    {
+      "path": "workers/__init__.py",
+      "sha256_lf": "5e150fdd8092ddb66ba7d766396fdcbfb99e13b4f113ccf48b70f62f5fb7c626"
+    },
+    {
+      "path": "workers/analysis/__init__.py",
+      "sha256_lf": "ee3ce3a3471e94098567324f73af253a7f5ce17ca40c2d28d5b4976706cf27b5"
+    },
+    {
+      "path": "workers/analysis/claims.py",
+      "sha256_lf": "f6e2e7e1bf33d3a670058eca1c5081b4968a0b0d1bdbb3acdfdb792eb0f8c1ca"
+    },
+    {
+      "path": "workers/analysis/coaches.py",
+      "sha256_lf": "0e67260712c045a43a07b39dc83aa8f289957b314a9e8daa78b4500d3fa324de"
+    },
+    {
+      "path": "workers/analysis/fact_check/__init__.py",
+      "sha256_lf": "8207313f875b2006ac15247e1c3e4df7c632a4a48c36eca99c060c226245840c"
+    },
+    {
+      "path": "workers/analysis/fact_check/__main__.py",
+      "sha256_lf": "fbf5260c8a5ee228ddcd3cf39751517bf1bf49681c440b354e66a51e94cdc3a2"
+    },
+    {
+      "path": "workers/analysis/fact_check/config.py",
+      "sha256_lf": "01a13da7301ea81d3f0ef524fdc856e58c5aaaca0a241520da064cc4c1e42c4e"
+    },
+    {
+      "path": "workers/analysis/fact_check/contract.py",
+      "sha256_lf": "7d60b696a6c353f4d118e112cb92be89978a05624d41cbcedf9fe4dea1a0407c"
+    },
+    {
+      "path": "workers/analysis/fact_check/llm.py",
+      "sha256_lf": "9c381acc3e09611982d94cafc437fad50f2b53115f1ba6d4d74128d4407047e3"
+    },
+    {
+      "path": "workers/analysis/fact_check/prompts.py",
+      "sha256_lf": "afc8b4cc6533e53f0ef67b9e2ec1d6805048da9134c5427e81699faaccb14d57"
+    },
+    {
+      "path": "workers/analysis/fact_check/sanitize.py",
+      "sha256_lf": "2b5be24675054cbce234ecc6c6b1165a1310b48d59f3129161331e87709b60a0"
+    },
+    {
+      "path": "workers/analysis/fact_check/search.py",
+      "sha256_lf": "14786d7db8c602a0300f9a305aee0f82db2fc2a6d9adca1de7ffb160cf2dda9f"
+    },
+    {
+      "path": "workers/analysis/fact_check/stage.py",
+      "sha256_lf": "b6026794735453dda147cbe7bff5cbf0090e0026addccd4286503f370cfbf703"
+    },
+    {
+      "path": "workers/analysis/factcheck_bridge.py",
+      "sha256_lf": "8a820a1fc22d5acc13251e93c432bf5d075b6a2d3f793e67ffb789572435181a"
+    },
+    {
+      "path": "workers/analysis/judging.py",
+      "sha256_lf": "80c087cebf15fd241739f8d8b3fd9c0398a5010ced05d245642c5bbc180372cd"
+    },
+    {
+      "path": "workers/analysis/learning.py",
+      "sha256_lf": "6635caad0f7570739aab5b78a1cb0fabc7c565c1a869756a4a12e394b9acb1ea"
+    },
+    {
+      "path": "workers/analysis/lifecycle.py",
+      "sha256_lf": "d77c6a5cbdae2b2a0120a43348e7969a7cc89a4cb298292967289a5f601a62e0"
+    },
+    {
+      "path": "workers/analysis/models.py",
+      "sha256_lf": "ffd75191b1f6fd5a42987c02145bd1f31e744ebbd7c142eaa47ccb58b0dc0fa9"
+    },
+    {
+      "path": "workers/analysis/pipeline.py",
+      "sha256_lf": "3cddd2e8c33f108172e74bcb620de2581efd8c78eabbcdc8f68bf44241a1faa4"
+    },
+    {
+      "path": "workers/analysis/projection.py",
+      "sha256_lf": "a4a5ca00f7f71d546a936e911859742863d96733574a1cd9e0a9b7571ce3f7e8"
+    },
+    {
+      "path": "workers/analysis/prompts.py",
+      "sha256_lf": "ff68e2f2061926690719bc0e4a6950af7df5acdb8f3661c7ce58f1dd7fb6065d"
+    },
+    {
+      "path": "workers/analysis/provider.py",
+      "sha256_lf": "970d0384406ed1587f05454972bcc91b5a98e305713d03cf14ed165e1e101989"
+    },
+    {
+      "path": "workers/analysis/service.py",
+      "sha256_lf": "e3ae2fe94102a5cc3b432c9ea6675ef042eba9259029d53d4ce4331a52707248"
+    },
+    {
+      "path": "workers/analysis/store.py",
+      "sha256_lf": "e4ff098731575eebad61f93fad57455ad6dba75d3ad946e1179a47d3130b84c1"
+    },
+    {
+      "path": "workers/analysis/telemetry.py",
+      "sha256_lf": "a7321638dc4cfcf791782303fae0f6a748fcb818d85929f8f5a70e2d77d2fce9"
+    },
+    {
+      "path": "workers/analysis/usage_audit.py",
+      "sha256_lf": "966c8dd24e6cf2fa3a58968d6a02dab52eded81446463202afb095937b5b2791"
+    },
+    {
+      "path": "workers/analysis/worker.py",
+      "sha256_lf": "2c020bd70fa3dc554a4dde09b56bf49bec71ee24ebefe3b79a6447e6f047cfbf"
+    },
+    {
+      "path": "workers/audio_pipeline.py",
+      "sha256_lf": "82c86502858cd628ad25297671c1c10c618025436cc1d79ba36e3b1807f0da7a"
+    },
+    {
+      "path": "workers/health.py",
+      "sha256_lf": "e8b8707e1d33f6e220ab43b61dc940eea35b895be83235081981c9e726027553"
+    }
+  ],
+  "tested_scope": "Current pr84 working tree before evidence-only commit; based on a3f9719c48d6a587b574d8acd7c8f68508c15e1e; no external providers."
+}

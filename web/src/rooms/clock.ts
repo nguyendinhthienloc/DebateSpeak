@@ -32,16 +32,23 @@ export function countdownLeft(room: RoomSnapshot, serverNowMs: number): number {
   return Math.max(0, Math.ceil((Date.parse(room.started_at) - serverNowMs) / 1000));
 }
 
+/** How long a finished debate ran, in words. */
+export function debateLength(startedAt: string, endedAt: string): string {
+  const minutes = Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000);
+  if (minutes < 1) return 'Under a minute';
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
 export function formatClock(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** The phase running after `elapsedSeconds`, and the seconds left in it. Undefined once all phases are over. */
-export function phaseAt(elapsedSeconds: number): { phase: Phase; turnLeft: number } | undefined {
+/** The phase running after `elapsedSeconds`, its place in `timedPhases`, and the seconds left in it. Undefined once all phases are over. */
+export function phaseAt(elapsedSeconds: number): { phase: Phase; index: number; turnLeft: number } | undefined {
   let start = 0;
-  for (const phase of timedPhases) {
-    if (elapsedSeconds < start + phase.seconds) return { phase, turnLeft: start + phase.seconds - Math.max(elapsedSeconds, start) };
+  for (const [index, phase] of timedPhases.entries()) {
+    if (elapsedSeconds < start + phase.seconds) return { phase, index, turnLeft: start + phase.seconds - Math.max(elapsedSeconds, start) };
     start += phase.seconds;
   }
   return undefined;

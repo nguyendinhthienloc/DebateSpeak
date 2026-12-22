@@ -1,0 +1,252 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+// The mock keeps its data between tests, so they run in order and the account-changing one comes last.
+test.describe.configure({ mode: 'serial' });
+
+const password = 'debate-practice';
+
+/** Opens a person's own address (its cookies are separate) in a new tab and signs in. */
+async function signIn(context: BrowserContext, name: string, secret = password) {
+  const page = await context.newPage();
+  await page.goto(`http://${name}.localhost:5175/#/sign-in`);
+  await submit(page, name, secret);
+  return page;
+}
+
+async function submit(page: Page, name: string, secret = password) {
+  await page.getByLabel('Email', { exact: true }).fill(`${name}@example.com`);
+  await page.getByLabel('Password', { exact: true }).fill(secret);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+/** One desktop and one phone picture of the same screen. */
+async function bothSizes(page: Page, path: (size: string) => string) {
+  await page.screenshot({ path: path('desktop'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: path('phone') });
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+const go = (page: Page, hash: string) => page.evaluate(next => { window.location.hash = next; }, hash);
+
+async function createRoom(page: Page) {
+  await go(page, '/rooms/new');
+  await page.getByRole('button', { name: 'Create room', exact: true }).click();
+  const code = page.locator('.invite-code');
+  await expect(code).toBeVisible();
+  return (await code.innerText()).replace(/\s/g, '');
+}
+
+async function join(page: Page, code: string) {
+  await go(page, `/join/${code}`);
+  await page.getByRole('button', { name: 'Take the open seat', exact: true }).click();
+  await expect(page.getByTestId('room-view')).toHaveAttribute('data-status', 'READY');
+}
+
+async function readyByTyping(page: Page) {
+  await page.getByRole('button', { name: 'Type instead', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'I agree for this debate' }).check();
+  await page.getByRole('button', { name: "I'm ready", exact: true }).click();
+}
+
+test('four tabs of one browser stay four people after a reload', async ({ context }) => {
+  const people = [];
+  for (const name of ['linh', 'sam', 'mai', 'alex']) {
+    const page = await signIn(context, name);
+    await expect(page).toHaveURL(/#\/home$/);
+    people.push(page);
+  }
+  for (const [index, name] of ['Linh', 'Sam', 'Mai', 'Alex'].entries()) {
+    await people[index].reload();
+    await expect(people[index].getByText(`Signed in as ${name}`, { exact: true })).toBeVisible();
+    // Browsers offer the microphone only on a secure address.
+    expect(await people[index].evaluate(() => window.isSecureContext && 'mediaDevices' in navigator)).toBe(true);
+  }
+});
+
+test('two rooms run at once, and a third person is refused', async ({ context }, info) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  const sam = await signIn(context, 'sam');
+  const mai = await signIn(context, 'mai');
+  const alex = await signIn(context, 'alex');
+  for (const page of [linh, sam, mai, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await expect(linh.locator('.history-row')).toHaveCount(3);
+  await shot(linh, '1-home');
+  await expect(alex.getByText('No debates yet. Your first one will appear here.', { exact: true })).toBeVisible();
+  await shot(alex, '1a-home-empty');
+  await go(linh, '/rooms/new');
+  await expect(linh.getByRole('button', { name: 'Create room', exact: true })).toBeVisible();
+  await shot(linh, '2-create');
+
+  const first = await createRoom(linh);
+  await shot(linh, '3-invite');
+  await join(sam, first);
+  await go(mai, `/join/${first}`);
+  await expect(mai.getByText('This room already has two debaters')).toBeVisible();
+  await shot(mai, '4-room-full');
+
+  const second = await createRoom(mai);
+  await join(alex, second);
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await shot(linh, '5-agree');
+
+  await readyByTyping(linh);
+  await readyByTyping(sam);
+  await expect(linh.getByText('Typed debate · no audio', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(linh.getByTestId('countdown')).toHaveCount(0, { timeout: 8000 });
+  // The other pair is still deciding: one room going live changes nothing in the other.
+  await expect(alex.getByTestId('room-view')).toHaveAttribute('data-status', 'READY');
+
+  await sam.getByRole('textbox', { name: 'Type your turn' }).fill('Cities were here before cars.');
+  await sam.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(linh.getByTestId('spotlight-text')).toHaveText('Cities were here before cars.', { timeout: 8000 });
+  await shot(linh, '6-live');
+
+  // Linh asks for more time; Sam accepts, and both clocks move past the 10 minutes they started with.
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await shot(linh, '6a-end-choices');
+  await linh.getByRole('button', { name: 'Ask for 2 more minutes', exact: true }).click();
+  await expect(linh.getByText('Asked Sam for 2 more minutes', { exact: true })).toBeVisible();
+  await linh.screenshot({ path: info.outputPath('6b-asked.png') });
+  const more = sam.getByRole('group', { name: 'Linh asks for 2 more minutes', exact: true });
+  await expect(more).toBeVisible({ timeout: 7000 });
+  await shot(sam, '6c-more-time');
+  await more.getByRole('button', { name: 'Accept', exact: true }).click();
+  for (const page of [linh, sam]) {
+    await expect(page.getByText('2 minutes added', { exact: true })).toBeVisible({ timeout: 4000 });
+    await expect(page.getByTestId('clock-digits')).toHaveText(/^1[01]:/);
+  }
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(sam.getByText('Linh ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(sam, '7-wrap');
+
+  // The second pair finishes with a concession.
+  await readyByTyping(mai);
+  await readyByTyping(alex);
+  await expect(alex.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await alex.getByRole('button', { name: 'End debate', exact: true }).click();
+  await shot(alex, '8-end-choices');
+  await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
+  await shot(alex, '9-concede');
+  await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
+  await expect(alex.getByText('You conceded the motion.', { exact: true })).toBeVisible();
+  await expect(mai.getByText('Alex conceded the motion.', { exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(mai, '10-conceded');
+
+  // The debate that just ended is the newest row for both, and Linh's 24 debates take two pages.
+  await go(alex, '/profile');
+  await expect(alex.locator('.history-row')).toHaveCount(1);
+  await expect(alex.locator('.history-row')).toContainText('Conceded');
+  await go(linh, '/home');
+  await linh.getByRole('link', { name: 'See all', exact: true }).click();
+  await expect(linh.getByRole('heading', { name: 'Debate history', exact: true })).toBeFocused();
+  await expect(linh.locator('.history-row')).toHaveCount(20);
+  await shot(linh, '11-history');
+  await linh.getByRole('button', { name: 'Show more', exact: true }).click();
+  await expect(linh.locator('.history-row')).toHaveCount(24);
+});
+
+test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
+  test.setTimeout(150_000);
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const linh = await signIn(context, 'linh');
+  const sam = await signIn(context, 'sam');
+  for (const page of [linh, sam]) await expect(page).toHaveURL(/#\/home$/);
+  await go(linh, '/rooms/new');
+  await linh.getByRole('radio', { name: 'Timed turns', exact: true }).check({ force: true });
+  await linh.getByRole('radio', { name: 'For', exact: true }).check({ force: true });
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.locator('.invite-code')).toBeVisible();
+  await join(sam, (await linh.locator('.invite-code').innerText()).replace(/\s/g, ''));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  for (const page of [linh, sam]) {
+    await page.bringToFront();
+    await page.getByRole('checkbox', { name: 'I agree for this debate' }).check();
+    await page.getByRole('button', { name: 'Test microphone', exact: true }).click();
+    const ready = page.getByRole('button', { name: "I'm ready", exact: true });
+    await expect(ready).toBeEnabled({ timeout: 10_000 });
+    await ready.click();
+  }
+
+  // Opening, For: Linh speaks and Sam is muted by the turn.
+  await expect(linh.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
+  await shot(sam, '1-turn-muted');
+
+  await sam.getByRole('button', { name: 'Offer a point', exact: true }).click({ timeout: 20_000 });
+  const card = linh.getByRole('group', { name: 'Sam offers a point', exact: true });
+  await expect(card).toBeVisible();
+  await shot(linh, '2-point-card');
+  await card.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(sam.getByText('Your point · mic on', { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await shot(sam, '3-point-open');
+  await shot(linh, '4-point-partner');
+  await expect(sam.getByText("Muted · Linh's turn", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(linh.getByTestId('partner-chip')).toContainText('Muted');
+
+  // Opening, Against: the two swap.
+  await expect(sam.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(linh.getByText("Muted · Sam's turn", { exact: true })).toBeVisible();
+  await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await sam.getByRole('button', { name: 'End debate', exact: true }).click();
+  await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
+});
+
+test('sessions, suspension and deletion work between accounts', async ({ context, browser }, info) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const mai = await signIn(context, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+  const elsewhere = await browser.newContext();
+  const maiElsewhere = await signIn(elsewhere, 'mai');
+  await expect(maiElsewhere).toHaveURL(/#\/home$/);
+
+  await go(mai, '/profile');
+  await expect(mai.getByLabel('Display name', { exact: true })).toHaveValue('Mai');
+  await shot(mai, '1-profile');
+  await go(mai, '/account/sessions');
+  await expect(mai.getByText('This device', { exact: true })).toHaveCount(1);
+  await shot(mai, '2-sessions');
+  const rows = mai.locator('.session-item');
+  const before = await rows.count();
+  expect(before).toBeGreaterThan(1);
+  // The newest other session is the one that just signed in elsewhere.
+  await rows.last().getByRole('button', { name: /^Sign out / }).click();
+  await mai.getByRole('button', { name: 'Confirm sign out', exact: true }).click();
+  await expect(rows).toHaveCount(before - 1);
+  await go(maiElsewhere, '/profile');
+  await expect(maiElsewhere).toHaveURL(/#\/sign-in$/);
+
+  const alex = await signIn(context, 'alex');
+  await expect(alex).toHaveURL(/#\/home$/);
+  await go(alex, '/admin/users');
+  await alex.getByLabel('Account email').fill('mai@example.com');
+  await alex.getByRole('button', { name: 'Find account', exact: true }).click();
+  await alex.getByLabel('Reason for suspension').fill('Testing the mock');
+  await shot(alex, '3-admin');
+  await alex.getByRole('button', { name: 'Suspend account', exact: true }).click();
+  await alex.getByRole('button', { name: 'Confirm suspension', exact: true }).click();
+  await expect(alex.getByText(/Account suspended/)).toBeVisible();
+  await go(mai, '/profile');
+  await expect(mai).toHaveURL(/#\/sign-in$/);
+  await submit(mai, 'mai');
+  await expect(mai.getByRole('alert')).toContainText('This account is suspended.');
+  await alex.getByRole('button', { name: 'Reactivate account', exact: true }).click();
+  await expect(alex.getByText('Account reactivated.', { exact: true })).toBeVisible();
+  await submit(mai, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+
+  await go(mai, '/account/delete');
+  await mai.getByRole('checkbox').check();
+  await mai.getByLabel('Password', { exact: true }).fill(password);
+  await shot(mai, '4-delete');
+  await mai.getByRole('button', { name: 'Delete my account', exact: true }).click();
+  await expect(mai.getByText(/Your account is deleted/)).toBeVisible();
+  await submit(mai, 'mai');
+  await expect(mai.getByRole('alert')).toContainText('Email or password is incorrect.');
+  await elsewhere.close();
+});

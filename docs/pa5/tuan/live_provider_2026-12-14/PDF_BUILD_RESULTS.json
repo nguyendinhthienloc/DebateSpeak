@@ -1,0 +1,16 @@
+[
+  {
+    "source": "docs/pa5/tuan/LIVE_PROVIDER_2026-12-14.md",
+    "source_sha256": "c52814ff5f54a9a4fe00f69a8db309928715f0e8690d6857c2ae9113eaf88306",
+    "pdf_sha256": "bb8970b84a1dbf764d29bc564d8d1a90ff1f8200df0de6581907709442854428",
+    "pages": 2,
+    "bounds_text_date_passed": true
+  },
+  {
+    "source": "docs/pa5/test_cases/tuan_ai_analysis.md",
+    "source_sha256": "61f23a4d86e21518590a27a545a85f82ec36d590fc0e39010aaf3a587490e789",
+    "pdf_sha256": "128f1a49f1de4a7af9a4a93bc683c4e6867d5f01a0e374bf1ff6c80d46795fa2",
+    "pages": 13,
+    "bounds_text_date_passed": true
+  }
+]
