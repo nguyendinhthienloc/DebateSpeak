@@ -13,8 +13,8 @@ flowchart TB
   spa <-->|WebRTC| lk["LiveKit"]
   lk -->|Separate microphones| speech["Python transcription worker"]
   speech -->|Streaming or buffered speech| provider["STT adapter"]
-  speech -.->|Room assignments and final segments| api
-  api -.->|Authorized transcript and report retrieval| service["Private analysis API"]
+  speech -->|Room assignments and final segments| api
+  api -->|Authorized transcript and report retrieval| service["Private analysis API"]
   service --> queue[("Redis 7")]
   queue <--> arq["ARQ analysis worker"]
   arq -->|Grounded coaching and evidence| llm["LLM and search adapters"]

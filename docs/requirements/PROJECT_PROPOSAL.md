@@ -405,3 +405,8 @@ General practice recommendations with note_id:null are legitimate for error-free
 Only two explicitly consenting voice debaters in a LIVE session may be transcribed. Stop on withdrawal, session end or loss of authoritative room state. Skip spectators and typed participants. The debate must remain usable during a transcription outage.
 
 Streaming acceptance requires an interim caption during an open microphone session, with only finalized text retained. Test transport behavior with synthetic PCM before a live provider trial.
+
+
+## SCRUM-73 audio integration
+
+The integration slice must keep captions and stored finals private, accept simultaneous speakers and retries without duplicate text, and exclude speech from typed-turn polling. Test the authenticated worker-to-database path with synthetic data before live tests.

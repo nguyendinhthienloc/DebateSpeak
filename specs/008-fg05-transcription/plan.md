@@ -117,3 +117,10 @@ tests/unit/
 Verify an authenticated snapshot admits exactly two consenting LIVE voice seats, rejects malformed records, and cancels on lost authorization. Bounded audio windows must finalize during a debate. On revocation discard unsubmitted audio without calling the provider again. Test cancellation separately from normal track closure.
 
 For streaming STT test the full duplex transport against a loopback service. Confirm an interim caption before microphone closure, word offsets relative to the room, final-only persistence and cancellation cleanup.
+
+
+## SCRUM-73 audio integration
+
+Use the SCRUM-72 snapshot and final ingestion contract. Verify zero assignments before dual voice readiness, stable next_seq cursors after reconnection, rejection of unknown speakers and late writes, typed-only turns, ordered transcript access and separation from analysis failures.
+
+For a local media integration test, join two isolated RTC clients using Spring tokens, publish distinct synthetic tones, and require both clients to receive attributed captions. Use loopback services and a disposable PostgreSQL database. Never open the host microphone.

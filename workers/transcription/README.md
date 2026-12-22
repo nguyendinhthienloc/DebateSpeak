@@ -48,7 +48,7 @@ When `STTAdapter` emits a finalized segment (`is_final = true`), `HttpTranscript
   4. Persist `words` (`JSONB`/`TEXT`) and `unclear` (`[[start, end], ...]`) plus `flagged` (`boolean`, default `false`) for `GET /api/v1/rooms/{id}/transcript` and `PUT/DELETE /api/v1/rooms/{id}/transcript/{line_id}/flag`.
 
 
-## 3. Room assignment contract proposed for SCRUM-73
+## 3. Room assignment contract for SCRUM-73
 
 Run one worker replica. With an empty `STT_PROVIDER` only the process health server runs. For local execution install the API package and RTC dependency with `python -m pip install ./api "livekit>=1,<2" "websockets>=14,<16"`, export the variables listed in `.env.example` and run `python -m workers`. Compose supplies the API hostname. Use matching LiveKit credentials on both services. The base image uses RMS activity detection. For Silero install CPU-compatible Torch, torchaudio and silero-vad in the worker environment and verify that `SileroVADSegmenter().backend` returns `silero` before the room trial. Local fallback requires a separately installed faster-whisper model and package.
 
@@ -70,6 +70,6 @@ Spring supplies the next durable sequence per speaker. A missing assignment, non
 
 Only assigned microphones are subscribed. Captions target those two identities. Deepgram uses a [live WebSocket](https://developers.deepgram.com/reference/speech-to-text/listen-streaming) per microphone, with interim captions and final-only ingestion. Non-speech frames are replaced with silence. On provider failure an installed fallback can process subsequent frames. For Whisper, audio windows close after 800 ms of quiet or about four seconds of audio. Whisper uses buffered recognition, so provider latency adds to this delay. The final incomplete window is discarded on cancellation. A normal track ending flushes it. Timing is relative to the current worker connection. Restarting the worker recovers sequence numbers, but restoring a session-wide clock across restarts remains an integration requirement.
 
-The room list and ingestion endpoints are dependencies on SCRUM-73. A 404 means no transcription will run. The process health endpoint alone cannot establish readiness for a live demo.
+This branch provides both endpoints in the Spring API. On deployments missing SCRUM-73, a 404 disables transcription. The process health endpoint alone cannot establish readiness for a live demo.
 
 The health response distinguishes disabled, starting, unavailable, idle and assigned control-plane states. Assigned means the backend requested a job. It does not certify provider success.

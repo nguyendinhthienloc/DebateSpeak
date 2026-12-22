@@ -186,3 +186,25 @@ Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, ru
 Ready, talk or type, end). The exact request bodies the UI sends are in
 `tests/helpers/rooms.ts` and `tests/room-*.spec.ts`. Those tests mock the API, so
 passing them does not prove the backend works.
+
+
+## SCRUM-73 audio integration
+
+All paths below use the configured `/api/v1` prefix. Public calls use the participant's bearer token. A room snapshot exposes `has_transcript` when an ended room contains stored lines. `GET /rooms/{id}/turns?after=0` returns only typed turns. Treat sequence numbers as cursors, since spoken rows can create gaps.
+
+`GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. Voice transcripts conservatively return PARTIAL until a final-drain acknowledgement exists.
+
+```json
+{
+  "status":"PARTIAL",
+  "motion":"Should cities expand public transport?",
+  "started_at":"2026-12-22T04:00:00Z",
+  "participants":[
+    {"user_id":"11111111-1111-4111-8111-111111111111","display_name":"A","side":"FOR"},
+    {"user_id":"22222222-2222-4222-8222-222222222222","display_name":"B","side":"AGAINST"}
+  ],
+  "lines":[{"id":"33333333-3333-4333-8333-333333333333","user_id":"11111111-1111-4111-8111-111111111111","at_ms":200,"source":"SPOKEN","text":"More buses.","unclear":[[0,4]]}]
+}
+```
+
+The [assignment and ingestion endpoints](../workers/transcription/README.md) are worker-only. Never put their secret in frontend configuration.

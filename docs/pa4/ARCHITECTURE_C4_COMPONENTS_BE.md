@@ -12,12 +12,12 @@ flowchart TB
   rooms["RoomController"] --> state["RoomService"]
   state -->|Locked seat changes| records["Room and participant repositories"]
   state -->|LIVE participant token| lk["LiveKit"]
-  jobs["transcription/runtime.py"] -.->|Assignment snapshot| state
+  jobs["transcription/runtime.py"] -->|Assignment snapshot| state
   jobs --> agent["agent.py"]
   agent --> vad["vad.py and per-speaker STT"]
   vad --> publish["publisher.py"]
-  publish -.->|Final transcript ingestion| state
-  state -.->|Session dispatch| privateApi["analysis/service.py"]
+  publish -->|Final transcript ingestion| state
+  state -->|Session dispatch| privateApi["analysis/service.py"]
   privateApi --> redis[("Redis and ARQ")]
   redis --> pipeline["analysis/pipeline.py"]
   pipeline --> coaching["Coaches, claims, fact check and judging"]

@@ -36,8 +36,8 @@ graph LR
     UserA <-->|WebRTC Audio| LiveKit
     UserB <-->|WebRTC Audio| LiveKit
     LiveKit -->|Audio Streams| Worker
-    Worker -.->|Pending ingestion| API
-    API -.->|Pending dispatch| Agents
+    Worker -->|Final segments| API
+    API -->|Configured private dispatch| Agents
     Agents -.->|Pending report delivery| UserA
     Agents -.->|Pending report delivery| UserB
 ```
@@ -145,7 +145,7 @@ docker compose --profile full up -d --build
 | **API** (Spring Boot) | `debatespeak-api` | `8000` |
 | **Worker** (Python, `/health` inside the network) | `debatespeak-worker` | `8001` (not published) |
 
-With `STT_PROVIDER` empty the worker serves health only. For transcription, configure the [worker prerequisites](workers/transcription/README.md) and a matching LiveKit project. The current Spring API lacks the SCRUM-73 assignment and ingestion endpoints. Until they exist, keep STT disabled for a normal local demo. A ready health probe does not confirm caption delivery.
+With `STT_PROVIDER` empty the worker serves health only. For transcription, configure the [worker prerequisites](workers/transcription/README.md) and a matching LiveKit project. The Spring API and worker require the same private `INTERNAL_WORKER_SECRET`. Use matching LiveKit Cloud settings on both services for live rooms. For isolated testing see [the speech integration guide](docs/pa5/khoa/AUDIO_INTEGRATION.md). A ready health probe does not confirm caption delivery.
 
 To run the [private analysis service](workers/analysis/README.md), configure `ANALYSIS_SERVICE_TOKEN`, `LLM_PROVIDER`, `LLM_MODEL` and the provider credentials in your ignored environment file. Use a separate Compose project so its Redis service does not replace the room stack's Redis.
 
@@ -155,7 +155,7 @@ docker compose -p debatespeak-analysis -f compose.analysis.yml ps
 docker compose -p debatespeak-analysis -f compose.analysis.yml down
 ```
 
-The private service listens on loopback port 8001. Public report dispatch still requires Spring integration. See the [PA5 implementation map](docs/pa5/khoa/IMPLEMENTATION_MAP.md) for runnable checks and unverified flows.
+The private service listens on loopback port 8001. To enable post-debate dispatch set `ANALYSIS_SERVICE_URL` to a private address reachable from Spring and configure the matching token. A container cannot reach the host service on its own loopback. Public report retrieval is a separate integration. See the [PA5 implementation map](docs/pa5/khoa/IMPLEMENTATION_MAP.md) for runnable checks and unverified flows.
 
 Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` to use LiveKit Cloud; left empty, the API uses the local dev server.
 

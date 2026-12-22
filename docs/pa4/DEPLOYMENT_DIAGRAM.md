@@ -12,7 +12,7 @@ flowchart TB
   subgraph full["docker-compose.yml full profile"]
     web -->|API proxy| api["api port 8000"]
     api --> db[("db PostgreSQL")]
-    worker["worker internal health port 8001"] -.->|Internal assignments and ingestion| api
+    worker["worker internal health port 8001"] -->|Internal assignments and ingestion| api
     cache[("redis")]
     local["Local LiveKit development server"]
   end
@@ -22,7 +22,7 @@ flowchart TB
     service["analysis-service loopback 8001"] --> store[("Analysis Redis")]
     store <--> analysis["analysis-worker"]
   end
-  api -.->|Private integration pending| service
+  api -->|Configured private handoff| service
 ```
 
 ## PA4 submission baseline

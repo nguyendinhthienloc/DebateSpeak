@@ -44,6 +44,9 @@ public class RoomService {
     @Value("${app.livekit.api-secret:}")
     private String liveKitSecret;
 
+    @Value("${app.analysis-url:}") private String analysisUrl;
+    @Value("${app.analysis-token:}") private String analysisToken;
+
     public RoomService(
             TopicRepository topics,
             RoomRepository rooms,
@@ -361,7 +364,7 @@ public class RoomService {
         applyTime(room, now);
         requireSeat(room, user);
         return new RoomResponses.Turns(
-                segments.findByRoomIdAndSeqGreaterThanOrderBySeqAsc(id, Math.max(0, after)).stream()
+                segments.findByRoomIdAndSourceAndSeqGreaterThanOrderBySeqAsc(id, "TYPED", Math.max(0, after)).stream()
                         .map(s -> new RoomResponses.Turn(s.getSeq(), s.getUserId(), s.getText(), s.getAtMs()))
                         .toList()
         );
@@ -442,7 +445,8 @@ public class RoomService {
                 r.getEndReason(),
                 r.getEndedBy(),
                 now,
-                ps
+                ps,
+                "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId())
         );
     }
 
@@ -462,6 +466,9 @@ public class RoomService {
         r.setEndReason(reason);
         r.setEndedBy(by);
         r.setEndedAt(now);
+        if ("ENDED".equals(r.getStatus()) && !analysisUrl.isBlank() && !analysisToken.isBlank()) {
+            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch("PENDING"));
+        }
         rooms.save(r);
     }
 
