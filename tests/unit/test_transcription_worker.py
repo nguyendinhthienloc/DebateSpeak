@@ -398,3 +398,79 @@ async def test_revocation_discards_unsubmitted_audio():
     with pytest.raises(asyncio.CancelledError):
         await session.process_windows("a", "NEGATIVE", "mic", chunks(), 0)
     assert not sink.segments
+
+
+@pytest.mark.asyncio
+async def test_live_interim_before_track_end_and_final_persistence():
+    import asyncio
+    from uuid import uuid4
+
+    from workers.transcription.stt_providers import DeepgramLiveAdapter
+
+    server = pytest.importorskip("websockets.asyncio.server")
+    credential = uuid4().hex
+    interim = asyncio.Event()
+
+    class Captions(InMemoryCaptionTransport):
+        async def publish_caption(self, payload, *, topic="caption"):
+            await super().publish_caption(payload, topic=topic)
+            interim.set()
+
+    async def provider(socket):
+        assert socket.request.headers["Authorization"] == f"Token {credential}"
+        assert "interim_results=true" in socket.request.path
+        assert await socket.recv() == _pcm_tone(FRAME_SAMPLES)
+        result = {
+            "type": "Results",
+            "is_final": False,
+            "channel": {
+                "alternatives": [
+                    {
+                        "transcript": "um",
+                        "words": [
+                            {
+                                "word": "um",
+                                "start": 0.01,
+                                "end": 0.03,
+                                "confidence": 0.88,
+                            }
+                        ],
+                    }
+                ]
+            },
+        }
+        await socket.send(json.dumps(result))
+        assert await socket.recv() == _pcm_silence(FRAME_SAMPLES)
+        assert json.loads(await socket.recv()) == {"type": "CloseStream"}
+        result["is_final"] = True
+        await socket.send(json.dumps(result))
+
+    captions = Captions()
+    sink = InMemoryTranscriptSink()
+
+    async def audio():
+        yield _pcm_tone(FRAME_SAMPLES)
+        await asyncio.wait_for(interim.wait(), timeout=3)
+        assert not sink.segments
+        yield _pcm_silence(FRAME_SAMPLES)
+
+    async with server.serve(provider, "127.0.0.1", 0) as listener:
+        port = listener.sockets[0].getsockname()[1]
+        session = TranscriptionRoomSession(
+            room_id="r",
+            session_id="s",
+            primary_adapter=DeepgramLiveAdapter(
+                credential, base_url=f"ws://127.0.0.1:{port}"
+            ),
+            caption_transport=captions,
+            transcript_sink=sink,
+        )
+        await session.process_live("a", "NEGATIVE", "mic", audio(), 200)
+    assert session.status == "ACTIVE"
+    assert [(msg.segment, msg.final) for msg in captions.messages] == [
+        (1, False),
+        (1, True),
+    ]
+    assert len(sink.segments) == 1
+    assert sink.segments[0].at_ms == 210
+    assert sink.segments[0].speaker_id == "a"
