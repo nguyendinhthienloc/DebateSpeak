@@ -394,7 +394,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
         {partner && <PartnerVolume name={partner.display_name} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
-        {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
+        {room.captions && <label className="caption-choice"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
       </AudioPanel>}
     </div>
    </div>

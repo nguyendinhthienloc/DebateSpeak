@@ -201,3 +201,6 @@
   .level-bar { display: none; }
   .level-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: var(--type-label); font-weight: 600; }
 }
+
+.caption-choice { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.caption-choice input { width: 20px; min-width: 20px; height: 20px; min-height: 20px; padding: 0; accent-color: var(--ink); }
