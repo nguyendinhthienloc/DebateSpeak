@@ -1568,3 +1568,5 @@ The Deepgram adapter opens a separate authenticated WebSocket per allowed microp
 ## SCRUM-73 audio integration
 
 Spring exposes a no-store worker snapshot and final-only ingestion authenticated by a nonempty internal secret. Both recheck LIVE time bounds, two ready voice seats and active accounts. Lock the room for writes, keep the existing room-wide seq for typed pagination and store a separate unique (session_id, user_id, speaker_seq) for speech. Participant-only transcript reads require ENDED. Dispatch eligible ended debates asynchronously through the authenticated private analysis API, which owns Redis/ARQ. Disable dispatch without explicit service configuration.
+
+A LIVE snapshot offers captions only after an authenticated worker has polled for that room. A stale poll marks them unavailable. The indicator describes assignment availability, not provider accuracy. The display is off until the learner opts in.

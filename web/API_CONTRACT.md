@@ -208,3 +208,5 @@ All paths below use the configured `/api/v1` prefix. Public calls use the partic
 ```
 
 The [assignment and ingestion endpoints](../workers/transcription/README.md) are worker-only. Never put their secret in frontend configuration.
+
+A LIVE snapshot can include `captions: "ON"` once the worker has polled for the room. A stale assignment becomes `UNAVAILABLE`. A missing field leaves the control hidden. This signal describes worker polling, not a guarantee of provider delivery. Display starts off.
