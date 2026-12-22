@@ -133,6 +133,7 @@ async def main():
             )
             for peer, freq in zip(peers, (300, 1200), strict=True):
                 tasks.append(asyncio.create_task(publish(peer, freq, stop)))
+            latest = assignment
             for _ in range(180):
                 await asyncio.sleep(0.1)
                 for task in tasks:
@@ -152,6 +153,37 @@ async def main():
                     (b, "high", True),
                 }
             assert all(len(peer.remote_participants) == 1 for peer in peers)
+            # Replace the first peer and its microphone while the other peer stays connected.
+            tasks[1].cancel()
+            await asyncio.gather(tasks[1], return_exceptions=True)
+            await peers[0].disconnect()
+            peers[0] = rtc.Room()
+
+            def resumed(packet):
+                if packet.topic == "caption":
+                    captions[0].append(json.loads(packet.data))
+
+            peers[0].on("data_received", resumed)
+            creator = {"Authorization": "Bearer " + os.environ["TEST_BEARER"]}
+            fresh = (
+                (await client.post(path + "/token", headers=creator))
+                .raise_for_status()
+                .json()
+            )
+            await peers[0].connect(config.livekit_url, fresh["token"])
+            tasks.append(asyncio.create_task(publish(peers[0], 300, stop)))
+            for _ in range(120):
+                await asyncio.sleep(0.1)
+                if all(len(rows) >= 6 for rows in captions):
+                    latest = (await fetch_assignments(client, config))[room_id]
+                    if [s.next_seq for s in latest.speakers] == [3, 2]:
+                        break
+            for rows in captions:
+                assert [
+                    (c["user_id"], c["segment"], c["text"], c["final"])
+                    for c in rows[4:]
+                ] == [(a, 2, "low", False), (a, 2, "low", True)]
+            assert [s.next_seq for s in latest.speakers] == [3, 2]
             (
                 await client.post(
                     path + "/end", headers=header, json={"reason": "MANUAL"}
@@ -163,7 +195,8 @@ async def main():
                 .raise_for_status()
                 .json()["lines"]
             )
-            assert len(lines) == 2 and {
+            assert len({line["id"] for line in lines}) == 3
+            assert len(lines) == 3 and {
                 (line["user_id"], line["text"]) for line in lines
             } == {
                 (a, "low"),

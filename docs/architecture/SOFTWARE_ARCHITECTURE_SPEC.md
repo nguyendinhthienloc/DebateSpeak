@@ -1140,6 +1140,9 @@ Spring Boot serves the public API on port 8000 with prefix `/api/v1`. See [authe
 | `POST /rooms/{id}/cancel` and `POST /rooms/{id}/leave` | Cancel or leave before LIVE | Participant |
 | `POST /rooms/{id}/end` | End a LIVE room | Participant |
 | `GET /rooms/{id}/turns` and `POST /rooms/{id}/turns` | Read or submit typed turns | Participant |
+| `GET /rooms/{id}/transcript` | Read ordered typed and spoken lines after ENDED | Participant |
+| `GET /internal/transcription/rooms` | Discover eligible voice assignments and durable sequence cursors | Worker |
+| `POST /internal/rooms/{id}/transcript/segments` | Save one idempotent final speech segment | Worker |
 | `GET /admin/users` | List users | Admin |
 | `POST /admin/users/{id}/suspend` and `POST /admin/users/{id}/reactivate` | Manage account status | Admin |
 
