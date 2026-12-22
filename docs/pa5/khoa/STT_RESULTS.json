@@ -1,0 +1,84 @@
+{
+  "revision": "c81d7ac",
+  "date": "2026-12-22",
+  "passed": [
+    "tests.unit.test_audio_pipeline::test_single_speaker_track_attribution",
+    "tests.unit.test_audio_pipeline::test_deterministic_speaker_isolation_two_speakers",
+    "tests.unit.test_audio_pipeline::test_automatic_fallback_when_primary_fails",
+    "tests.unit.test_audio_pipeline::test_audio_pipeline_manager_lifecycle",
+    "tests.unit.test_audio_pipeline::test_speaker_transcript_segment_validation",
+    "tests.unit.test_audio_pipeline::test_zero_hardcoded_paths_in_worker_code",
+    "tests.unit.test_transcription_worker::test_hidden_livekit_worker_token_claims",
+    "tests.unit.test_transcription_worker::test_compute_unclear_spans_marks_low_confidence_words",
+    "tests.unit.test_transcription_worker::test_vad_segments_speech_and_records_pause_intervals",
+    "tests.unit.test_transcription_worker::test_build_stt_adapters_never_returns_mock_for_live_mode",
+    "tests.unit.test_transcription_worker::test_live_track_does_not_fabricate_text_when_stt_fails",
+    "tests.unit.test_transcription_worker::test_segment_publisher_streams_captions_and_persists_final_only",
+    "tests.unit.test_transcription_worker::test_session_handles_stt_failure_honestly",
+    "tests.unit.test_transcription_worker::test_http_transcript_sink_posts_expected_contract",
+    "tests.unit.test_transcription_worker::test_deepgram_and_whisper_adapters_with_mock_transport",
+    "tests.unit.test_transcription_worker::test_window_finalizes_before_disconnect_and_resumes_sequence",
+    "tests.unit.test_transcription_worker::test_revocation_discards_unsubmitted_audio",
+    "tests.unit.test_transcription_runtime::test_start_once_and_stop_on_revocation",
+    "tests.unit.test_transcription_runtime::test_no_ineligible_rooms",
+    "tests.unit.test_transcription_runtime::test_invalid_snapshots",
+    "tests.unit.test_transcription_runtime::test_snapshot_loss_cancels_room",
+    "tests.unit.test_transcription_runtime::test_livekit_only_subscribes_to_assigned_microphones",
+    "tests.unit.test_speech_metrics::test_empty_or_typed_only_returns_all_null",
+    "tests.unit.test_speech_metrics::test_flagged_segments_are_excluded",
+    "tests.unit.test_speech_metrics::test_wpm_excludes_long_silences_and_counts_pauses",
+    "tests.unit.test_speech_metrics::test_filler_context_rules_do_not_penalize_lexical_like_or_so",
+    "tests.unit.test_speech_metrics::test_mattr_computed_when_at_least_50_words",
+    "tests.unit.test_speech_metrics::test_missing_word_timings_yields_null_timing_metrics",
+    "tests.unit.test_speech_metrics::test_vad_silences_merged_with_pause_count"
+  ],
+  "failed": [],
+  "skipped": [],
+  "case_mapping": {
+    "TC-05-01-01": [
+      "test_hidden_livekit_worker_token_claims"
+    ],
+    "TC-05-01-02": [
+      "test_single_speaker_track_attribution"
+    ],
+    "TC-05-01-03": [
+      "test_deterministic_speaker_isolation_two_speakers"
+    ],
+    "TC-05-01-04": [
+      "test_vad_segments_speech_and_records_pause_intervals"
+    ],
+    "TC-05-01-05": [
+      "test_segment_publisher_streams_captions_and_persists_final_only"
+    ],
+    "TC-05-01-06": [
+      "test_deepgram_and_whisper_adapters_with_mock_transport"
+    ],
+    "TC-05-01-07": [
+      "test_compute_unclear_spans_marks_low_confidence_words"
+    ],
+    "TC-05-01-08": [
+      "test_live_track_does_not_fabricate_text_when_stt_fails",
+      "test_session_handles_stt_failure_honestly"
+    ],
+    "TC-05-01-09": [
+      "test_http_transcript_sink_posts_expected_contract"
+    ],
+    "TC-05-01-10": [
+      "test_build_stt_adapters_never_returns_mock_for_live_mode"
+    ],
+    "TC-06-02-01": [
+      "test_wpm_excludes_long_silences_and_counts_pauses"
+    ],
+    "TC-06-02-02": [
+      "test_filler_context_rules_do_not_penalize_lexical_like_or_so"
+    ],
+    "TC-06-02-03": [
+      "test_empty_or_typed_only_returns_all_null",
+      "test_flagged_segments_are_excluded"
+    ],
+    "TC-06-02-04": [
+      "test_missing_word_timings_yields_null_timing_metrics",
+      "test_mattr_computed_when_at_least_50_words"
+    ]
+  }
+}
