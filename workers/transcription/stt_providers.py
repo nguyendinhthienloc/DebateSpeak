@@ -10,6 +10,7 @@ import json
 import logging
 import wave
 from collections.abc import AsyncIterator
+from urllib.parse import urlencode
 
 import httpx
 from app.adapters.stt import STTAdapter, STTEvent, STTStream, WordTiming
@@ -185,6 +186,88 @@ class DeepgramSTTAdapter(STTAdapter):
             base_url=self._base_url,
             transport=self._transport,
         )
+
+
+class _LiveSTTStream:
+    def __init__(self, socket):
+        self.socket = socket
+        self.finishing = False
+
+    async def send_audio(self, pcm16: bytes):
+        await self.socket.send(pcm16)
+
+    async def close(self):
+        self.finishing = True
+        await self.socket.send(json.dumps({"type": "CloseStream"}))
+
+    async def abort(self):
+        await self.socket.close()
+
+    async def events(self) -> AsyncIterator[STTEvent]:
+        async for packet in self.socket:
+            response = json.loads(packet)
+            if response.get("type") == "Error":
+                raise STTStreamError("Provider rejected stream")
+            if response.get("type") != "Results":
+                continue
+            alternatives = response["channel"]["alternatives"]
+            if not alternatives:
+                continue
+            alt = alternatives[0]
+            text = alt["transcript"].strip()
+            if not text:
+                continue
+            words = [
+                WordTiming(
+                    word=w["word"],
+                    start_ms=round(w["start"] * 1000),
+                    end_ms=round(w["end"] * 1000),
+                    confidence=w["confidence"],
+                )
+                for w in alt.get("words", [])
+                if w.get("confidence") is not None
+            ]
+            yield STTEvent(
+                text=text,
+                is_final=response["is_final"],
+                confidence=alt.get("confidence"),
+                words=words,
+            )
+        if not self.finishing:
+            raise STTStreamError("Unexpected speech provider disconnect")
+
+
+class STTStreamError(RuntimeError):
+    """A live recognition session ended prematurely."""
+
+
+class DeepgramLiveAdapter(DeepgramSTTAdapter):
+    live_streaming = True
+
+    async def open_stream(self, *, language="en", hints=None):
+        from websockets.asyncio.client import connect
+
+        params = {
+            "encoding": "linear16",
+            "sample_rate": 16000,
+            "channels": 1,
+            "language": language,
+            "model": self._model,
+            "interim_results": "true",
+            "punctuate": "true",
+            "filler_words": "true",
+        }
+        if hints:
+            params["keywords"] = hints[:20]
+        url = self._base_url.replace("https://", "wss://", 1).rstrip("/")
+        socket = await connect(
+            f"{url}/v1/listen?{urlencode(params, doseq=True)}",
+            additional_headers={"Authorization": f"Token {self._api_key}"},
+            open_timeout=5,
+            close_timeout=1,
+            max_queue=16,
+        )
+        return _LiveSTTStream(socket)
 
 
 class _OpenAICompatibleWhisperStream:
@@ -413,7 +496,7 @@ def build_stt_adapters(
     """
     provider = config.stt_provider
     if provider == "deepgram":
-        primary: STTAdapter = DeepgramSTTAdapter(
+        primary: STTAdapter = DeepgramLiveAdapter(
             config.stt_api_key, model=config.stt_model or "nova-2"
         )
     elif provider in {"groq", "openai"}:

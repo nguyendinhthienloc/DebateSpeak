@@ -1561,3 +1561,5 @@ General practice recommendations with note_id:null are legitimate for error-free
 ## Transcription control plane (SCRUM-72 / SCRUM-73)
 
 A single Python worker polls the proposed authenticated GET /api/v1/internal/transcription/rooms snapshot every second. Spring owns admission and revocation. It must revoke media access immediately on withdrawal and reject further ingestion. The worker cancels absent or changed sessions and fails closed on an invalid response or one-second timeout. Subscribe only to the two authorized microphone identities. Use persisted per-speaker sequence cursors on restart. See workers/transcription/README.md for the wire contract. This integration depends on SCRUM-73.
+
+The Deepgram adapter opens a separate authenticated WebSocket per allowed microphone and forwards interim and final events concurrently with PCM capture. Preserve wall time by sending silence in place of non-speech. Only finals reach durable ingestion. Cancellation closes the transport without requesting a final flush. Whisper adapters use bounded windows.

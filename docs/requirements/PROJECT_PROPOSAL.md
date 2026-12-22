@@ -403,3 +403,5 @@ General practice recommendations with note_id:null are legitimate for error-free
 ## FG-05 voice admission (SCRUM-72)
 
 Only two explicitly consenting voice debaters in a LIVE session may be transcribed. Stop on withdrawal, session end or loss of authoritative room state. Skip spectators and typed participants. The debate must remain usable during a transcription outage.
+
+Streaming acceptance requires an interim caption during an open microphone session, with only finalized text retained. Test transport behavior with synthetic PCM before a live provider trial.
