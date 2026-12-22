@@ -175,7 +175,10 @@ class SpeechIntegrationTests {
         assertThat(service.turns(a, id, 0).turns()).hasSize(1);
         assertThat(lines.findByRoomIdOrderByAtMsAscSeqAsc(id)).hasSize(3);
         assertThat(call(SNAPSHOT, KEY, null, 200)).contains(id.toString());
-        assertThat(service.end(a, id, new RoomRequests.End("MANUAL")).hasTranscript()).isTrue();
+        assertThat(service.get(a, id).captions()).isEqualTo("ON");
+        var ended = service.end(a, id, new RoomRequests.End("MANUAL"));
+        assertThat(ended.hasTranscript()).isTrue();
+        assertThat(ended.captions()).isNull();
         call(path, KEY, data, 409);
         assertThat(call(SNAPSHOT, KEY, null, 200)).doesNotContain(id.toString());
         var result = mapper.readTree(call("/rooms/"+id+"/transcript","Bearer "+jwt.generateToken(b), null, 200));

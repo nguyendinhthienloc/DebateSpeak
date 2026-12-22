@@ -33,6 +33,7 @@ public class RoomService {
     private final TranscriptSegmentRepository segments;
     private final UserRepository users;
     private final ObjectMapper objectMapper;
+    private final TranscriptionService speech;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.livekit.url:}")
@@ -54,7 +55,8 @@ public class RoomService {
             DebateSessionRepository sessions,
             TranscriptSegmentRepository segments,
             UserRepository users,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            TranscriptionService speech
     ) {
         this.topics = topics;
         this.rooms = rooms;
@@ -63,6 +65,7 @@ public class RoomService {
         this.segments = segments;
         this.users = users;
         this.objectMapper = objectMapper;
+        this.speech = speech;
     }
 
     @PostConstruct
@@ -446,7 +449,8 @@ public class RoomService {
                 r.getEndedBy(),
                 now,
                 ps,
-                "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId())
+                "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
+                speech.captionAvailability(r, now)
         );
     }
 

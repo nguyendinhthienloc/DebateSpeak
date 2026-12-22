@@ -410,3 +410,5 @@ Streaming acceptance requires an interim caption during an open microphone sessi
 ## SCRUM-73 audio integration
 
 The integration slice must keep captions and stored finals private, accept simultaneous speakers and retries without duplicate text, and exclude speech from typed-turn polling. Test the authenticated worker-to-database path with synthetic data before live tests.
+
+Room participants can opt into displaying captions while their voice room is assigned. If the worker stops polling, show unavailability without interrupting the debate.
