@@ -44,7 +44,7 @@ The following checks depend on the frontend checker from `feature/SCRUM-xx-ai-ha
 Run the frontend contract checker from `web/` against saved JSON or a running server:
 
 ```powershell
-npm run check:contract -- --api http://localhost:8080/api/v1 --email <learner-email> --room-id <room-id>
+npm run check:contract -- --api http://localhost:8000/api/v1 --email <learner-email> --room-id <room-id>
 ```
 
 Confirm zero `!` errors (which catch non-verbatim quotes, wrong-speaker citations, flagged-line references, or `0` placeholders instead of `null`).

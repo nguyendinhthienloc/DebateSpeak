@@ -18,7 +18,7 @@ LIVEKIT_API_SECRET=...
 STT_PROVIDER=deepgram
 STT_API_KEY=...
 STT_MODEL=nova-2
-API_BASE_URL=http://localhost:8080/api/v1
+API_BASE_URL=http://localhost:8000/api/v1
 INTERNAL_WORKER_SECRET=
 ```
 
@@ -49,7 +49,7 @@ The following checks depend on the frontend checker from `feature/SCRUM-xx-ai-ha
 3. Confirm the transcription worker does **not** appear in the participant roster UI (hidden participant) and captions appear on topic `caption` attributed to each speaker.
 4. End the debate and run the frontend contract checker from `web/`:
    ```powershell
-   npm run check:contract -- --api http://localhost:8080/api/v1 --email <learner-email> --room-id <room-id>
+   npm run check:contract -- --api http://localhost:8000/api/v1 --email <learner-email> --room-id <room-id>
    ```
 5. Verify zero `!` warnings on room and transcript payloads.
 
