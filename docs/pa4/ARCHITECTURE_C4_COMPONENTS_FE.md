@@ -1,4 +1,33 @@
 # C4 Level 3: Frontend Components
+
+## PA5 update — Web components
+
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+
+Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
+
+```mermaid
+flowchart TB
+  app["App.tsx"] --> room["RoomPage.tsx"]
+  room --> session["useRoom.ts"]
+  session --> api["rooms/api.ts"]
+  room --> live["LiveStage.tsx"]
+  live --> audio["debateAudio.ts"]
+  audio <-->|WebRTC| lk["LiveKit"]
+  live --> typed["useTypedTurns.ts"]
+  typed --> api
+  room --> wrap["WrapUp.tsx"]
+  app --> history["DebateHistory.tsx"]
+  history --> hook["useDebates.ts"]
+  api --> spring["Spring room routes"]
+  hook -.->|History response| pending["Pending public APIs"]
+  wrap -.->|Transcript and feedback| pending
+```
+
+## PA4 submission baseline
+
+The following material records the earlier sprint. Its planned labels describe that snapshot.
+
 *Performed: Nguyễn Bảo Minh Triết (24125047) | Reviewed: Nguyễn Anh Khoa (24125058) | Edited: Nguyễn Đình Thiên Lộc (24125093)*
 
 Jira: SCRUM-58. Container: the DebateSpeak web SPA (Vite + React TypeScript + Tailwind), under `web/src/`.

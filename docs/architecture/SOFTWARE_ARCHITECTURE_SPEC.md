@@ -1,5 +1,7 @@
 # DebateSpeak AI — Software Requirements & Architecture Specification
 
+> **PA5 implementation snapshot, 2026-12-22.** See the [SCRUM-90 implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for the delivered scope and remaining integration checks. Earlier design targets and proposed APIs describe requirements. Spring Boot owns public HTTP routes. The Python transcription and analysis workers depend on backend authorization and delivery of session data.
+
 | Field | Value |
 |---|---|
 | Document version | 1.1-draft (Gate G1 / SCRUM-19) |
@@ -52,8 +54,7 @@ using intercepted HTTP responses. Real backend/database acceptance is not run.
 
 ### Frontend navigation scaffold (November 6, 2026)
 
-The user authorized page routes and a responsive layout scaffold from the selected
-[Cream & Yellow Build 1 Figma flow](../design/BUILD1_FIGMA_FLOW.md). This is a UI
+The historical navigation scaffold used the Cream & Yellow identity. Current UI decisions follow [the design guide](../../DESIGN.md) and the React source. This is a UI
 preview on `feature/UI-scaffold`, not a completed Build 1 vertical increment.
 Use the existing Vite/React/TypeScript/Tailwind SPA with shared controls, semantic
 design tokens, local Archivo (display) and Inter (text) fonts, and hash routes so refresh and direct links work
@@ -1115,14 +1116,9 @@ class JudgeOutput(BaseModel):
 
 ---
 
-## 14. API Design (Proposed)
+## 14. API design and implementation status
 
-> **All endpoints below are proposed design. None are implemented yet.** All REST endpoints require a Bearer access token except `/auth/*`. Errors use RFC 7807-style problem JSON.
-
-Paths omit the configured prefix, currently `/api/v1`. For Build 1 use the G1 contract:
-`/users/me`, `/rooms`, `/rooms/join`, `/rooms/{id}` plus the four auth routes. The older
-`/me` and `/debates/rooms` spellings are not additional Build 1 aliases. Future-only
-routes below remain proposals and must be reconciled before their implementation.
+Spring Boot serves the public API on port 8000 with prefix `/api/v1`. See [authentication](../api/fg01-auth-contract.md) and [room operations](../../specs/006-fg03-rooms/spec.md). The following table summarizes implemented routes. The proposal below it records future integration needs.
 
 ### 14.1 REST
 
@@ -1133,17 +1129,26 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /auth/refresh` | Rotate refresh cookie and issue access JWT | Refresh cookie; no Bearer required |
 | `POST /auth/logout` | Revoke current session family and clear cookie | Refresh cookie; idempotent |
 | `GET /users/me` / `PATCH /users/me` | Read/update own profile | Learner |
-| `DELETE /me` | Delete account and data | Learner |
-| `GET /topics` | List/search topics (filters: `category`, `difficulty`) | Learner |
-| `POST /topics` | Create topic | Admin |
-| `PATCH /topics/{id}` | Edit or retire topic | Admin |
-| `POST /rooms` | Create room (topic, format, duration, stance mode) | Learner |
-| `POST /rooms/join` | Join via invite code in body | Learner |
-| `GET /rooms/{id}` | Read room snapshot; participant-only | Participant |
-| `POST /debates/rooms/{id}/consent` | Record transcription/analysis consent | Participant |
-| `POST /debates/rooms/{id}/token` | Mint short-lived LiveKit token | Participant |
-| `POST /debates/rooms/{id}/start` | `READY → LIVE` (both consented) | Participant |
-| `POST /debates/rooms/{id}/end` | `LIVE → ENDED`, enqueue analysis | Participant |
+| `DELETE /users/me` | Delete account | Learner |
+| `GET /topics` | List motions | Learner |
+| `POST /rooms` | Create room | Learner |
+| `POST /rooms/lookup` and `POST /rooms/join` | Preview or join by code | Learner |
+| `GET /rooms/{id}` | Read room snapshot | Participant |
+| `PUT /rooms/{id}/ready` | Send consent and input mode. Second ready seat starts LIVE with a three-second countdown | Participant |
+| `DELETE /rooms/{id}/ready` | Withdraw readiness before LIVE | Participant |
+| `POST /rooms/{id}/token` | Issue a five-minute LiveKit token for a LIVE seat | Participant |
+| `POST /rooms/{id}/cancel` and `POST /rooms/{id}/leave` | Cancel or leave before LIVE | Participant |
+| `POST /rooms/{id}/end` | End a LIVE room | Participant |
+| `GET /rooms/{id}/turns` and `POST /rooms/{id}/turns` | Read or submit typed turns | Participant |
+| `GET /admin/users` | List users | Admin |
+| `POST /admin/users/{id}/suspend` and `POST /admin/users/{id}/reactivate` | Manage account status | Admin |
+
+#### Earlier proposals, unavailable on the PA5 Spring controller
+
+The FG-05 and FG-06 plans now target room-scoped transcript and feedback paths. Reconcile the remaining proposals with the backend before use.
+
+| Method & Path | Description | Actor |
+|---|---|---|
 | `GET /debates` | List my debates | Learner |
 | `GET /debates/{id}/transcript` | Full transcript | Participant |
 | `GET /debates/{id}/analysis` | Language, argument and claim analysis plus stage statuses | Participant |
@@ -1153,7 +1158,6 @@ routes below remain proposals and must be reconciled before their implementation
 | `GET /me/progress` | Score and error trends | Learner |
 | `POST /reports/abuse` | Report abuse | Learner |
 | `GET /admin/reports` / `PATCH /admin/reports/{id}` | Moderation queue | Admin |
-| `PATCH /admin/users/{id}` | Suspend/reactivate | Admin |
 | `GET/PUT /admin/ai-config` | Models, evaluator count, prompt versions, flags | Admin |
 | `GET /admin/usage` | Token/cost summary | Admin |
 

@@ -1,5 +1,7 @@
 # Part B: Project Proposal — DebateSpeak AI
 
+> **PA5 implementation snapshot, 2026-12-22.** See the [SCRUM-90 implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for the delivered scope and remaining integration checks. Earlier design targets and proposed APIs describe requirements. Spring Boot owns public HTTP routes. The Python transcription and analysis workers depend on backend authorization and delivery of session data.
+
 | Field | Description |
 |---|---|
 | Course | CS300 / CSC13002 — Introduction to Software Engineering |

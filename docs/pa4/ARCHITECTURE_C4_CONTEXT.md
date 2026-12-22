@@ -1,4 +1,26 @@
 # PA4 Part B — C4 Level 1: System Context
+
+## PA5 update — System context
+
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+
+Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
+
+```mermaid
+flowchart TB
+  learners["Two consenting debaters"] -->|Create and join rooms| system["DebateSpeak"]
+  admin["Administrator"] -->|Manage accounts| system
+  system -->|Issue scoped access| media["LiveKit"]
+  learners <-->|Separate voice tracks| media
+  media -.->|Authorized microphone jobs| system
+  system -->|Configured transcription adapter| stt["Speech provider"]
+  system -->|Private analysis worker| ai["Language model and search providers"]
+```
+
+## PA4 submission baseline
+
+The following material records the earlier sprint. Its planned labels describe that snapshot.
+
 *Performed: Nguyễn Hồng Tấn Tài (24125078) | Reviewed: Trần Lê Anh Tuấn (24125107) | Edited: Nguyễn Đình Thiên Lộc (24125093)*
 
 This page shows DebateSpeak as one box, the people who use it, and the outside systems it depends on. Inside detail (containers, components) is in Part C. Sources: `docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md` (sections 2.2, 5 and 17), `docs/requirements/PROJECT_PROPOSAL.md`, `docker-compose.yml`, `.env.example`, `api/` and `web/src/` on `pa4`.

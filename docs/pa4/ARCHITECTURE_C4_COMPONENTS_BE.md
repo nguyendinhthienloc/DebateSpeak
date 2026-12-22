@@ -1,4 +1,33 @@
 # C4 Architecture Model — Level 3: Backend Component Diagram
+
+## PA5 update — Backend components
+
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+
+Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
+
+```mermaid
+flowchart TB
+  auth["AuthController"] --> accounts["Accounts and sessions"]
+  rooms["RoomController"] --> state["RoomService"]
+  state -->|Locked seat changes| records["Room and participant repositories"]
+  state -->|LIVE participant token| lk["LiveKit"]
+  jobs["transcription/runtime.py"] -.->|Assignment snapshot| state
+  jobs --> agent["agent.py"]
+  agent --> vad["vad.py and per-speaker STT"]
+  vad --> publish["publisher.py"]
+  publish -.->|Final transcript ingestion| state
+  state -.->|Session dispatch| privateApi["analysis/service.py"]
+  privateApi --> redis[("Redis and ARQ")]
+  redis --> pipeline["analysis/pipeline.py"]
+  pipeline --> coaching["Coaches, claims, fact check and judging"]
+  coaching --> learning["Learning report and viewer projection"]
+```
+
+## PA4 submission baseline
+
+The following material records the earlier sprint. Its planned labels describe that snapshot.
+
 *Performed: Nguyễn Anh Khoa (24125058) | Reviewed: Nguyễn Hồng Tấn Tài (24125078) | Edited: Nguyễn Anh Khoa (24125058), Nguyễn Đình Thiên Lộc (24125093)*
 
 > **Context:** Project Assignment 4 (PA4-2026) — Part C: Software Architecture: Container & Component Diagrams (20 Points)  

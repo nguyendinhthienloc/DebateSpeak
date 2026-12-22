@@ -28,7 +28,7 @@ graph LR
     end
 
     subgraph Backend ["Application & Processing"]
-        API["Spring Boot API<br/>WebSockets & Auth"]
+        API["Spring Boot API<br/>REST and authentication"]
         Worker["Transcription Worker<br/>Silero VAD + STT"]
         Agents["Multi-Agent Pipeline<br/>Language, Argument, Fact-Check"]
     end
@@ -36,13 +36,15 @@ graph LR
     UserA <-->|WebRTC Audio| LiveKit
     UserB <-->|WebRTC Audio| LiveKit
     LiveKit -->|Audio Streams| Worker
-    Worker -->|Timestamped Segments| API
-    API -->|Async Tasks| Agents
-    Agents -->|Learning Report| UserA
-    Agents -->|Learning Report| UserB
+    Worker -.->|Pending ingestion| API
+    API -.->|Pending dispatch| Agents
+    Agents -.->|Pending report delivery| UserA
+    Agents -.->|Pending report delivery| UserB
 ```
 
 ---
+
+Dotted connections depend on pending backend integration.
 
 ## 2. Key Capabilities
 
@@ -62,7 +64,7 @@ graph LR
 | Layer | Primary Technologies | Purpose |
 |---|---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons | Responsive SPA, room lobbies, live transcript view, interactive reports |
-| **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, WebSocket hub, JWT auth, room lifecycle state machine |
+| **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, JWT auth, room lifecycle state machine |
 | **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Relational persistence, session state, background job orchestration |
 | **Real-Time Audio** | LiveKit Cloud SFU, LiveKit Client SDK | Low-latency WebRTC audio streaming, per-speaker track routing |
 | **Speech Pipeline** | Silero VAD, STT Adapter (Cloud streaming API / local fallback) | Voice segmentation, word-level timestamps, pause detection |
@@ -143,7 +145,17 @@ docker compose --profile full up -d --build
 | **API** (Spring Boot) | `debatespeak-api` | `8000` |
 | **Worker** (Python, `/health` inside the network) | `debatespeak-worker` | `8001` (not published) |
 
-The `full` profile's worker only answers `/health`; it runs no analysis jobs. For reports and fact-checks, also start the analysis worker: `docker compose -f compose.analysis.yml up -d --build`.
+With `STT_PROVIDER` empty the worker serves health only. For transcription, configure the [worker prerequisites](workers/transcription/README.md) and a matching LiveKit project. The current Spring API lacks the SCRUM-73 assignment and ingestion endpoints. Until they exist, keep STT disabled for a normal local demo. A ready health probe does not confirm caption delivery.
+
+To run the [private analysis service](workers/analysis/README.md), configure `ANALYSIS_SERVICE_TOKEN`, `LLM_PROVIDER`, `LLM_MODEL` and the provider credentials in your ignored environment file. Use a separate Compose project so its Redis service does not replace the room stack's Redis.
+
+```powershell
+docker compose -p debatespeak-analysis -f compose.analysis.yml up -d --build
+docker compose -p debatespeak-analysis -f compose.analysis.yml ps
+docker compose -p debatespeak-analysis -f compose.analysis.yml down
+```
+
+The private service listens on loopback port 8001. Public report dispatch still requires Spring integration. See the [PA5 implementation map](docs/pa5/khoa/IMPLEMENTATION_MAP.md) for runnable checks and unverified flows.
 
 Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` to use LiveKit Cloud; left empty, the API uses the local dev server.
 
