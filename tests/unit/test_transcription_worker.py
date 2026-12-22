@@ -16,8 +16,8 @@ from app.adapters.stt import (
 )
 
 from workers.audio_pipeline import (
-    STTUnavailableError,
     SpeakerAudioTrack,
+    STTUnavailableError,
     compute_unclear_spans,
 )
 from workers.transcription.agent import TranscriptionRoomSession
@@ -27,7 +27,6 @@ from workers.transcription.publisher import (
     HttpTranscriptSink,
     InMemoryCaptionTransport,
     InMemoryTranscriptSink,
-    SegmentPublisher,
 )
 from workers.transcription.stt_providers import (
     DeepgramSTTAdapter,
@@ -170,8 +169,6 @@ async def test_live_track_does_not_fabricate_text_when_stt_fails() -> None:
 async def test_segment_publisher_streams_captions_and_persists_final_only() -> None:
     captions = InMemoryCaptionTransport()
     sink = InMemoryTranscriptSink()
-    publisher = SegmentPublisher(session_id="sess-1", caption_transport=captions, transcript_sink=sink)
-
     adapter = _ScriptedSTTAdapter(
         [
             STTEvent(text="Um I think", is_final=False, words=[], confidence=None),
@@ -180,7 +177,9 @@ async def test_segment_publisher_streams_captions_and_persists_final_only() -> N
                 is_final=True,
                 words=[
                     WordTiming(word="Um", start_ms=0, end_ms=200, confidence=0.92),
-                    WordTiming(word="pollution.", start_ms=800, end_ms=1100, confidence=0.50),
+                    WordTiming(
+                        word="pollution.", start_ms=800, end_ms=1100, confidence=0.50
+                    ),
                 ],
                 confidence=0.84,
             ),
@@ -300,8 +299,18 @@ async def test_deepgram_and_whisper_adapters_with_mock_transport() -> None:
                                     "transcript": "Um yes we agree.",
                                     "confidence": 0.91,
                                     "words": [
-                                        {"word": "Um", "start": 0.0, "end": 0.2, "confidence": 0.9},
-                                        {"word": "yes", "start": 0.3, "end": 0.6, "confidence": 0.92},
+                                        {
+                                            "word": "Um",
+                                            "start": 0.0,
+                                            "end": 0.2,
+                                            "confidence": 0.9,
+                                        },
+                                        {
+                                            "word": "yes",
+                                            "start": 0.3,
+                                            "end": 0.6,
+                                            "confidence": 0.92,
+                                        },
                                     ],
                                 }
                             ]
@@ -329,7 +338,9 @@ async def test_deepgram_and_whisper_adapters_with_mock_transport() -> None:
             },
         )
 
-    groq = WhisperAPISTTAdapter("groq-key", provider="groq", transport=httpx.MockTransport(_whisper_handler))
+    groq = WhisperAPISTTAdapter(
+        "groq-key", provider="groq", transport=httpx.MockTransport(_whisper_handler)
+    )
     w_stream = await groq.open_stream()
     await w_stream.send_audio(_pcm_tone(FRAME_SAMPLES * 2))
     await w_stream.close()
@@ -337,3 +348,53 @@ async def test_deepgram_and_whisper_adapters_with_mock_transport() -> None:
     assert len(w_events) == 1
     assert w_events[0].text == "Like, buses matter."
     assert w_events[0].confidence is None
+
+
+@pytest.mark.asyncio
+async def test_window_finalizes_before_disconnect_and_resumes_sequence():
+    sink = InMemoryTranscriptSink()
+    captions = InMemoryCaptionTransport()
+    session = TranscriptionRoomSession(
+        room_id="r",
+        session_id="s",
+        primary_adapter=_BrokenSTTAdapter(),
+        fallback_adapter=_ScriptedSTTAdapter(
+            [STTEvent(text="hello", is_final=True, words=[], confidence=None)]
+        ),
+        caption_transport=captions,
+        transcript_sink=sink,
+    )
+    session.publisher.resume({"a": 6})
+
+    async def chunks():
+        yield _pcm_tone(64000)
+        assert len(sink.segments) == 1
+        yield _pcm_tone(1024)
+
+    await session.process_windows("a", "NEGATIVE", "mic", chunks(), 200)
+    assert [(seg.seq, seg.at_ms) for seg in sink.segments] == [(6, 200), (7, 4200)]
+    assert [msg.segment for msg in captions.messages] == [6, 7]
+
+
+@pytest.mark.asyncio
+async def test_revocation_discards_unsubmitted_audio():
+    import asyncio
+
+    sink = InMemoryTranscriptSink()
+    session = TranscriptionRoomSession(
+        room_id="r",
+        session_id="s",
+        primary_adapter=_ScriptedSTTAdapter(
+            [STTEvent(text="hello", is_final=True, words=[], confidence=None)]
+        ),
+        caption_transport=InMemoryCaptionTransport(),
+        transcript_sink=sink,
+    )
+
+    async def chunks():
+        yield _pcm_tone(1024)
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        await session.process_windows("a", "NEGATIVE", "mic", chunks(), 0)
+    assert not sink.segments

@@ -10,9 +10,9 @@ from app.adapters.stt import STTAdapter
 
 from workers.audio_pipeline import (
     AudioPipelineManager,
-    STTUnavailableError,
     SpeakerAudioTrack,
     Stance,
+    STTUnavailableError,
 )
 from workers.transcription.config import TranscriptionConfig, build_livekit_worker_token
 from workers.transcription.publisher import (
@@ -135,7 +135,9 @@ class TranscriptionRoomSession:
             logger.error("Transcription halted for track %s: %s", track_sid, exc)
         except Exception as exc:  # noqa: BLE001 - isolate single track failure
             self._failed_tracks.add(track_sid)
-            logger.exception("Unexpected transcription error on track %s: %s", track_sid, exc)
+            logger.exception(
+                "Unexpected transcription error on track %s: %s", track_sid, exc
+            )
 
     async def process_pcm_stream(
         self,
@@ -172,6 +174,92 @@ class TranscriptionRoomSession:
             await consumer
             self._tasks.pop(track_sid, None)
 
+    async def process_windows(
+        self,
+        speaker: str,
+        stance: Stance,
+        sid: str,
+        chunks: AsyncIterator[bytes],
+        offset_ms: int,
+    ) -> None:
+        """Bound buffered providers to four seconds, preserving pauses and room timing."""
+        if speaker not in self._vads:
+            self._vads[speaker] = await asyncio.to_thread(
+                SileroVADSegmenter, self.vad_config
+            )
+        vad = self._vads[speaker]
+        window = bytearray()
+        voiced = False
+        quiet = 0
+
+        async def flush():
+            nonlocal offset_ms, voiced, quiet
+            if voiced and not self._closed:
+                adapters = (
+                    self.pipeline.default_adapter,
+                    self.pipeline.fallback_adapter,
+                )
+                for adapter in adapters:
+                    if adapter is None:
+                        continue
+                    track = SpeakerAudioTrack(
+                        room_id=self.room_id,
+                        speaker_id=speaker,
+                        speaker_stance=stance,
+                        track_sid=sid,
+                        adapter=adapter,
+                        hints=self.hints,
+                    )
+                    try:
+                        await track.push_audio(bytes(window))
+                        await track.close()
+                        events = [seg async for seg in track.events()]
+                    except Exception as exc:
+                        logger.warning("Recognition failed (%s)", type(exc).__name__)
+                        continue
+                    for seg in events:
+                        words = [
+                            w.model_copy(
+                                update={
+                                    "start_ms": w.start_ms + offset_ms,
+                                    "end_ms": w.end_ms + offset_ms,
+                                }
+                            )
+                            for w in seg.words
+                        ]
+                        await self.publisher.handle_segment(
+                            seg.model_copy(
+                                update={
+                                    "words": words,
+                                    "start_ms": seg.start_ms + offset_ms,
+                                    "end_ms": seg.end_ms + offset_ms,
+                                }
+                            )
+                        )
+                        if seg.is_final and seg.text.strip():
+                            self._persisted_any = True
+                    break
+                else:
+                    self._failed_tracks.add(sid)
+            offset_ms += len(window) // 32
+            window.clear()
+            voiced = False
+            quiet = 0
+
+        async for chunk in chunks:
+            if self._closed:
+                return
+            window.extend(chunk)
+            if vad.push_pcm16(chunk):
+                voiced = True
+                quiet = 0
+            else:
+                quiet += len(chunk)
+            if len(window) >= 4000 * 32 or quiet >= 800 * 32:
+                await flush()
+        # Cancellation on withdrawn consent skips this normal end-of-track flush.
+        await flush()
+
     async def close(self) -> None:
         """Stop all active streams immediately (room ended or consent revoked)."""
         if self._closed:
@@ -191,6 +279,8 @@ async def run_livekit_room_agent(
     room_id: str,
     session_id: str,
     config: TranscriptionConfig,
+    speakers: dict[str, Stance],
+    next_seq: dict[str, int],
     primary_adapter: STTAdapter,
     transcript_sink: TranscriptSink,
     fallback_adapter: STTAdapter | None = None,
@@ -215,54 +305,83 @@ async def run_livekit_room_agent(
         room_id=room_id,
         session_id=session_id,
         primary_adapter=primary_adapter,
-        caption_transport=LiveKitDataCaptionTransport(lk_room),
+        caption_transport=LiveKitDataCaptionTransport(lk_room, list(speakers)),
         transcript_sink=transcript_sink,
         fallback_adapter=fallback_adapter,
         low_confidence_threshold=config.low_confidence_threshold,
         hints=hints,
     )
-    track_tasks: set[asyncio.Task[None]] = set()
+    session.publisher.resume(next_seq)
+    disconnected = asyncio.Event()
+    lk_room.on("disconnected", lambda *_: disconnected.set())
+    loop = asyncio.get_running_loop()
+    origin = loop.time()
+    pumps: dict[str, asyncio.Task] = {}
 
-    async def _pump_audio_track(track: object, participant: object) -> None:
-        speaker_id = str(getattr(participant, "identity", ""))
-        track_sid = str(getattr(track, "sid", ""))
-        if not speaker_id or not track_sid:
-            return
-        audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
-
-        async def _pcm_iter() -> AsyncIterator[bytes]:
-            async for frame_event in audio_stream:
-                yield bytes(frame_event.frame.data)
-
-        await session.process_pcm_stream(
-            speaker_id=speaker_id,
-            speaker_stance="AFFIRMATIVE",
-            track_sid=track_sid,
-            pcm_chunks=_pcm_iter(),
+    def permitted(pub, participant):
+        return (
+            participant.identity in speakers
+            and pub.source == rtc.TrackSource.SOURCE_MICROPHONE
         )
 
-    @lk_room.on("track_subscribed")
-    def _on_track_subscribed(track: object, _pub: object, participant: object) -> None:
-        if getattr(track, "kind", None) != rtc.TrackKind.KIND_AUDIO:
-            return
-        task = asyncio.create_task(_pump_audio_track(track, participant))
-        track_tasks.add(task)
-        task.add_done_callback(track_tasks.discard)
+    @lk_room.on("track_published")
+    def subscribe(pub, participant):
+        if permitted(pub, participant):
+            pub.set_subscribed(True)
 
-    await lk_room.connect(config.livekit_url, token)
+    async def pump(track, speaker):
+        stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1, capacity=500)
+        try:
+            await session.process_windows(
+                speaker,
+                speakers[speaker],
+                track.sid,
+                (bytes(event.frame.data) async for event in stream),
+                int((loop.time() - origin) * 1000),
+            )
+        finally:
+            await stream.aclose()
+
+    @lk_room.on("track_subscribed")
+    def subscribed(track, pub, participant):
+        if not permitted(pub, participant) or track.kind != rtc.TrackKind.KIND_AUDIO:
+            return
+        speaker = participant.identity
+        previous = pumps.get(speaker)
+        if previous:
+            previous.cancel()
+
+        async def replace():
+            if previous:
+                await asyncio.gather(previous, return_exceptions=True)
+            try:
+                await pump(track, speaker)
+            except Exception as exc:
+                session._failed_tracks.add(track.sid)
+                logger.error("Microphone transcription failed (%s)", type(exc).__name__)
+
+        pumps[speaker] = asyncio.create_task(replace())
+
+    waiters = []
     try:
-        if stop_event is not None:
-            await stop_event.wait()
-        else:
-            disconnected = asyncio.Event()
-            lk_room.on("disconnected", lambda *_args: disconnected.set())
-            await disconnected.wait()
+        await lk_room.connect(
+            config.livekit_url, token, rtc.RoomOptions(auto_subscribe=False)
+        )
+        for participant in lk_room.remote_participants.values():
+            for pub in participant.track_publications.values():
+                subscribe(pub, participant)
+        waiters.append(asyncio.create_task(disconnected.wait()))
+        if stop_event:
+            waiters.append(asyncio.create_task(stop_event.wait()))
+        await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
     finally:
-        await session.close()
-        for task in list(track_tasks):
+        lk_room.off("track_subscribed", subscribed)
+        lk_room.off("track_published", subscribe)
+        pending = [*waiters, *pumps.values()]
+        for task in pending:
             task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await task
+        await asyncio.gather(*pending, return_exceptions=True)
+        await session.close()
         await lk_room.disconnect()
 
     return session

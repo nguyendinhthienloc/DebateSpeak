@@ -43,7 +43,9 @@ class FinalTranscriptPayload(BaseModel):
 
 @runtime_checkable
 class CaptionTransport(Protocol):
-    async def publish_caption(self, payload: bytes, *, topic: str = "caption") -> None: ...
+    async def publish_caption(
+        self, payload: bytes, *, topic: str = "caption"
+    ) -> None: ...
 
 
 @runtime_checkable
@@ -81,14 +83,17 @@ class InMemoryTranscriptSink:
 class LiveKitDataCaptionTransport:
     """Publishes JSON captions via a connected LiveKit Room's local participant."""
 
-    def __init__(self, room: object) -> None:
+    def __init__(self, room: object, recipients: list[str]) -> None:
         self._room = room
+        self._recipients = recipients
 
     async def publish_caption(self, payload: bytes, *, topic: str = "caption") -> None:
         local = getattr(self._room, "local_participant", None)
         if local is None:
             raise RuntimeError("LiveKit room has no local_participant")
-        await local.publish_data(payload, reliable=True, topic=topic)
+        await local.publish_data(
+            payload, reliable=True, topic=topic, destination_identities=self._recipients
+        )
 
 
 class HttpTranscriptSink:
@@ -112,7 +117,9 @@ class HttpTranscriptSink:
         self._transport = transport
 
     async def save_final_segment(self, segment: FinalTranscriptPayload) -> None:
-        url = f"{self._api_base_url}/internal/rooms/{segment.room_id}/transcript/segments"
+        url = (
+            f"{self._api_base_url}/internal/rooms/{segment.room_id}/transcript/segments"
+        )
         headers = {"Content-Type": "application/json"}
         if self._internal_secret:
             headers["X-Internal-Secret"] = self._internal_secret
@@ -125,7 +132,11 @@ class HttpTranscriptSink:
                     resp = await client.post(url, headers=headers, json=body)
                     resp.raise_for_status()
                     return
-                except (httpx.TimeoutException, httpx.HTTPStatusError, httpx.RequestError) as exc:
+                except (
+                    httpx.TimeoutException,
+                    httpx.HTTPStatusError,
+                    httpx.RequestError,
+                ) as exc:
                     if (
                         isinstance(exc, httpx.HTTPStatusError)
                         and 400 <= exc.response.status_code < 500
@@ -157,6 +168,9 @@ class SegmentPublisher:
         self.low_confidence_threshold = low_confidence_threshold
         self._active_segment_num: dict[str, int] = {}
 
+    def resume(self, next_seq: dict[str, int]) -> None:
+        self._active_segment_num.update(next_seq)
+
     def _current_segment_num(self, speaker_id: str) -> int:
         if speaker_id not in self._active_segment_num:
             self._active_segment_num[speaker_id] = 1
@@ -175,7 +189,9 @@ class SegmentPublisher:
             text=text,
             final=seg.is_final,
         )
-        payload_bytes = json.dumps(caption.model_dump(), separators=(",", ":")).encode("utf-8")
+        payload_bytes = json.dumps(caption.model_dump(), separators=(",", ":")).encode(
+            "utf-8"
+        )
         await self.caption_transport.publish_caption(payload_bytes, topic="caption")
 
         if not seg.is_final:

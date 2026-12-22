@@ -66,7 +66,9 @@ def _count_fillers(text: str, tokens: list[str]) -> int:
     lowered = text.lower()
     for phrase in _MULTIWORD_FILLERS:
         # Count multi-word discourse fillers bordered by punctuation or spacing.
-        count += len(re.findall(rf"(?<![a-z0-9']){re.escape(phrase)}(?![a-z0-9'])", lowered))
+        count += len(
+            re.findall(rf"(?<![a-z0-9']){re.escape(phrase)}(?![a-z0-9'])", lowered)
+        )
 
     # Context rules for "like" and "so" so lexical uses ("looks like", "so that") are not penalized:
     # count sentence-initial "So," / "Like," and parenthetical ", like,".
@@ -157,7 +159,9 @@ def compute_speech_metrics(
 ) -> SpeechMetrics:
     """Compute deterministic FG-06 metrics for one speaker from finalized non-flagged segments."""
     eligible = [
-        seg for seg in speaker_segments if seg.source == "SPOKEN" and not seg.flagged and seg.text.strip()
+        seg
+        for seg in speaker_segments
+        if seg.source == "SPOKEN" and not seg.flagged and seg.text.strip()
     ]
     if not eligible:
         return SpeechMetrics()
@@ -171,7 +175,9 @@ def compute_speech_metrics(
     filler_count = _count_fillers(combined_text, tokens)
     fillers_per_100 = round((filler_count / word_count) * 100.0, 2)
     sentence_count = _count_sentences(combined_text, word_count)
-    words_per_sentence = round(word_count / sentence_count, 2) if sentence_count > 0 else None
+    words_per_sentence = (
+        round(word_count / sentence_count, 2) if sentence_count > 0 else None
+    )
     lexical_diversity = _compute_mattr(tokens)
 
     speaking_ms, word_pauses = _speaking_time_and_pauses(eligible)

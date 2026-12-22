@@ -37,7 +37,9 @@ def _pcm16_rms(frame_bytes: bytes) -> float:
     sample_count = len(frame_bytes) // BYTES_PER_SAMPLE
     if sample_count == 0:
         return 0.0
-    samples = struct.unpack(f"<{sample_count}h", frame_bytes[: sample_count * BYTES_PER_SAMPLE])
+    samples = struct.unpack(
+        f"<{sample_count}h", frame_bytes[: sample_count * BYTES_PER_SAMPLE]
+    )
     energy = sum(sample * sample for sample in samples) / sample_count
     return math.sqrt(energy)
 
@@ -53,14 +55,18 @@ def _load_silero_detector(threshold: float) -> Callable[[bytes], bool] | None:
     try:
         model = load_silero_vad()
     except Exception as exc:  # noqa: BLE001 - fall back to energy gate if model init fails
-        logger.warning("Failed to initialize Silero VAD model; using energy VAD: %s", exc)
+        logger.warning(
+            "Failed to initialize Silero VAD model; using energy VAD: %s", exc
+        )
         return None
 
     def _detect(frame_bytes: bytes) -> bool:
         sample_count = len(frame_bytes) // BYTES_PER_SAMPLE
         if sample_count == 0:
             return False
-        samples = struct.unpack(f"<{sample_count}h", frame_bytes[: sample_count * BYTES_PER_SAMPLE])
+        samples = struct.unpack(
+            f"<{sample_count}h", frame_bytes[: sample_count * BYTES_PER_SAMPLE]
+        )
         tensor = torch.tensor(samples, dtype=torch.float32) / 32768.0
         prob = float(model(tensor, SAMPLE_RATE_HZ).item())
         return prob >= threshold
@@ -87,8 +93,8 @@ class SileroVADSegmenter:
                 self._detector = silero
                 self.backend = "silero"
             else:
-                self._detector = (
-                    lambda frame: _pcm16_rms(frame) >= self.config.rms_fallback_threshold
+                self._detector = lambda frame: (
+                    _pcm16_rms(frame) >= self.config.rms_fallback_threshold
                 )
                 self.backend = "rms_fallback"
 
@@ -123,7 +129,9 @@ class SileroVADSegmenter:
 
             if is_speech:
                 if self._has_spoken and self._silence_start_ms is not None:
-                    gap = SilenceInterval(start_ms=self._silence_start_ms, end_ms=self._cursor_ms)
+                    gap = SilenceInterval(
+                        start_ms=self._silence_start_ms, end_ms=self._cursor_ms
+                    )
                     if gap.duration_ms >= self.config.min_pause_ms:
                         self._silences.append(gap)
                 self._has_spoken = True
@@ -143,11 +151,18 @@ class SileroVADSegmenter:
         remaining = bytes(self._buffer)
         self._buffer.clear()
         is_speech = _pcm16_rms(remaining) >= self.config.rms_fallback_threshold
-        frame_ms = max(1, int((len(remaining) // BYTES_PER_SAMPLE * 1000) / self.config.sample_rate_hz))
+        frame_ms = max(
+            1,
+            int(
+                (len(remaining) // BYTES_PER_SAMPLE * 1000) / self.config.sample_rate_hz
+            ),
+        )
         self._cursor_ms += frame_ms
         if is_speech:
             if self._has_spoken and self._silence_start_ms is not None:
-                gap = SilenceInterval(start_ms=self._silence_start_ms, end_ms=self._cursor_ms)
+                gap = SilenceInterval(
+                    start_ms=self._silence_start_ms, end_ms=self._cursor_ms
+                )
                 if gap.duration_ms >= self.config.min_pause_ms:
                     self._silences.append(gap)
             self._has_spoken = True

@@ -46,3 +46,30 @@ When `STTAdapter` emits a finalized segment (`is_final = true`), `HttpTranscript
   2. Change `TranscriptSegmentEntity.text` from `length = 500` to `TEXT` (`@Column(nullable = false, columnDefinition = "TEXT")`) so long spoken turns (> 500 chars) persist without truncation.
   3. Filter `GET /api/v1/rooms/{id}/turns` to `source = "TYPED"` only so spoken lines never appear as typed turns.
   4. Persist `words` (`JSONB`/`TEXT`) and `unclear` (`[[start, end], ...]`) plus `flagged` (`boolean`, default `false`) for `GET /api/v1/rooms/{id}/transcript` and `PUT/DELETE /api/v1/rooms/{id}/transcript/{line_id}/flag`.
+
+
+## 3. Room assignment contract proposed for SCRUM-73
+
+Run one worker replica. With an empty `STT_PROVIDER` only the process health server runs. For local execution install the API package and RTC dependency with `python -m pip install ./api "livekit>=1,<2"`, export the variables listed in `.env.example` and run `python -m workers`. Compose supplies the API hostname. Use matching LiveKit credentials on both services. The base image uses RMS activity detection unless Silero and Torch are installed. Local fallback requires a separately installed faster-whisper model and package.
+
+Every second, the worker requests `GET /api/v1/internal/transcription/rooms` with `X-Internal-Secret`. Spring must authenticate this request, disable caching, and return a complete JSON list of current assignments. Return an empty list when none are eligible. Example with synthetic IDs:
+
+```json
+[{
+  "room_id": "11111111-1111-4111-8111-111111111111",
+  "session_id": "22222222-2222-4222-8222-222222222222",
+  "status": "LIVE",
+  "speakers": [
+    {"user_id":"33333333-3333-4333-8333-333333333333","stance":"AFFIRMATIVE","input":"VOICE","consent":true,"next_seq":1},
+    {"user_id":"44444444-4444-4444-8444-444444444444","stance":"NEGATIVE","input":"VOICE","consent":true,"next_seq":1}
+  ]
+}]
+```
+
+Spring supplies the next durable sequence per speaker. A missing assignment, non-LIVE status, lost consent, malformed snapshot or timeout cancels collection. A revoked participant must lose media access at the server immediately. Polling can take up to roughly two seconds to detect a change and cannot recall audio already sent. Also reject new transcript writes after revocation.
+
+Only assigned microphones are subscribed. Captions target those two identities. Audio windows close after 800 ms of quiet or about four seconds of audio. Current providers use buffered recognition, so provider latency adds to this delay. The final incomplete window is discarded on cancellation. A normal track ending flushes it. Timing is relative to the current worker connection. Restarting the worker recovers sequence numbers, but restoring a session-wide clock across restarts remains an integration requirement.
+
+The room list and ingestion endpoints are dependencies on SCRUM-73. A 404 means no transcription will run. The process health endpoint alone cannot establish readiness for a live demo.
+
+The health response distinguishes disabled, starting, unavailable, idle and assigned control-plane states. Assigned means the backend requested a job. It does not certify provider success.

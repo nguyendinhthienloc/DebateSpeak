@@ -110,3 +110,8 @@ tests/unit/
 4. **Backend & Frontend Integration Boundaries**:
    - **Backend (`SCRUM-73`, `SCRUM-74` — Tài)**: `transcript_segments` table (`TEXT` column for `text`, `source` in `{SPOKEN, TYPED}`, unique `(session_id, speaker_id, seq)`), `GET /rooms/{id}/turns` filtered to `TYPED`, `GET /rooms/{id}/transcript`, and `PUT/DELETE /rooms/{id}/transcript/{line_id}/flag`.
    - **Frontend (`SCRUM-78` — Triết)**: Must consume `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.
+
+
+## Worker lifecycle acceptance
+
+Verify an authenticated snapshot admits exactly two consenting LIVE voice seats, rejects malformed records, and cancels on lost authorization. Bounded audio windows must finalize during a debate. On revocation discard unsubmitted audio without calling the provider again. Test cancellation separately from normal track closure.

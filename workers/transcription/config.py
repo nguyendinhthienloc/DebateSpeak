@@ -41,8 +41,12 @@ class TranscriptionConfig:
             stt_provider=os.environ.get("STT_PROVIDER", "").strip().lower(),
             stt_api_key=os.environ.get("STT_API_KEY", "").strip(),
             stt_model=os.environ.get("STT_MODEL", "").strip(),
-            stt_fallback_provider=os.environ.get("STT_FALLBACK_PROVIDER", "").strip().lower(),
-            api_base_url=os.environ.get("API_BASE_URL", "http://localhost:8000/api/v1").rstrip("/"),
+            stt_fallback_provider=os.environ.get("STT_FALLBACK_PROVIDER", "")
+            .strip()
+            .lower(),
+            api_base_url=os.environ.get(
+                "API_BASE_URL", "http://localhost:8000/api/v1"
+            ).rstrip("/"),
             internal_worker_secret=os.environ.get("INTERNAL_WORKER_SECRET", "").strip(),
             redis_url=os.environ.get("REDIS_URL", "redis://localhost:6379/0").strip(),
             low_confidence_threshold=float(raw_threshold),
@@ -73,7 +77,11 @@ def build_livekit_worker_token(
     iat = int(time.time()) if now_epoch is None else now_epoch
     exp = iat + ttl_seconds
 
-    header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
+    header = _b64url(
+        json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode(
+            "utf-8"
+        )
+    )
     claims = {
         "iss": api_key,
         "sub": identity,

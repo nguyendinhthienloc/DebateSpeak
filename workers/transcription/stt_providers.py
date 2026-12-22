@@ -115,7 +115,9 @@ class _DeepgramBufferedStream:
         raw_conf = alt.get("confidence")
         confidence = None if raw_conf is None else min(1.0, max(0.0, float(raw_conf)))
         await self._queue.put(
-            STTEvent(text=transcript, is_final=is_final, words=words, confidence=confidence)
+            STTEvent(
+                text=transcript, is_final=is_final, words=words, confidence=confidence
+            )
         )
 
     async def send_audio(self, pcm16: bytes) -> None:
@@ -125,7 +127,10 @@ class _DeepgramBufferedStream:
             return
         self._buffer.extend(pcm16)
         self._bytes_since_partial += len(pcm16)
-        if self._bytes_since_partial >= self._partial_interval_bytes:
+        if (
+            self._bytes_since_partial >= self._partial_interval_bytes
+            and len(pcm16) < self._partial_interval_bytes
+        ):
             self._bytes_since_partial = 0
             await self._transcribe_chunk(bytes(self._buffer), is_final=False)
 
@@ -232,7 +237,9 @@ class _OpenAICompatibleWhisperStream:
             files = {"file": ("speech.wav", wav_bytes, "audio/wav")}
             headers = {"Authorization": f"Bearer {self._api_key}"}
 
-            async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
+            async with httpx.AsyncClient(
+                timeout=30.0, transport=self._transport
+            ) as client:
                 resp = await client.post(
                     self._endpoint_url, headers=headers, data=data, files=files
                 )
@@ -288,7 +295,9 @@ class WhisperAPISTTAdapter(STTAdapter):
             )
             self._model = model or "whisper-large-v3-turbo"
         else:
-            self._endpoint_url = endpoint_url or "https://api.openai.com/v1/audio/transcriptions"
+            self._endpoint_url = (
+                endpoint_url or "https://api.openai.com/v1/audio/transcriptions"
+            )
             self._model = model or "whisper-1"
         self._transport = transport
 
@@ -395,7 +404,9 @@ class _FasterWhisperStream:
             yield item
 
 
-def build_stt_adapters(config: TranscriptionConfig) -> tuple[STTAdapter, STTAdapter | None]:
+def build_stt_adapters(
+    config: TranscriptionConfig,
+) -> tuple[STTAdapter, STTAdapter | None]:
     """Instantiate primary and optional real fallback STTAdapter from environment config.
 
     Never returns LocalMockSTTAdapter so live rooms cannot fabricate transcripts.

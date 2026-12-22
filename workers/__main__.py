@@ -1,5 +1,6 @@
 """Container entrypoint (`python -m workers`) serving the worker health probe on :8001."""
 
+import asyncio
 import json
 import logging
 import signal
@@ -12,7 +13,7 @@ from workers.transcription.config import TranscriptionConfig
 logger = logging.getLogger(__name__)
 
 
-class _HealthHandler(BaseHTTPRequestHandler):
+class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler interface
         if self.path != "/health":
             self.send_response(404)
@@ -30,17 +31,33 @@ class _HealthHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
     config = TranscriptionConfig.from_env()
-    server = ThreadingHTTPServer(("0.0.0.0", config.worker_health_port), _HealthHandler)
+    server = ThreadingHTTPServer(("0.0.0.0", config.worker_health_port), HealthHandler)
+
+    from workers.transcription.runtime import supervise
+
+    loop = asyncio.new_event_loop()
+    stop = asyncio.Event()
 
     def _shutdown(_signum: int, _frame: object) -> None:
-        threading.Thread(target=server.shutdown, daemon=True).start()
+        loop.call_soon_threadsafe(stop.set)
 
     signal.signal(signal.SIGTERM, _shutdown)
     signal.signal(signal.SIGINT, _shutdown)
-    logger.info("DebateSpeak worker health endpoint listening on :%d", config.worker_health_port)
-    server.serve_forever()
+    logger.info(
+        "DebateSpeak worker health endpoint listening on :%d", config.worker_health_port
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        loop.run_until_complete(supervise(config, stop))
+    finally:
+        server.shutdown()
+        server.server_close()
+        loop.run_until_complete(loop.shutdown_asyncgens())
+        loop.close()
 
 
 if __name__ == "__main__":
