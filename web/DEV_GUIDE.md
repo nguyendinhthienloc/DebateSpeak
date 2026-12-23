@@ -60,7 +60,8 @@ register more accounts.
   them, every room endpoint, typed turns, extra time, concede, abuse reports and
   the moderator's queue, debate history, transcripts, feedback reports and progress.
 - **Reports and captions are samples, and say so.** No AI and no speech-to-text
-  run. Only Linh's four latest seeded debates have a report.
+  run. A typed debate of four or more turns, taking turns, gets a sample report
+  when it ends; Linh's four latest seeded debates have one too.
 - Mocked without sound: the LiveKit connection (`mock-local/mockAudio.ts`). The
   browser opens the real microphone and shows its level, and the partner sees
   who is here, muted or speaking, and points of information. **You cannot hear
@@ -255,7 +256,8 @@ They reuse a dev server already on port 5173.
 
 **Four people on the mock API.** This walk signs in all four accounts, runs two
 rooms at once, and tries a full room, a typed debate, timed turns by voice with
-a point of information, sessions, suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
+a point of information, one debate from signing in to its report, sessions,
+suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
 pictures of each screen in `ui-review/` (not committed):
 
 ```powershell
