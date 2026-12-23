@@ -36,6 +36,8 @@ function mockAudio(): DebateAudio {
     track = stream.getAudioTracks()[0];
     const context = new AudioContext();
     analyser = context.createAnalyser();
+    // Longer than the 200 ms between looks: a shorter window can fall between the fake microphone's beeps every time.
+    analyser.fftSize = 16384;
     context.createMediaStreamSource(stream).connect(analyser);
   }
 

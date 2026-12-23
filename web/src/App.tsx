@@ -6,11 +6,16 @@ import type { TokenResponse, UserResponse } from './auth/contracts';
 import { ProfilePage, RegisterPage, SignInPage } from './pages/AccountPages';
 import { DeleteAccountPage, RequireSession, SessionsPage } from './pages/AccountSettingsPages';
 import { AdminUsersPage } from './pages/AdminPage';
+import { AdminReportsPage } from './pages/AdminReportsPage';
+import { AdminTopicsPage } from './pages/AdminTopicsPage';
 import { RecoveryPage } from './pages/RecoveryPage';
 import { HomePage } from './pages/HomePage';
 import { CreateRoomPage } from './pages/rooms/CreateRoomPage';
+import { defaultSetup } from './rooms/contracts';
 import { JoinDialog } from './pages/rooms/JoinDialog';
 import { RoomPage } from './pages/rooms/RoomPage';
+import { FeedbackPage } from './pages/FeedbackPage';
+import { TopicsPage } from './pages/TopicsPage';
 import { TranscriptPage } from './pages/TranscriptPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { AuthStage } from './components/AuthStage';
@@ -30,9 +35,10 @@ export default function App() {
   const path = useRoute();
   const route = routes.find(item => item.path === path);
   const dynamic = matchDynamicRoute(path);
-  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : 'Page not found');
+  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : dynamic?.kind === 'feedback' ? 'Feedback report' : 'Page not found');
   const main = useRef<HTMLElement>(null);
-  const [topicId, setTopicId] = useState<string>();
+  // Kept here so browsing the motions does not lose the other choices.
+  const [setup, setSetup] = useState(defaultSetup);
   const [stage, setStage] = useState(false);
   const [registeredUser, setRegisteredUser] = useState<UserResponse>();
   const [recoveryEmail, setRecoveryEmail] = useState('');
@@ -94,7 +100,7 @@ export default function App() {
   }
 
   function pickTopic(id: string) {
-    setTopicId(id);
+    setSetup(current => ({ ...current, topicId: id }));
     window.location.hash = '/rooms/new';
   }
 
@@ -106,6 +112,7 @@ export default function App() {
   function page() {
     if (dynamic?.kind === 'room') return <RequireSession title="Room"><RoomPage roomId={dynamic.roomId} onStage={setStage} /></RequireSession>;
     if (dynamic?.kind === 'transcript') return <RequireSession title="Transcript"><TranscriptPage roomId={dynamic.roomId} /></RequireSession>;
+    if (dynamic?.kind === 'feedback') return <RequireSession title="Feedback report"><FeedbackPage roomId={dynamic.roomId} /></RequireSession>;
     if (dynamic?.kind === 'join') return <RequireSession title="Home"><HomePage onPickTopic={pickTopic} /><JoinDialog code={dynamic.code} /></RequireSession>;
     switch (path) {
       case '/sign-in': return <SignInPage registered={registeredUser} expired={expired} notice={notice} onSignedIn={signedIn} />;
@@ -116,12 +123,15 @@ export default function App() {
       case '/account-created': return <SignInPage registered={registeredUser} expired={expired} onSignedIn={signedIn} />;
       case '/welcome': return <WelcomePage />;
       case '/home': return <RequireSession title="Home"><HomePage onPickTopic={pickTopic} /></RequireSession>;
-      case '/rooms/new': return <RequireSession title="Create room"><CreateRoomPage initialTopicId={topicId} /></RequireSession>;
+      case '/rooms/new': return <RequireSession title="Create room"><CreateRoomPage setup={setup} onSetup={setSetup} /></RequireSession>;
+      case '/topics': return <RequireSession title="Motions"><TopicsPage onPickTopic={pickTopic} /></RequireSession>;
       case '/profile':
       case '/profile/history': return <ProfilePage atHistory={path === '/profile/history'} onSignOut={signOut} />;
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
       case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;
       case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage onSignOut={signOut} /></RequireSession>;
+      case '/admin/reports': return <RequireSession title="Reports"><AdminReportsPage onSignOut={signOut} /></RequireSession>;
+      case '/admin/topics': return <RequireSession title="Manage motions"><AdminTopicsPage onSignOut={signOut} /></RequireSession>;
       default: return <div className="stack-20"><PageHeading title="Page not found">This link does not match a page.</PageHeading><ActionLink to="/home" className="short-action">Back to home</ActionLink></div>;
     }
   }

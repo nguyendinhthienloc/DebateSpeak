@@ -1,3 +1,5 @@
+import { reportReasons, type ReportReason } from '../rooms/contracts';
+
 /** Frontend subset of docs/architecture/G1_SPEC_BUILD1.md. */
 export const cefrLevels = ['A2', 'B1', 'B2', 'C1'] as const;
 export type CefrLevel = typeof cefrLevels[number];
@@ -49,6 +51,46 @@ export interface AdminUser {
   created_at: string;
 }
 
+export const reportActions = ['DISMISS', 'END_DEBATE', 'SUSPEND'] as const;
+export type ReportAction = typeof reportActions[number];
+
+/** One undecided abuse report in the queue: no note, no transcript. */
+export interface ReportRow {
+  id: string;
+  created_at: string;
+  reason: ReportReason;
+  motion: string;
+  room_live: boolean;
+  reported_name: string;
+  reporter_name: string;
+}
+
+/** A report that was opened, with the least context needed to judge it. */
+export interface Report extends ReportRow {
+  note: string;
+  own_debate: boolean;
+  context: { name: string; text: string }[];
+}
+
+/** A motion as admins manage it: retired ones included. `version` rises with every save. */
+export interface AdminTopic {
+  id: string;
+  motion: string;
+  category: string;
+  cefr_level: string;
+  vocabulary: string[];
+  is_active: boolean;
+  version: number;
+}
+
+export type TopicInput = Pick<AdminTopic, 'motion' | 'category' | 'vocabulary'> & { cefr_level: CefrLevel };
+
+export function isAdminTopic(value: unknown): value is AdminTopic {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string' && typeof value.category === 'string'
+    && typeof value.cefr_level === 'string' && typeof value.is_active === 'boolean' && typeof value.version === 'number'
+    && Array.isArray(value.vocabulary) && value.vocabulary.every(word => typeof word === 'string');
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type: 'bearer';
@@ -56,8 +98,8 @@ export interface TokenResponse {
   user: UserResponse;
 }
 
-export type AuthField = 'email' | 'password' | 'display_name' | 'cefr_level' | 'code'
-  | 'native_language' | 'goals' | 'reason';
+export type AuthField = 'action' | 'email' | 'password' | 'display_name' | 'cefr_level' | 'code'
+  | 'native_language' | 'goals' | 'reason' | 'motion' | 'category' | 'vocabulary';
 export type FieldErrors = Partial<Record<AuthField, string>>;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,6 +161,18 @@ export function isAdminUser(value: unknown): value is AdminUser {
     && userRoles.includes(value.role as UserRole)
     && typeof value.is_suspended === 'boolean'
     && isUtcTimestamp(value.created_at);
+}
+
+export function isReportRow(value: unknown): value is ReportRow {
+  return isRecord(value) && isUuid(value.id) && isUtcTimestamp(value.created_at)
+    && typeof value.reason === 'string' && Object.prototype.hasOwnProperty.call(reportReasons, value.reason)
+    && typeof value.motion === 'string' && typeof value.room_live === 'boolean'
+    && typeof value.reported_name === 'string' && typeof value.reporter_name === 'string';
+}
+
+export function isReport(value: unknown): value is Report {
+  return isReportRow(value) && isRecord(value) && typeof value.note === 'string' && typeof value.own_debate === 'boolean'
+    && Array.isArray(value.context) && value.context.every(line => isRecord(line) && typeof line.name === 'string' && typeof line.text === 'string');
 }
 
 export function isTokenResponse(value: unknown): value is TokenResponse {

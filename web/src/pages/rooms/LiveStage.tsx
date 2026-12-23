@@ -4,8 +4,8 @@ import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
 import { endRoom, getMediaToken } from '../../rooms/api';
 import { captionHoldMs, nextCaptions, type Caption, type Captions } from '../../rooms/captions';
-import { countdownLeft, formatClock, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
-import type { Participant, RoomSnapshot } from '../../rooms/contracts';
+import { countdownLeft, formatClock, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
+import { emptyReport, type Participant, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
 import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
 import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../rooms/spotlight';
 import { useExtension } from '../../rooms/useExtension';
@@ -15,6 +15,7 @@ import { AudioPanel, PartnerVolume } from './AudioPanel';
 import { SideTag } from './InviteView';
 import { MicLevel, PartnerLevel } from './LevelMark';
 import { NoMicNotice } from './NoMicNotice';
+import { ReportForm } from './ReportForm';
 import { TypePanel } from './TypePanel';
 import './stage.css';
 
@@ -59,8 +60,9 @@ function PointBar({ left }: { left: number }) {
  * The live debate on the Ink stage. Audio connects once the shared countdown reaches zero and
  * disconnects when the stage unmounts (Back, the debate ending, or leaving the page).
  */
-export function LiveStage({ room, onChange, rejoined, deviceId }: {
+export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport }: {
   room: RoomSnapshot; onChange: (room: RoomSnapshot) => void; rejoined: boolean; deviceId?: string;
+  report: ReportState; onReport: (next: ReportState) => void;
 }) {
   const { session } = useSession();
   const me = room.participants.find(person => person.user_id === session?.user.id);
@@ -130,7 +132,10 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
   });
   const refreshTurns = typed.refresh;
 
-  useEffect(() => { setOffset(serverOffsetMs(room, Date.now())); }, [room]);
+  useEffect(() => {
+    const fresh = serverOffsetMs(room, Date.now());
+    setOffset(last => nextOffset(last, fresh));
+  }, [room]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
@@ -228,6 +233,11 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
     setAudioOpen(false);
     if (refocus) gear.current?.focus();
   }, []);
+
+  function closeReport() {
+    onReport(undefined);
+    gear.current?.focus();
+  }
 
   function toggleMute() {
     const next = !muted;
@@ -394,8 +404,15 @@ export function LiveStage({ room, onChange, rejoined, deviceId }: {
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
         {partner && <PartnerVolume name={partner.display_name} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
-        {room.captions && <label className="caption-choice"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
+        {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
+        {room.can_report && partner && <button type="button" className="action action-text report-open"
+          onClick={() => { closeAudio(false); if (!report || report === 'sent') onReport(emptyReport); }}>Report a problem</button>}
       </AudioPanel>}
+      {/* Unlike audio settings, a click outside does not close this: it would throw away what was written. */}
+      {report && !audioOpen && <div className="audio-panel report-panel" onKeyDown={event => { if (event.key === 'Escape') closeReport(); }}>
+        <ReportForm roomId={room.id} report={report} onChange={onReport} onClose={closeReport}
+          onEnd={() => { onReport(undefined); setConfirming('end'); }} onSentAndEnd={() => end('end')} />
+      </div>}
     </div>
    </div>
     {panelOpen && <TypePanel turns={typed.turns} participants={room.participants} meId={me?.user_id} send={sendTyped}

@@ -1,29 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { useSession } from '../auth/session';
+import { useEffect, useState } from 'react';
 import { ActionLink, PageHeading } from '../components/ui';
 import { getTranscript, RoomApiError } from '../rooms/api';
-import { formatClock } from '../rooms/clock';
-import type { Transcript, TranscriptLine } from '../rooms/contracts';
-import { sideName, transcriptFile, transcriptGaps } from '../rooms/transcriptFile';
-import { SideTag } from './rooms/InviteView';
-import './rooms/rooms.css';
-import './transcript.css';
-
-/** The words, with the ones the recogniser was unsure about marked by more than colour. */
-function Words({ line }: { line: TranscriptLine }) {
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const [start, end] of line.unclear ?? []) {
-    if (start < at || end <= start) continue;
-    parts.push(line.text.slice(at, start), <span key={start} className="unclear">{line.text.slice(start, end)}<span className="sr-only"> (unclear)</span></span>);
-    at = end;
-  }
-  return <p className="transcript-words">{parts}{line.text.slice(at)}</p>;
-}
+import type { Transcript } from '../rooms/contracts';
+import { transcriptFile, transcriptGaps } from '../rooms/transcriptFile';
+import { withLine } from '../rooms/useFeedback';
+import { TranscriptLines } from './TranscriptLines';
 
 /** UC-05-02. Nothing is merged, cleaned up or filled in: the lines are shown as they were saved. */
 export function TranscriptPage({ roomId }: { roomId: string }) {
-  const { session } = useSession();
   const [transcript, setTranscript] = useState<Transcript>();
   const [error, setError] = useState<'denied' | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -67,18 +51,7 @@ export function TranscriptPage({ roomId }: { roomId: string }) {
       {transcriptGaps[transcript.status] && <div className="transcript-gap"><p role="status">{transcriptGaps[transcript.status]}</p>
         {transcript.status === 'PROCESSING' && <button type="button" className="action action-secondary" onClick={retry}>Check again</button>}</div>}
       {transcript.lines.length === 0 ? <p>Nothing was transcribed.</p> : <>
-        <ol className="transcript-lines" aria-label="Transcript">
-          {transcript.lines.map(line => {
-            const person = transcript.participants.find(item => item.user_id === line.user_id);
-            const mine = line.user_id === session?.user.id;
-            return <li key={line.id}>
-              <p className="transcript-who"><span className="label">{mine ? 'You' : person?.display_name ?? 'Your partner'}</span>
-                {sideName(person?.side) && person?.side && <SideTag side={person.side} />}
-                <span className="small muted">{formatClock(line.at_ms / 1000)}{line.source === 'TYPED' && ' · Typed'}</span></p>
-              <Words line={line} />
-            </li>;
-          })}
-        </ol>
+        <TranscriptLines roomId={roomId} transcript={transcript} onLine={line => setTranscript(current => current && withLine(current, line))} />
         <section className="transcript-save" aria-label="Download">
           <p className="small">The file has both people&apos;s words in it. Share it with care.</p>
           <div className="action-bar">

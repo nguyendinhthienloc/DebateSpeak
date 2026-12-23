@@ -414,3 +414,10 @@ The integration slice must keep captions and stored finals private, accept simul
 Room participants can opt into displaying captions while their voice room is assigned. If the worker stops polling, show unavailability without interrupting the debate.
 
 The live stage must distinguish availability of captions from recording. A missing availability signal must not tell students that speech processing is active.
+
+
+## SCRUM-74 and SCRUM-82 integration
+
+Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
+
+Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.

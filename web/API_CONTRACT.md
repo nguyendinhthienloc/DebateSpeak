@@ -1,9 +1,13 @@
 # Room API contract (FG-03, FG-04)
 
-What the backend needs to build next. The room screens are finished and call
-every endpoint below; their tests mock them. `api/authify` has none of them yet.
+What the web app calls on the server. The **Endpoints** table is built in
+`api/authify` on `pa5`. The section after it, **Called by the web, not on the
+server yet**, is what the frontend already calls and the backend still has to
+build (questions 1 to 9 at its end).
 
-- Shapes the UI accepts: `src/rooms/contracts.ts`. Calls: `src/rooms/api.ts`.
+- Shapes the UI accepts: `src/rooms/contracts.ts`, `src/rooms/feedback.ts`, `src/rooms/progress.ts`. Calls: `src/rooms/api.ts`.
+- AI parts (captions, transcript, report, progress): who sends what, and how to check an answer:
+  [AI_HANDOFF.md](AI_HANDOFF.md). Complete example answers: [contract/](contract/).
 - Behaviour and wording: [room flow spec](../docs/superpowers/specs/2026-11-19-room-flow-design.md).
 - Auth and accounts are built; their contract moved to [docs/api/](../docs/api/fg01-auth-contract.md).
 
@@ -110,32 +114,94 @@ is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
 
-## Proposed: debate controls (2026-11-29, not built)
+## Called by the web, not on the server yet
 
-Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`),
-`extension` (built on `feature/SCRUM-xx-extend-time`) and `GET /me/debates` (built on `feature/SCRUM-xx-debate-history`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+The frontend calls every row below; the branches are listed in [REVIEW.md](REVIEW.md) section 4.
+Until the server has a row, the page hides or explains it (a missing field or a 404), so each
+backend change can merge before or after the frontend. The exception is `CONCEDED` (question 1).
+Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
 Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- | --- |
 | `POST /rooms/{id}/end` | participant, `LIVE` | `{"reason":"CONCEDED"}` | Snapshot (`ENDED`) | 409 | FR-64 |
 | `POST /rooms/{id}/extension` | participant, `LIVE`, `FREE_FLOW` | `{"action":"REQUEST"\|"ACCEPT"\|"DECLINE"}` | Snapshot | 409 used, expired or own request | FR-63 |
-| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note","end_now"}` | `{"id"}` | 422 | FR-16, UC-03-08 |
-| `GET /admin/reports` | admin | | `{"reports":[Report]}` | 403 | FR-17, UC-03-09 |
-| `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"SUSPEND"}` | Report | 403, 409 | FR-17 |
+| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note"}` | `{"id"}` | 422, 429 | FR-16, UC-03-08 |
+| `GET /admin/reports` | admin | | `{"reports":[ReportRow]}` | 403 | FR-17, UC-03-09 |
+| `GET /admin/reports/{id}` | admin | | Report | 403, 404 | FR-17, UC-03-09 |
+| `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"END_DEBATE"\|"SUSPEND","reason"}` | `{"status":"resolved"}` | 403 own debate, 409 already decided or debate already over, 422 | FR-17 |
+| `GET /admin/topics` | admin | | `{"topics":[AdminTopic]}` | 403 | FR-07, UC-02-02 |
+| `POST /topics` | admin | `motion`, `category`, `cefr_level`, `vocabulary` | AdminTopic | 403, 422 | FR-07 |
+| `PATCH /topics/{id}` | admin | `version` and any of the fields above or `is_active` | AdminTopic | 403, 404, 409 old `version`, 422 | FR-07 |
+| `GET /rooms/{id}/transcript` | participant, `ENDED` | | Transcript | 403, 404 | FR-27, UC-05-02 |
+| `GET /rooms/{id}/feedback` | participant, `ENDED` | | Feedback, the caller's own | 403, 404 | FG-06 to FG-10 |
+| `POST /rooms/{id}/feedback/retry` | participant, `can_retry` | `{}` | Feedback | 409, 429 | UC-10-01 |
+| `PUT /rooms/{id}/transcript/{line_id}/flag` | the speaker of a `SPOKEN` line | | the line, `flagged: true` | 403, 404 | Architecture §7.5 |
+| `DELETE /rooms/{id}/transcript/{line_id}/flag` | the same person | | the line, `flagged: false` | 403, 404 | Architecture §7.5 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
+| `GET /me/progress` | signed in | | Progress, the caller's own | | FR-51 |
 
 - `end_reason` gains `CONCEDED`; `ended_by` is the user who conceded.
 - Snapshot gains `extension`: `null` or `{"requested_by","status":"PENDING"|"ACCEPTED"|"DECLINED","expires_at"}`.
   A request expires after 20 s; from then on every read returns it as `DECLINED`. One request per room,
   whatever the answer. Accepting adds 120 to `duration_seconds`, which moves the end time.
   The field must be present (`null` before any request): the UI offers more time only when it is.
-- `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
+- `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters, may be empty.
+  The snapshot gains `can_report: true` for a participant of a `LIVE` or `ENDED` room; the UI shows
+  Report a problem only then. The report is always about the other participant. Sending the same
+  reason and note again returns the first `id` (UC-03-08 A2). Nothing about a report may appear in
+  the other person's snapshot. To end the debate as well, the UI calls `end` with `MANUAL` afterwards.
+- `ReportRow`: `id`, `created_at`, `reason`, `motion`, `room_live`, `reported_name`, `reporter_name`. Undecided
+  only, live debates first, then oldest first, at most 50.
+- `Report`: a ReportRow plus `note`, `own_debate` (the caller took part in it) and
+  `context`: `[{"name","text"}]`, at most the last 10 transcript lines before the report.
+- `END_DEBATE` ends a `LIVE` room with the new `end_reason` `MODERATED`, `ended_by: null`. `SUSPEND` uses the
+  existing suspension and also ends the room if it is `LIVE`. Both must stop the audio on the server
+  (delete the LiveKit room). `reason` is 1 to 500 characters and is kept with the admin who decided.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
   first, 20 per page, `page` from 1; `next_page` is a number or `null`.
-- No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
+- `AdminTopic`: a Topic plus `is_active`, `version` (number, rises with every save) and `vocabulary`: up to 10
+  strings of up to 60 characters. `motion` 1 to 200, `category` 1 to 80. `GET /topics` returns only active
+  topics and may carry `vocabulary` too; Create room shows it. `POST /rooms` with a retired topic is 422, as for an unknown one.
+- The snapshot gains `captions`: `"ON"` while speech-to-text runs in a `LIVE` room, `"UNAVAILABLE"` when it broke;
+  missing when there is none. An `ENDED` room gains `has_transcript: true`, and so does its `DebateRow`.
+- Captions are LiveKit data messages, topic `caption`:
+  `{"user_id","segment","text","final"}`. `segment` counts up per person; a partial is replaced by the next message with the same number.
+  Send them from the server (`RoomService.SendData`) or a **hidden** participant: the UI ignores a caption
+  that comes from a debater. A worker that is not hidden would also be taken for the partner.
+- `Transcript`: `status` (`COMPLETE`, `PARTIAL`, `PROCESSING`), `motion`, `started_at`,
+  `participants`: `[{"user_id","display_name","side"}]` (`display_name` is `null` for a deleted account) and
+  `lines`: `[{"id","user_id","at_ms","source":"TYPED"|"SPOKEN","text","unclear"}]` in time order. `unclear` is a list of
+  `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
+  Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
+- An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
+  report when it is `READY` or `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+- `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or
+  `"READY"` with every field below. `Quote` is `{"line_id","text"}`.
+  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`.
+  - `language`: `metrics`, `notes`, `scores`. `metrics`: `words`, `words_per_minute`, `fillers_per_100_words`, `pauses`,
+    `longest_pause_ms`, `talk_share` (0 to 1), `lexical_diversity` (0 to 1), `words_per_sentence`. Each is a number, or `null`
+    for "not enough data", never 0 in its place.
+  - `argument`: `points`, `notes`. Point: `id`, `quote`, `outcome` (`ANSWERED`, `CONCEDED`, `NO_ANSWER`), `answer` (Quote from the
+    other person, or `null`), `comment` (may be empty).
+  - `evidence`: `claims`. Claim: `id`, `quote`, `claim`, `verdict` (the five values in architecture §9.2), `contested`,
+    `assessments` `[{"by":"EVALUATOR"|"SKEPTIC","verdict","confidence","reason"}]`, `sources` `[{"title","publisher","url","snippet"}]`.
+    `confidence` may be a number from 0 to 1, `LOW`, `MEDIUM` or `HIGH`, or left out; `publisher` may be left out and `snippet`
+    may be empty (2026-12-04, so FG-08's output fits as it is; see question 9).
+  - `practice`: `drills` `[{"id","title","task","note_id"}]`.
+  - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
+    Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
+  - Score: `name`, `score` (0 to 100), `reason`, `contested`. Names in `language`: `GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`. Names in
+    `summary`: `ARGUMENT_QUALITY`, `RELEVANCE`, `EVIDENCE`, `REASONING`, `REBUTTAL`, `COUNTERARGUMENTS`. The caller's only.
+- `Progress`: `reports`, `metrics`, `recurring`. `reports` is `[{"room_id","ended_at"}]`: the caller's last 5 `READY`
+  reports at most, **oldest first**. `metrics` has `words_per_minute`, `fillers_per_100_words`, `longest_pause_ms` and
+  `lexical_diversity`, each a list with one entry per report in the same order, a number or `null` (the same meaning as in
+  `Feedback`). `recurring` is `[{"kind","label","room_ids"}]`: a note kind that came back in 2 or more of those reports, most
+  frequent first, at most 3. `kind` is a note kind, `label` one plain sentence (no level, grade or score), `room_ids` the
+  reports it is in. Fewer than 3 reports is not an error: send what there is, and the page says how many more it needs.
+- No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
 ### Questions for Tài
@@ -179,6 +245,78 @@ Open until Tài answers here or in the PR. Nothing below is agreed yet.
    - **Until then:** the path returns 404 and the UI keeps the "later release" text. This
      frontend can merge first.
 
+4. **Can the backend add abuse reports and the moderator queue?** (asked 2026-12-03, FR-16, FR-17)
+   - **Why:** strangers meet here by voice. Today the only answer to abuse is to leave, and nobody
+     ever finds out.
+   - **Change:** one `abuse_reports` table (room, reporter, reported, reason, note, created, decided
+     by, outcome, reason, decided at), the four rows above, and `can_report` in the snapshot.
+     `requireAdmin` and `suspendUser` already exist; call them.
+   - **A suspended person keeps talking today:** `suspendUser` blocks their API calls, but an open
+     LiveKit connection stays up until it drops. Deleting the LiveKit room on `END_DEBATE` and
+     `SUSPEND` closes that gap.
+   - **Until then:** no `can_report`, so no button; the admin page says reports are not available on
+     this server yet. This frontend can merge first.
+
+5. **Can admins manage the motions?** (asked 2026-12-03, FR-07, a Must)
+   - **Why:** the eight motions are written in `seedTopics`. A bad or outdated one can only be changed in code.
+   - **Change:** `is_active`, `vocabulary` and `@Version` on `TopicEntity`, the three rows above behind
+     `requireAdmin`, and `listTopics` limited to active topics.
+   - **Copy the motion into the room first:** `RoomService` reads `topic(room).getMotion()` for every
+     snapshot, so editing a topic would reword finished debates, their transcripts and reports. Add a
+     `motion` column to `RoomEntity`, filled on create, and fill it once for old rooms.
+   - **Until then:** browsing works today. The admin page says motions cannot be managed on this
+     server yet. This frontend can merge first.
+
+6. **Can the room get captions and a transcript?** (asked 2026-12-03, FR-23 to FR-27, for Tài and Khoa)
+   - **Why:** every kind of feedback in PA5 must quote the transcript, so nothing after this works without it.
+     The badge on the stage already says "Transcribing", and today that is not true.
+   - **Change:** a worker that joins each LIVE room hidden, with one STT stream per microphone track, and saves final
+     lines as `source = "SPOKEN"`; `GET /rooms/{id}/transcript`; the fields above. The typed half is already stored.
+   - **Three things in today's code:** `transcript_segments.text` holds 500 characters, so a long spoken line would
+     fail. `GET /rooms/{id}/turns` returns every source; it must return `TYPED` only, or spoken lines would show
+     as typed turns. `workers/audio_pipeline.py` falls back to `LocalMockSTTAdapter`, which makes up text, and fills
+     in a confidence of 0.95 when there is none. In a real room that would invent a learner's words: on failure
+     it must save nothing and the snapshot must say `UNAVAILABLE`.
+   - **Until then:** no `captions` and no `has_transcript`, so the UI offers neither. This frontend can merge first.
+
+7. **Can a finished debate get a feedback report?** (asked 2026-12-03, FG-06 to FG-10, for Tài, Khoa and Tuấn)
+   - **Why:** it is what PA5 promises, and the page for it exists now. It needs question 6 first: no transcript, no report.
+   - **Change:** analysis jobs that start when a room ends, one status per part; the four endpoints and the fields above.
+     Until a real report exists, send `report_status: "UNAVAILABLE"`, or leave it out.
+   - **Who sees what:** only the caller's own report. The partner's notes and scores must not be in the answer at all.
+   - **Quotes:** copy the words from the line exactly. The browser checks them letter for letter, as architecture §20.3
+     says, and leaves out what does not match. The risk table in §16 says "normalized whitespace/case"; a quote
+     accepted that way would be dropped on the page. Which one is right?
+   - **Notes:** at most 3 for A2, 5 for B1, 7 for B2 and 10 for C1 (architecture §10.1). No language note on unclear words.
+   - **Flagged lines:** only the speaker can flag, so nobody can remove the partner's words (the spec says any participant). The
+     page hides what quotes the line at once. A later analysis or retry must leave the line out.
+   - **Retry:** only the missing parts, a limited number of times, and pressing it twice must not start two jobs.
+   - **Evidence:** no source means no verdict; the page shows "Insufficient evidence" whatever is sent.
+   - **Until then:** no `report_status`, so nothing opens the page. This frontend can merge first.
+
+8. **Can the server sum up a learner's last reports?** (asked 2026-12-04, FR-51, for Tài, Khoa and Tuấn)
+   - **Why:** FR-51 asks for progress over time, and the Debate history page now has a place for it.
+     It needs question 7 first: no reports, nothing to compare.
+   - **Change:** `GET /me/progress` and the `Progress` shape above. The numbers are the ones already in each report's
+     `metrics`; no new analysis.
+   - **Recurring:** count only notes whose quote passed the check in architecture §20.3, and leave out notes on a line
+     the speaker flagged. A pattern links to the reports it came from, so the learner can see the quotes.
+   - **No judgement:** the page says up, down or about the same, never better, worse, a level or a grade. Keep `label` the same way.
+   - **Until then:** a 404 hides the section, as for `GET /me/debates`. This frontend can merge first.
+
+9. **Which fact-check shape goes to the learner?** (asked 2026-12-04, FG-08, for Lộc and Tài)
+   - **Why:** PR #93 adds `POST /rooms/{id}/fact-check` and its own panel on the wrap-up; PR #94 adds a Python
+     stage with another shape; and the report already has an Evidence part (`evidence` in `Feedback`). If all
+     three merge as they are, a learner sees the same claims checked twice, in two different ways.
+   - **Proposal:** one result per debate, made by the stage when the room ends, stored in `claims` and
+     `evidence_sources` (SCRUM-73), and sent only as `evidence` in `GET /rooms/{id}/feedback`. The wrap-up then
+     links to the report and runs no check of its own. The field mapping is in
+     [AI_HANDOFF.md](AI_HANDOFF.md) section 4. The page already accepts `confidence` as a word or not at all,
+     no `publisher` and an empty `snippet`, so nothing else has to change.
+   - **One gap either way:** the page finds a quote by its transcript line `id`. The Python stage has no
+     line id (`ClaimInput` has `quote` only), so the claim detector must pass it through.
+   - **Until then:** PR #93 and the report do not depend on each other. Decide before both are merged.
+
 ## Check against the frontend
 
 Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, run
@@ -186,6 +324,10 @@ Set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the repo-root `.env`, ru
 Ready, talk or type, end). The exact request bodies the UI sends are in
 `tests/helpers/rooms.ts` and `tests/room-*.spec.ts`. Those tests mock the API, so
 passing them does not prove the backend works.
+
+For the answers the page reads after a debate, `npm run check:contract` runs the page's
+own checking code against your server and lists what it would refuse or hide. How to
+run it: [AI_HANDOFF.md](AI_HANDOFF.md) section 5.
 
 
 ## SCRUM-73 audio integration

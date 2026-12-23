@@ -1168,7 +1168,7 @@ The FG-05 and FG-06 plans now target room-scoped transcript and feedback paths. 
 
 | Endpoint | Direction | Purpose |
 |---|---|---|
-| `WS /debates/{room_id}/transcript` | Server → client | Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
+| `WS /debates/{room_id}/transcript` | Server → client | *Proposed 2026-12-03: captions come as LiveKit data on topic `caption` instead, see the transcript design.* Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
 | `WS /debates/{room_id}/audio` | Client → server | **Fallback/stretch only** (mixed-audio path, FR-28). In the primary design, audio goes through LiveKit and never through the application API. |
 
 **Event envelope:**
@@ -1575,3 +1575,10 @@ Spring exposes a no-store worker snapshot and final-only ingestion authenticated
 A LIVE snapshot offers captions only after an authenticated worker has polled for that room. A stale poll marks them unavailable. The indicator describes assignment availability, not provider accuracy. The display is off until the learner opts in.
 
 The client must not claim active transcription when the server omits caption availability. Use a neutral live audio label in that state.
+
+
+## SCRUM-74 and SCRUM-82 integration
+
+Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
+
+Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.
