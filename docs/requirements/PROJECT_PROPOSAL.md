@@ -421,3 +421,5 @@ The live stage must distinguish availability of captions from recording. A missi
 Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
 
 Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.
+
+A participant may end a live debate by conceding. Record the participant and reason without inferring a winner. Account deletion revokes access immediately. Administrators may complete a pending erasure, and the scheduled purge starts after six days to meet the seven-day retention limit.

@@ -1,9 +1,6 @@
 # Room API contract (FG-03, FG-04)
 
-What the web app calls on the server. The **Endpoints** table is built in
-`api/authify` on `pa5`. The section after it, **Called by the web, not on the
-server yet**, is what the frontend already calls and the backend still has to
-build (questions 1 to 9 at its end).
+This contract describes the integrated PA5 working branch. The shared PA5 branch may lag behind it.
 
 - Shapes the UI accepts: `src/rooms/contracts.ts`, `src/rooms/feedback.ts`, `src/rooms/progress.ts`. Calls: `src/rooms/api.ts`.
 - AI parts (captions, transcript, report, progress): who sends what, and how to check an answer:
@@ -114,13 +111,10 @@ is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
 
-## Called by the web, not on the server yet
+## Integrated PA5 endpoints
 
-The frontend calls every row below; the branches are listed in [REVIEW.md](REVIEW.md) section 4.
-Until the server has a row, the page hides or explains it (a missing field or a 404), so each
-backend change can merge before or after the frontend. The exception is `CONCEDED` (question 1).
-Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
-Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
+Spring authenticates the caller. Analysis runs privately on the Compose network.
+The browser never receives provider keys or raw job records. Older servers may lack these routes.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- | --- |
@@ -204,9 +198,26 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
 - No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
-### Questions for Tài
+### Additional backend routes
 
-Open until Tài answers here or in the PR. Nothing below is agreed yet.
+All paths use the same /api/v1 prefix.
+
+| Method and path | Access and response |
+| --- | --- |
+| GET /debates/{id}/report | Same as GET /rooms/{id}/feedback |
+| POST /debates/{id}/analysis/retry | Same as POST /rooms/{id}/feedback/retry |
+| GET /debates/history | Same pagination as GET /me/debates |
+| GET /rooms/{id}/transcript/export or /debates/{id}/transcript/export | Participant downloads the ended transcript as JSON |
+| DELETE /debates/{id} | Either participant removes the ended debate for both, 204 |
+| DELETE /topics/{id} | Admin retires the topic, 204 |
+| GET /admin/deletion-requests | Admin receives a requests array of user_id and requested_at |
+| DELETE /admin/deletion-requests/{id} | Admin completes an existing account deletion, 204 or 409 for active users |
+
+A flag change invalidates prior feedback. A new job excludes flagged speech and requires evidence from both speakers. Remote erasure retries after outages. An accepted retry is rate limited for 30 seconds.
+
+### Historical frontend questions
+
+Original design discussion follows for context. The endpoint tables above describe current behavior.
 
 1. **Can `POST /rooms/{id}/end` accept `CONCEDED`?** (asked 2026-12-03, FR-64)
    - **Why:** a debater who is persuaded can only press End today, which is stored

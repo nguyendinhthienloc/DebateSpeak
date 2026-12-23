@@ -63,7 +63,7 @@ public class TranscriptionService {
         List<Speaker> speakers = new ArrayList<>();
         for (var seat : participants) {
             if (!seat.isReady() || !"VOICE".equals(seat.getInput()) ||
-                    !users.findById(seat.getUserId()).map(u -> !u.isSuspended()).orElse(false))
+                    !users.findById(seat.getUserId()).map(u -> !u.isSuspended() && u.getDeletedAt() == null).orElse(false))
                 return Optional.empty();
             String stance = switch (Objects.toString(seat.getSide(), "")) {
                 case "FOR" -> "AFFIRMATIVE";
@@ -151,11 +151,11 @@ public class TranscriptionService {
         var people = participants.stream().map(p -> new Participant(p.getUserId(),
                 users.findById(p.getUserId()).map(UserEntity::getDisplayName).orElse(null), p.getSide())).toList();
         var items = rows.stream().map(l -> Map.of("id", l.getId(), "user_id", l.getUserId(),
-                "at_ms", l.getAtMs(), "source", l.getSource(), "text", l.getText(),
+                "flagged", l.isFlagged(), "at_ms", l.getAtMs(), "source", l.getSource(), "text", l.getText(),
                 "unclear", l.getUnclear() == null ? List.of() : json.readTree(l.getUnclear()))).toList();
         // A voice session has no final drain acknowledgement yet.
         boolean voice = participants.stream().anyMatch(p -> "VOICE".equals(p.getInput()));
-        return Map.of("motion", topics.findById(room.getTopicId()).orElseThrow().getMotion(),
+        return Map.of("motion", room.getOriginalMotion() == null ? topics.findById(room.getTopicId()).orElseThrow().getMotion() : room.getOriginalMotion(),
                 "started_at", room.getStartedAt(), "participants", people, "lines", items,
                 "status", voice ? "PARTIAL" : "COMPLETE");
     }

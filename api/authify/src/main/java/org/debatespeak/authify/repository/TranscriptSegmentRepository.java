@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import java.util.*;
 public interface TranscriptSegmentRepository extends JpaRepository<TranscriptSegmentEntity, UUID> {
+    void deleteByRoomId(UUID roomId);
     boolean existsByRoomId(UUID roomId);
     List<TranscriptSegmentEntity> findByRoomIdAndSourceAndSeqGreaterThanOrderBySeqAsc(UUID roomId, String source, long seq);
     List<TranscriptSegmentEntity> findByRoomIdOrderByAtMsAscSeqAsc(UUID roomId);

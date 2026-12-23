@@ -5,6 +5,11 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 import java.util.*;
 public interface RoomRepository extends JpaRepository<RoomEntity, UUID> {
+  @Query("select r from RoomEntity r where r.status='ENDED' and exists (select p.id from RoomParticipantEntity p where p.roomId=r.id and p.userId=:user) order by r.endedAt desc, r.id")
+  org.springframework.data.domain.Slice<RoomEntity> history(@Param("user") UUID user, org.springframework.data.domain.Pageable page);
+  @Query("select r from RoomEntity r join DebateSessionEntity s on s.roomId=r.id where s.analysisDispatch='READY' and exists (select p.id from RoomParticipantEntity p where p.roomId=r.id and p.userId=:user) order by r.endedAt desc, r.id")
+  List<RoomEntity> ready(@Param("user") UUID user, org.springframework.data.domain.Pageable page);
+  List<RoomEntity> findByTopicId(String topicId);
   List<RoomEntity> findByStatus(String status);
   Optional<RoomEntity> findByCode(String code);
   @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select r from RoomEntity r where r.id=:id") Optional<RoomEntity> findLockedById(@Param("id") UUID id);

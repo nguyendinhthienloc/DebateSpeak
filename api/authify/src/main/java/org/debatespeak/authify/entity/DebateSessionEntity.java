@@ -6,7 +6,29 @@ import java.util.UUID;
 public class DebateSessionEntity { @Id private UUID id; @Column(name="room_id", nullable=false) private UUID roomId; @Column(name="created_at", nullable=false) private Instant createdAt;
     @Column(name="analysis_dispatch", length=16) private String analysisDispatch;
     @Column(name="dispatch_attempts") private Integer attempts;
+    public Integer attempts() { return attempts; }
     public int incrementAttempts() { attempts = attempts == null ? 1 : attempts + 1; return attempts; }
+    private UUID analysisJob;
+    private Instant retryAt;
+    public UUID jobId() { return analysisJob == null ? id : analysisJob; }
+    public void invalidate(boolean enabled) {
+        analysisJob = UUID.randomUUID();
+        analysisDispatch = enabled ? "PENDING" : null;
+        attempts = 0;
+    }
+    public boolean allowRetry(Instant now) {
+        if (retryAt != null && now.isBefore(retryAt.plusSeconds(30))) return false;
+        retryAt = now;
+        return true;
+    }
+    public String reportStatus() {
+        if (analysisDispatch == null) return "UNAVAILABLE";
+        return switch (analysisDispatch) {
+            case "PENDING", "ACCEPTED", "PARTIAL", "FAILED" -> "PROCESSING";
+            case "READY" -> "READY";
+            default -> "UNAVAILABLE";
+        };
+    }
     public String getAnalysisDispatch() { return analysisDispatch; }
     public void setAnalysisDispatch(String value) { analysisDispatch = value; }
 

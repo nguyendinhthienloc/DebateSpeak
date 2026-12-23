@@ -24,6 +24,9 @@ public class TranscriptSegmentEntity {
         this.words = words;
         this.unclear = unclear;
     }
+    private Boolean flagged;
+    public boolean isFlagged() { return Boolean.TRUE.equals(flagged); }
+    public void setFlagged(boolean value) { flagged = value; }
     public Long getSpeakerSeq() { return speakerSeq; }
     public String getWords() { return words; }
     public String getUnclear() { return unclear; }

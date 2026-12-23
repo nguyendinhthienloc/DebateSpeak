@@ -46,12 +46,12 @@ public class AnalysisDispatch {
         var id = session.getRoomId();
         var room = rooms.findById(id).orElseThrow();
         var seats = participants.findByRoomIdOrderByCreatorDesc(id);
-        if (!"ENDED".equals(room.getStatus()) || seats.size() != 2) return Optional.empty();
+        if (!"ENDED".equals(room.getStatus()) || "MODERATED".equals(room.getEndReason()) || seats.size() != 2) return Optional.empty();
         var levels = new LinkedHashMap<UUID,String>();
         var consent = new LinkedHashMap<UUID,Boolean>();
         for (var seat : seats) {
             var user = users.findById(seat.getUserId());
-            if (!seat.isReady() || user.isEmpty() || user.get().isSuspended()) return Optional.empty();
+            if (!seat.isReady() || user.isEmpty() || user.get().isSuspended() || user.get().getDeletedAt() != null) return Optional.empty();
             levels.put(seat.getUserId(), user.get().getCefrLevel());
             consent.put(seat.getUserId(), true);
         }
@@ -59,6 +59,7 @@ public class AnalysisDispatch {
         var speakers = new HashSet<UUID>();
         var spans = new LinkedHashMap<UUID,Object>();
         for (var line : lines.findByRoomIdOrderByAtMsAscSeqAsc(id)) {
+            if (line.isFlagged()) continue;
             speakers.add(line.getUserId());
             evidence.add(Map.of("segment_id", line.getId(), "speaker_id", line.getUserId(),
                     "debate_id", id, "text", line.getText(), "is_final", true));
@@ -66,9 +67,33 @@ public class AnalysisDispatch {
         }
         if (speakers.size() != 2 || !speakers.equals(levels.keySet())) return Optional.empty();
         return Optional.of(json.writeValueAsString(Map.of("debate_id", id,
-                "motion", topics.findById(room.getTopicId()).orElseThrow().getMotion(),
+                "motion", room.getOriginalMotion() == null ? topics.findById(room.getTopicId()).orElseThrow().getMotion() : room.getOriginalMotion(),
                 "participants", levels.keySet(), "consent", consent, "cefr_levels", levels,
                 "segments", evidence, "unclear_spans", spans)));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired PrivateAnalysis remote;
+
+    // Keep history current even if both browsers leave the wrap-up screen.
+    @Scheduled(fixedDelay=15000, initialDelay=15000)
+    public void reconcile() {
+        if (!remote.enabled()) return;
+        for (var session : sessions.findByAnalysisDispatch("ACCEPTED")) {
+            var seats = participants.findByRoomIdOrderByCreatorDesc(session.getRoomId());
+            if (seats.size()!=2) continue;
+            try {
+                var data = remote.feedback(session.jobId(),seats.get(0).getUserId());
+                if (data.isEmpty()) {
+                    sessions.finish(session.getId(),session.jobId(),"EXPIRED");
+                } else if ("READY".equals(((Map<?,?>)data.get("summary")).get("status"))) {
+                    sessions.finish(session.getId(),session.jobId(),"READY");
+                } else if (data.values().stream().noneMatch(v -> v instanceof Map<?,?> m && "PROCESSING".equals(m.get("status")))) {
+                    sessions.finish(session.getId(),session.jobId(),"PARTIAL");
+                }
+            } catch (org.debatespeak.authify.exception.ApiException offline) {
+                return;
+            }
+        }
     }
 
     @Scheduled(fixedDelay=5000, initialDelay=5000)
@@ -80,7 +105,7 @@ public class AnalysisDispatch {
                 if (body.isEmpty()) {
                     session.setAnalysisDispatch("INELIGIBLE");
                 } else {
-                    var request = HttpRequest.newBuilder(URI.create(base + "/internal/analysis/" + session.getId()))
+                    var request = HttpRequest.newBuilder(URI.create(base + "/internal/analysis/" + session.jobId()))
                             .timeout(Duration.ofSeconds(5))
                             .header("Authorization", "Bearer " + token)
                             .header("Content-Type", "application/json")
@@ -95,7 +120,7 @@ public class AnalysisDispatch {
             } catch (java.io.IOException | RuntimeException failure) {
                 if (session.incrementAttempts() >= 5) session.setAnalysisDispatch("FAILED");
             }
-            sessions.save(session);
+            sessions.updateDispatch(session.getId(), session.jobId(), session.getAnalysisDispatch(), session.attempts());
         }
     }
 }
