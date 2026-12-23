@@ -20,6 +20,9 @@ public class RoomEntity {
     @Column(name = "ended_at") private Instant endedAt;
     @Column(name = "end_reason", length = 16) private String endReason;
     @Column(name = "ended_by") private UUID endedBy;
+    @Column(name="original_motion", length=500) private String originalMotion;
+    public void setOriginalMotion(String text) { originalMotion = text; }
+    public String getOriginalMotion() { return originalMotion; }
     public RoomEntity() { }
     public UUID getId(){return id;} public void setId(UUID v){id=v;} public String getCode(){return code;} public void setCode(String v){code=v;}
     public String getStatus(){return status;} public void setStatus(String v){status=v;} public String getTopicId(){return topicId;} public void setTopicId(String v){topicId=v;}

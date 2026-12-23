@@ -44,6 +44,8 @@
     --surface: #ffffff;
     --ink: #1c201e;
     --muted: #454b46;
+    /* Example text in a field: 4.6:1 on White, fainter than typed Ink. */
+    --placeholder: #707670;
     --border: #7a817a;
     --accent: #ffd000;
     --accent-hover: #e6b900;
@@ -109,7 +111,7 @@
     color: var(--ink); background: var(--surface); border: 1px solid var(--control-border);
     border-radius: var(--field-radius); caret-color: var(--ink);
   }
-  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+  input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
   textarea { resize: vertical; }
   textarea[aria-invalid="true"] { border-color: var(--error); }
   select { padding-right: 32px; }

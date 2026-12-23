@@ -28,26 +28,28 @@ graph LR
     end
 
     subgraph Backend ["Application & Processing"]
-        API["Spring Boot API<br/>WebSockets & Auth"]
-        Worker["Transcription Worker<br/>Silero VAD + STT"]
+        API["Spring Boot API<br/>REST and authentication"]
+        Worker["Transcription Worker<br/>VAD and STT adapters"]
         Agents["Multi-Agent Pipeline<br/>Language, Argument, Fact-Check"]
     end
 
     UserA <-->|WebRTC Audio| LiveKit
     UserB <-->|WebRTC Audio| LiveKit
     LiveKit -->|Audio Streams| Worker
-    Worker -->|Timestamped Segments| API
-    API -->|Async Tasks| Agents
-    Agents -->|Learning Report| UserA
-    Agents -->|Learning Report| UserB
+    Worker -->|Final segments| API
+    API -->|Configured private dispatch| Agents
+    Agents -.->|Pending report delivery| UserA
+    Agents -.->|Pending report delivery| UserB
 ```
 
 ---
 
+Dotted connections depend on pending backend integration.
+
 ## 2. Key Capabilities
 
 - **Low-Latency Peer Audio (LiveKit Cloud SFU):** High-reliability WebRTC media exchange across NAT/firewalls with isolated per-speaker audio tracks.
-- **Real-Time Speech Processing:** Voice Activity Detection (Silero VAD), pause and speech rate metrics, and streaming speech-to-text with word-level timestamps.
+- **Real-Time Speech Processing:** Voice activity detection (RMS or optional Silero), pause and speech rate metrics, and streaming speech-to-text with word-level timestamps.
 - **Multi-Agent Evaluation Engine:**
   - **Language Coach:** Evaluates spoken grammar, CEFR-aligned vocabulary breadth, and filler-word patterns.
   - **Argument Coach:** Analyzes argument claims, logical structure, rebuttals, and informal fallacies.
@@ -62,10 +64,10 @@ graph LR
 | Layer | Primary Technologies | Purpose |
 |---|---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons | Responsive SPA, room lobbies, live transcript view, interactive reports |
-| **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, WebSocket hub, JWT auth, room lifecycle state machine |
+| **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, JWT auth, room lifecycle state machine |
 | **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Relational persistence, session state, background job orchestration |
 | **Real-Time Audio** | LiveKit Cloud SFU, LiveKit Client SDK | Low-latency WebRTC audio streaming, per-speaker track routing |
-| **Speech Pipeline** | Silero VAD, STT Adapter (Cloud streaming API / local fallback) | Voice segmentation, word-level timestamps, pause detection |
+| **Speech Pipeline** | RMS or Silero VAD, Deepgram streaming, optional local Whisper fallback | Voice segmentation, word-level timestamps, pause detection |
 | **AI Intelligence** | LLM Adapter Protocol, Search Adapter Protocol | Multi-agent analysis, grounding validation, factual verification |
 | **Infrastructure** | Docker Compose, Caddy (TLS/HTTPS reverse proxy) | Reproducible multi-service deployment with mic-permission TLS support |
 
@@ -143,7 +145,24 @@ docker compose --profile full up -d --build
 | **API** (Spring Boot) | `debatespeak-api` | `8000` |
 | **Worker** (Python, `/health` inside the network) | `debatespeak-worker` | `8001` (not published) |
 
-The `full` profile's worker only answers `/health`; it runs no analysis jobs. For reports and fact-checks, also start the analysis worker: `docker compose -f compose.analysis.yml up -d --build`.
+With `STT_PROVIDER` empty the worker serves health only. For transcription, configure the [worker prerequisites](workers/transcription/README.md) and a matching LiveKit project. The Spring API and worker require the same private `INTERNAL_WORKER_SECRET`. Use matching LiveKit Cloud settings on both services for live rooms. For isolated testing see [the speech integration guide](docs/pa5/khoa/AUDIO_INTEGRATION.md). A ready health probe does not confirm caption delivery.
+
+### PA5 web test with private analysis
+
+Use the integrated branch. Start with the root .env.example if you have no .env. Keep secrets in the ignored root .env and use separate random values for APP_JWT_SECRET, JWT_SECRET, INTERNAL_WORKER_SECRET and ANALYSIS_SERVICE_TOKEN (at least 32 characters each). Configure LLM_PROVIDER, LLM_MODEL and LLM_API_KEY following the [provider guide](workers/analysis/README.md). For source-backed fact checks also configure SEARCH_PROVIDER and SEARCH_API_KEY. Use two verified learner accounts. New email verification requires working SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.
+
+For voice, set the LiveKit Cloud values below and STT_PROVIDER, STT_MODEL and STT_API_KEY per the [transcription guide](workers/transcription/README.md). Leave LIVEKIT_ADMIN_URL empty for Cloud. For a local typed test leave all LiveKit and STT values blank. The overlay connects Spring to the private analysis service and uses the same Redis instance for both analysis processes. Stop any standalone analysis service using port 8001 before starting.
+
+```powershell
+docker compose -f docker-compose.yml -f compose.pa5.yml --profile full up -d --build
+docker compose -f docker-compose.yml -f compose.pa5.yml --profile full ps
+```
+
+1. Open [the web app](http://localhost:5173) in two browser profiles. Sign in separately, create a room and join with the code.
+2. Both participants consent and press Ready. For a quick check choose Type and send a substantive argument and reply from each account. For the audio check choose Voice, allow microphone access and wait for final speech from both participants before ending.
+3. End manually. Open the transcript to confirm both speakers have saved lines. Voice transcripts can be partial because late audio may miss the cutoff.
+4. Choose **Open the report** and **Check again** while processing. Reopen from Debate history. Compare each account’s own feedback, citations, scores and coaching. No winner is expected by default. Missing measurements stay blank. An unavailable section can reflect provider failure. Check the API, analysis-service and analysis-worker logs privately and retry when offered.
+5. Stop the stack with `docker compose -f docker-compose.yml -f compose.pa5.yml --profile full down`. This preserves named volumes.
 
 Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env` to use LiveKit Cloud; left empty, the API uses the local dev server.
 

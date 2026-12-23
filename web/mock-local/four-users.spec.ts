@@ -21,11 +21,16 @@ async function submit(page: Page, name: string, secret = password) {
 
 /** One desktop and one phone picture of the same screen. */
 async function bothSizes(page: Page, path: (size: string) => string) {
+  // A full-page picture of a scrolled page shows the hidden skip link in the middle of it.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path('desktop'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path('phone') });
+  await page.screenshot({ path: path('phone'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
 }
+
+/** Pictures to look through by eye. Not committed; `node scripts/review.mjs` clears and refills the folder. */
+const picture = (folder: string, file: string) => `ui-review/${folder}/${file}.png`;
 
 const go = (page: Page, hash: string) => page.evaluate(next => { window.location.hash = next; }, hash);
 
@@ -49,6 +54,14 @@ async function readyByTyping(page: Page) {
   await page.getByRole('button', { name: "I'm ready", exact: true }).click();
 }
 
+test('the screens before signing in', async ({ page }) => {
+  for (const [index, name] of ['welcome', 'sign-in', 'register', 'forgot-password', 'reset-password', 'verify-email'].entries()) {
+    await page.goto(`http://linh.localhost:5175/#/${name}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await bothSizes(page, size => picture('1-before-sign-in', `${index + 1}-${name}-${size}`));
+  }
+});
+
 test('four tabs of one browser stay four people after a reload', async ({ context }) => {
   const people = [];
   for (const name of ['linh', 'sam', 'mai', 'alex']) {
@@ -64,8 +77,10 @@ test('four tabs of one browser stay four people after a reload', async ({ contex
   }
 });
 
-test('two rooms run at once, and a third person is refused', async ({ context }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('two rooms run at once, and a third person is refused', async ({ context }) => {
+  // Two whole debates, four people and two pages of history: about 30 s on a quiet machine.
+  test.setTimeout(90_000);
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('2-two-rooms', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const sam = await signIn(context, 'sam');
   const mai = await signIn(context, 'mai');
@@ -108,7 +123,7 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await shot(linh, '6a-end-choices');
   await linh.getByRole('button', { name: 'Ask for 2 more minutes', exact: true }).click();
   await expect(linh.getByText('Asked Sam for 2 more minutes', { exact: true })).toBeVisible();
-  await linh.screenshot({ path: info.outputPath('6b-asked.png') });
+  await linh.screenshot({ path: picture('2-two-rooms', '6b-asked') });
   const more = sam.getByRole('group', { name: 'Linh asks for 2 more minutes', exact: true });
   await expect(more).toBeVisible({ timeout: 7000 });
   await shot(sam, '6c-more-time');
@@ -126,6 +141,8 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await readyByTyping(mai);
   await readyByTyping(alex);
   await expect(alex.getByText('The floor is open', { exact: true })).toBeVisible({ timeout: 15_000 });
+  // On a phone the typed turns lie over the dock, so the pictures of it need them closed.
+  await alex.getByRole('button', { name: 'Close', exact: true }).click();
   await alex.getByRole('button', { name: 'End debate', exact: true }).click();
   await shot(alex, '8-end-choices');
   await alex.getByRole('button', { name: 'Concede the motion', exact: true }).click();
@@ -136,7 +153,7 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await shot(mai, '10-conceded');
 
   // The debate that just ended is the newest row for both, and Linh's 24 debates take two pages.
-  await go(alex, '/profile');
+  await go(alex, '/profile/history');
   await expect(alex.locator('.history-row')).toHaveCount(1);
   await expect(alex.locator('.history-row')).toContainText('Conceded');
   await go(linh, '/home');
@@ -148,9 +165,167 @@ test('two rooms run at once, and a third person is refused', async ({ context },
   await expect(linh.locator('.history-row')).toHaveCount(24);
 });
 
-test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }, info) => {
+test('a moderator changes the motions, and a learner browses them', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('5-motions', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  const alex = await signIn(context, 'alex');
+  for (const page of [linh, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await go(linh, '/rooms/new');
+  await linh.getByRole('radio', { name: /Homework should be optional/ }).check({ force: true });
+  await shot(linh, '1-create');
+
+  await go(alex, '/admin/topics');
+  await shot(alex, '2-manage');
+  const row = alex.getByRole('listitem').filter({ hasText: 'Homework should be optional' });
+  await row.getByRole('button', { name: /^Retire/ }).click();
+  await row.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(alex.getByText('Motion retired.', { exact: true })).toBeVisible();
+  await alex.getByRole('button', { name: 'Add a motion', exact: true }).click();
+  await alex.getByLabel('Motion', { exact: true }).fill('Zoos should close');
+  await alex.getByLabel('Category', { exact: true }).fill('Environment');
+  await alex.getByRole('radio', { name: 'B1', exact: true }).check({ force: true });
+  await alex.getByLabel('Useful words (optional)', { exact: true }).fill('captivity\nwildlife');
+  await shot(alex, '3-add');
+  await alex.getByRole('button', { name: 'Save motion', exact: true }).click();
+  await expect(alex.getByText('Motion added.', { exact: true })).toBeVisible();
+
+  // Linh still has the old list: the server refuses, and nothing is chosen for Linh.
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.getByText('That motion is no longer available. Choose another one.', { exact: true })).toBeVisible();
+  await shot(linh, '4-retired');
+  await linh.getByRole('link', { name: 'Browse all motions', exact: true }).click();
+  await shot(linh, '5-browse');
+  await linh.getByRole('searchbox', { name: 'Search motions', exact: true }).fill('zebra');
+  await shot(linh, '6-no-match');
+  await linh.getByRole('searchbox', { name: 'Search motions', exact: true }).fill('zoo');
+  await linh.getByRole('button', { name: /Zoos should close/ }).click();
+  await expect(linh.getByText('Useful words: captivity, wildlife', { exact: true })).toBeVisible();
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.locator('.invite-code')).toBeVisible();
+  // Finished debates keep the motion that was retired.
+  await go(linh, '/profile/history');
+  await expect(linh.locator('.history-row').filter({ hasText: 'Homework should be optional' }).first()).toBeVisible();
+});
+
+test('a finished debate can be read and downloaded', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('6-transcript', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  // Four seeded debates have spoken lines; this is the newest, whose report is still being written.
+  await expect(linh).toHaveURL(/#\/home$/);
+  await go(linh, '/profile/history');
+  await linh.locator('.history-row').filter({ hasText: 'Report in progress' }).getByRole('link', { name: /^Read transcript/ }).click();
+  await expect(linh.getByRole('list', { name: 'Transcript' }).getByRole('listitem')).toHaveCount(5);
+  await shot(linh, '1-transcript');
+  const [file] = await Promise.all([linh.waitForEvent('download'), linh.getByRole('button', { name: 'Download Markdown', exact: true }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^debate-\d{4}-\d\d-\d\d\.md$/);
+
+  const sam = await signIn(context, 'sam');
+  await expect(sam).toHaveURL(/#\/home$/);
+  await join(sam, await createRoom(linh));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await readyByTyping(linh);
+  await readyByTyping(sam);
+  await linh.getByLabel('Type your turn', { exact: true }).fill('Social media steals sleep.', { timeout: 15_000 });
+  await linh.getByRole('button', { name: 'Send', exact: true }).click();
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  await expect(sam.getByRole('link', { name: 'Read the transcript', exact: true })).toBeVisible({ timeout: 8000 });
+  await shot(sam, '2-wrap-up');
+  await sam.getByRole('link', { name: 'Read the transcript', exact: true }).click();
+  await expect(sam.getByText('Social media steals sleep.', { exact: true })).toBeVisible();
+  // Mai was not there.
+  const mai = await signIn(context, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+  await go(mai, new URL(sam.url()).hash.slice(1));
+  await expect(mai.getByText('This transcript is not available.', { exact: true })).toBeVisible();
+});
+
+test('a feedback report opens from history, and a wrong line can be marked', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('8-feedback', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  await expect(linh).toHaveURL(/#\/home$/);
+  await go(linh, '/profile/history');
+  const reports = linh.getByRole('link', { name: /^Open report/ });
+  await expect(reports).toHaveCount(4);
+  // Three finished reports are enough to compare.
+  await expect(linh.getByRole('region', { name: 'Your progress', exact: true }).getByRole('list', { name: /^Speaking/ }).getByRole('listitem')).toHaveCount(4);
+  await shot(linh, '1-history');
+  await reports.first().click();
+  const evidence = linh.getByRole('region', { name: 'Evidence', exact: true });
+  await expect(evidence).toContainText('This part could not be made.');
+  await shot(linh, '2-parts-missing');
+  await linh.getByRole('button', { name: 'Try the missing parts again', exact: true }).click();
+  await expect(evidence).toContainText('This part is still being written.');
+  await linh.getByRole('button', { name: 'Check again', exact: true }).click();
+  await expect(evidence.getByRole('article')).toHaveCount(2);
+
+  await go(linh, '/profile/history');
+  await reports.nth(1).click();
+  // The sample has one note with words nobody said.
+  await expect(linh.getByText('1 item was left out because its quote is not in the transcript.', { exact: true })).toBeVisible();
+  await expect(linh.getByText('Must not be shown.')).toHaveCount(0);
+  await shot(linh, '3-report');
+  await linh.getByText('Show scores', { exact: true }).first().click();
+  await shot(linh, '4-scores');
+  const line = linh.getByRole('list', { name: 'Transcript', exact: true }).getByRole('listitem').first();
+  await line.getByRole('button', { name: /^Not what I said/ }).click();
+  await expect(line).toContainText('Marked as wrong.');
+  await expect(linh.getByText(/left out because their line is marked as wrong/)).toBeVisible();
+  await shot(linh, '5-line-marked');
+  await line.getByRole('button', { name: /^Undo/ }).click();
+
+  // Sam gets notes about Sam's lines, and cannot mark Linh's. Mai was not there.
+  const sam = await signIn(context, 'sam');
+  await expect(sam).toHaveURL(/#\/home$/);
+  await go(sam, new URL(linh.url()).hash.slice(1));
+  await expect(sam.getByRole('region', { name: 'Language', exact: true }).getByRole('article')).toContainText('Tired students can still do');
+  await expect(sam.getByRole('list', { name: 'Transcript', exact: true }).getByRole('button', { name: /^Not what I said/ })).toHaveCount(2);
+  const mai = await signIn(context, 'mai');
+  await expect(mai).toHaveURL(/#\/home$/);
+  await go(mai, new URL(linh.url()).hash.slice(1));
+  await expect(mai.getByText('This feedback report is not available.', { exact: true })).toBeVisible();
+});
+
+test('a report reaches the moderator, who ends the debate for both', async ({ context }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('4-report', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  const mai = await signIn(context, 'mai');
+  const alex = await signIn(context, 'alex');
+  for (const page of [linh, mai, alex]) await expect(page).toHaveURL(/#\/home$/);
+  await join(mai, await createRoom(linh));
+  await expect(linh.getByTestId('room-view')).toHaveAttribute('data-status', 'READY', { timeout: 8000 });
+  await readyByTyping(linh);
+  await readyByTyping(mai);
+  await linh.getByRole('button', { name: 'Audio settings', exact: true }).click({ timeout: 15_000 });
+  await shot(linh, '1-audio-settings');
+  await linh.getByRole('button', { name: 'Report a problem', exact: true }).click();
+  await linh.getByLabel('What is the problem?', { exact: true }).selectOption({ label: 'Insults or harassment' });
+  await linh.getByLabel('What happened? (optional)', { exact: true }).fill('Mai keeps insulting me.');
+  await shot(linh, '2-report-form');
+  await linh.getByRole('button', { name: 'Send report', exact: true }).click();
+  await expect(linh.getByText('Report sent. A moderator will review it.', { exact: true })).toBeVisible();
+
+  await go(alex, '/admin/reports');
+  await expect(alex.locator('.session-item')).toHaveCount(2);
+  await expect(alex.locator('.session-item').first()).toContainText('Live now');
+  await shot(alex, '3-queue');
+  await alex.getByRole('button', { name: 'Review Report about Mai', exact: true }).click();
+  await alex.getByLabel('Outcome', { exact: true }).selectOption({ label: 'End the debate' });
+  await alex.getByLabel('Reason for this decision', { exact: true }).fill('Insults during the debate');
+  await alex.getByRole('button', { name: 'Save decision', exact: true }).click();
+  await shot(alex, '4-decision');
+  await alex.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(alex.getByText('Debate ended.', { exact: true })).toBeVisible();
+  await expect(alex.locator('.session-item')).toHaveCount(1);
+  for (const page of [linh, mai]) await expect(page.getByText('A moderator ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
+  expect(await mai.locator('main').innerText()).not.toMatch(/insult|report sent/i);
+  await mai.getByRole('button', { name: 'Report a problem', exact: true }).click();
+  await shot(mai, '5-wrap-report');
+});
+
+test('timed turns by voice: the turn mute, a point of information and its 15 seconds', async ({ context }) => {
   test.setTimeout(150_000);
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('3-timed-turns', `${name}-${file}`));
   const linh = await signIn(context, 'linh');
   const sam = await signIn(context, 'sam');
   for (const page of [linh, sam]) await expect(page).toHaveURL(/#\/home$/);
@@ -192,13 +367,20 @@ test('timed turns by voice: the turn mute, a point of information and its 15 sec
   await expect(sam.getByText('Your turn · mic on', { exact: true })).toBeVisible({ timeout: 45_000 });
   await expect(linh.getByText("Muted · Sam's turn", { exact: true })).toBeVisible();
   await expect(linh.getByTestId('partner-chip')).toContainText('Live');
+  await linh.getByRole('button', { name: 'Audio settings', exact: true }).click();
+  await linh.getByRole('checkbox', { name: 'Show captions' }).check();
+  await shot(linh, '5-captions-setting');
+  await linh.keyboard.press('Escape');
+  // Linh's last line from her own turn can still be on screen, so look at Sam's.
+  await expect(linh.locator('.spot-person').filter({ hasText: 'Sam' }).getByTestId('spotlight-caption')).toContainText('Mock caption');
+  await shot(linh, '6-captions');
   await sam.getByRole('button', { name: 'End debate', exact: true }).click();
   await sam.getByRole('button', { name: 'End for both of you', exact: true }).click();
   await expect(linh.getByText('Sam ended the debate.', { exact: true })).toBeVisible({ timeout: 8000 });
 });
 
-test('sessions, suspension and deletion work between accounts', async ({ context, browser }, info) => {
-  const shot = (page: Page, name: string) => bothSizes(page, file => info.outputPath(`${name}-${file}.png`));
+test('sessions, suspension and deletion work between accounts', async ({ context, browser }) => {
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('7-accounts', `${name}-${file}`));
   const mai = await signIn(context, 'mai');
   await expect(mai).toHaveURL(/#\/home$/);
   const elsewhere = await browser.newContext();
@@ -206,8 +388,14 @@ test('sessions, suspension and deletion work between accounts', async ({ context
   await expect(maiElsewhere).toHaveURL(/#\/home$/);
 
   await go(mai, '/profile');
-  await expect(mai.getByLabel('Display name', { exact: true })).toHaveValue('Mai');
+  await expect(mai.getByRole('region', { name: 'Your details', exact: true })).toContainText('Mai');
   await shot(mai, '1-profile');
+  await mai.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await expect(mai.getByLabel('Display name', { exact: true })).toHaveValue('Mai');
+  await shot(mai, '1-profile-edit');
+  await go(mai, '/profile/history');
+  await expect(mai.locator('.history-row').first()).toBeVisible();
+  await shot(mai, '1-profile-history');
   await go(mai, '/account/sessions');
   await expect(mai.getByText('This device', { exact: true })).toHaveCount(1);
   await shot(mai, '2-sessions');

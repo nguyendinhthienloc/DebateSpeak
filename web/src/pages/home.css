@@ -11,6 +11,8 @@
 /* The topics column is an ink field so it reads as its own region, not more cream. */
 .home-topics-pane { grid-area: topics; padding: clamp(1.25rem, 2vw, 1.75rem); border-radius: var(--surface-radius); color: var(--on-ink); background: var(--ink); }
 .home-topics-pane :focus-visible { outline-color: var(--accent); }
+/* On an Ink pane. */
+.action.topics-link { align-self: flex-start; width: auto; padding-inline: 0; color: var(--accent); }
 .home-history { grid-area: history; }
 .home-door {
   display: flex; flex-direction: column; gap: .75rem; min-width: 0; min-height: 17rem; padding: clamp(1.5rem, 2.5vw, 2.25rem);

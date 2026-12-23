@@ -3,7 +3,7 @@
 
 Target Feature: `007-fg04-audio`  
 Branch: `feature/SCRUM-62-fg04-livekit-token-api` (Backend) & `feature/SCRUM-63-fg04-livekit-frontend` (Frontend)  
-Status: Planned for PA4 Increment 2 (Build 3)
+Status: PA4 plan with PA5 contract corrections (Build 3)
 
 ---
 
@@ -13,12 +13,12 @@ FG-04 integrates WebRTC audio routing across 3 primary components:
 
 1. **Backend Token Service (`api/authify/`)**:
    - `LiveKitTokenService`: Generates signed JWTs using `io.livekit:livekit-server` SDK or Java JWT (Auth0/Nimbus) using `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
-   - `LiveKitController`: Endpoint `POST /api/v1/rooms/{id}/token` enforcing room membership.
+   - `RoomController`: Endpoint `POST /api/v1/rooms/{id}/token` enforcing room membership.
 2. **Frontend Media Client (`web/src/`)**:
    - SDK: `livekit-client` and `@livekit/components-react`.
    - `AudioStage.tsx`: Renders audio visualizer, participant avatars, and active speaker border.
    - `AudioControls.tsx`: Mute/unmute button, audio level meter, and consent dialog.
-   - `useLiveKitRoom.ts`: Custom React hook encapsulating room connection, track publishing, and disconnection handlers.
+   - `web/src/rooms/debateAudio.ts`: LiveKit client wrapper encapsulating room connection, track publishing, and disconnection handlers.
 3. **Audio Worker Ingestion (`api/app/`, `workers/`)**:
    - `LiveKitAudioListener`: Python Agent subscribing to server-side audio tracks and streaming frames to `STTAdapter`.
 
@@ -41,4 +41,4 @@ FG-04 integrates WebRTC audio routing across 3 primary components:
    - Microphone consent modal state.
    - Active speaker highlighting when `onActiveSpeakersChanged` emits participant identity.
 3. **LiveKit End-to-End Test**:
-   - Two client instances connect to room `DEB-TEST`, publish audio, and verify bidirectional track delivery.
+   - Two client instances connect to the same room UUID, publish audio, and verify bidirectional track delivery.

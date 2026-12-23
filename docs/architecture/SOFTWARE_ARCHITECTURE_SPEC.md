@@ -1,5 +1,7 @@
 # DebateSpeak AI — Software Requirements & Architecture Specification
 
+> **PA5 implementation snapshot, 2026-12-22.** See the [SCRUM-90 implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for the delivered scope and remaining integration checks. Earlier design targets and proposed APIs describe requirements. Spring Boot owns public HTTP routes. The Python transcription and analysis workers depend on backend authorization and delivery of session data.
+
 | Field | Value |
 |---|---|
 | Document version | 1.1-draft (Gate G1 / SCRUM-19) |
@@ -52,8 +54,7 @@ using intercepted HTTP responses. Real backend/database acceptance is not run.
 
 ### Frontend navigation scaffold (November 6, 2026)
 
-The user authorized page routes and a responsive layout scaffold from the selected
-[Cream & Yellow Build 1 Figma flow](../design/BUILD1_FIGMA_FLOW.md). This is a UI
+The historical navigation scaffold used the Cream & Yellow identity. Current UI decisions follow [the design guide](../../DESIGN.md) and the React source. This is a UI
 preview on `feature/UI-scaffold`, not a completed Build 1 vertical increment.
 Use the existing Vite/React/TypeScript/Tailwind SPA with shared controls, semantic
 design tokens, local Archivo (display) and Inter (text) fonts, and hash routes so refresh and direct links work
@@ -1115,14 +1116,9 @@ class JudgeOutput(BaseModel):
 
 ---
 
-## 14. API Design (Proposed)
+## 14. API design and implementation status
 
-> **All endpoints below are proposed design. None are implemented yet.** All REST endpoints require a Bearer access token except `/auth/*`. Errors use RFC 7807-style problem JSON.
-
-Paths omit the configured prefix, currently `/api/v1`. For Build 1 use the G1 contract:
-`/users/me`, `/rooms`, `/rooms/join`, `/rooms/{id}` plus the four auth routes. The older
-`/me` and `/debates/rooms` spellings are not additional Build 1 aliases. Future-only
-routes below remain proposals and must be reconciled before their implementation.
+Spring Boot serves the public API on port 8000 with prefix `/api/v1`. See [authentication](../api/fg01-auth-contract.md) and [room operations](../../specs/006-fg03-rooms/spec.md). The following table summarizes implemented routes. The proposal below it records future integration needs.
 
 ### 14.1 REST
 
@@ -1133,17 +1129,29 @@ routes below remain proposals and must be reconciled before their implementation
 | `POST /auth/refresh` | Rotate refresh cookie and issue access JWT | Refresh cookie; no Bearer required |
 | `POST /auth/logout` | Revoke current session family and clear cookie | Refresh cookie; idempotent |
 | `GET /users/me` / `PATCH /users/me` | Read/update own profile | Learner |
-| `DELETE /me` | Delete account and data | Learner |
-| `GET /topics` | List/search topics (filters: `category`, `difficulty`) | Learner |
-| `POST /topics` | Create topic | Admin |
-| `PATCH /topics/{id}` | Edit or retire topic | Admin |
-| `POST /rooms` | Create room (topic, format, duration, stance mode) | Learner |
-| `POST /rooms/join` | Join via invite code in body | Learner |
-| `GET /rooms/{id}` | Read room snapshot; participant-only | Participant |
-| `POST /debates/rooms/{id}/consent` | Record transcription/analysis consent | Participant |
-| `POST /debates/rooms/{id}/token` | Mint short-lived LiveKit token | Participant |
-| `POST /debates/rooms/{id}/start` | `READY → LIVE` (both consented) | Participant |
-| `POST /debates/rooms/{id}/end` | `LIVE → ENDED`, enqueue analysis | Participant |
+| `DELETE /users/me` | Delete account | Learner |
+| `GET /topics` | List motions | Learner |
+| `POST /rooms` | Create room | Learner |
+| `POST /rooms/lookup` and `POST /rooms/join` | Preview or join by code | Learner |
+| `GET /rooms/{id}` | Read room snapshot | Participant |
+| `PUT /rooms/{id}/ready` | Send consent and input mode. Second ready seat starts LIVE with a three-second countdown | Participant |
+| `DELETE /rooms/{id}/ready` | Withdraw readiness before LIVE | Participant |
+| `POST /rooms/{id}/token` | Issue a five-minute LiveKit token for a LIVE seat | Participant |
+| `POST /rooms/{id}/cancel` and `POST /rooms/{id}/leave` | Cancel or leave before LIVE | Participant |
+| `POST /rooms/{id}/end` | End a LIVE room | Participant |
+| `GET /rooms/{id}/turns` and `POST /rooms/{id}/turns` | Read or submit typed turns | Participant |
+| `GET /rooms/{id}/transcript` | Read ordered typed and spoken lines after ENDED | Participant |
+| `GET /internal/transcription/rooms` | Discover eligible voice assignments and durable sequence cursors | Worker |
+| `POST /internal/rooms/{id}/transcript/segments` | Save one idempotent final speech segment | Worker |
+| `GET /admin/users` | List users | Admin |
+| `POST /admin/users/{id}/suspend` and `POST /admin/users/{id}/reactivate` | Manage account status | Admin |
+
+#### Earlier proposals, unavailable on the PA5 Spring controller
+
+The FG-05 and FG-06 plans now target room-scoped transcript and feedback paths. Reconcile the remaining proposals with the backend before use.
+
+| Method & Path | Description | Actor |
+|---|---|---|
 | `GET /debates` | List my debates | Learner |
 | `GET /debates/{id}/transcript` | Full transcript | Participant |
 | `GET /debates/{id}/analysis` | Language, argument and claim analysis plus stage statuses | Participant |
@@ -1153,7 +1161,6 @@ routes below remain proposals and must be reconciled before their implementation
 | `GET /me/progress` | Score and error trends | Learner |
 | `POST /reports/abuse` | Report abuse | Learner |
 | `GET /admin/reports` / `PATCH /admin/reports/{id}` | Moderation queue | Admin |
-| `PATCH /admin/users/{id}` | Suspend/reactivate | Admin |
 | `GET/PUT /admin/ai-config` | Models, evaluator count, prompt versions, flags | Admin |
 | `GET /admin/usage` | Token/cost summary | Admin |
 
@@ -1161,7 +1168,7 @@ routes below remain proposals and must be reconciled before their implementation
 
 | Endpoint | Direction | Purpose |
 |---|---|---|
-| `WS /debates/{room_id}/transcript` | Server → client | Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
+| `WS /debates/{room_id}/transcript` | Server → client | *Proposed 2026-12-03: captions come as LiveKit data on topic `caption` instead, see the transcript design.* Live transcript events (`partial`, `final`), timer ticks, room-state changes, analysis-progress events. Auth by token in the first message (not in URL), validated against room membership. |
 | `WS /debates/{room_id}/audio` | Client → server | **Fallback/stretch only** (mixed-audio path, FR-28). In the primary design, audio goes through LiveKit and never through the application API. |
 
 **Event envelope:**
@@ -1552,3 +1559,28 @@ Add fifteen NEW dated refinements from actual pinned Spec Kit generated baseline
 Unavailable numeric dimensions still cannot cite another speaker or fabricated text: validate every nonempty citation list, even when the score is null. An empty list remains valid for an unavailable dimension. The captured real output exposed this nullable-score attribution gap. Clarify judge instructions to avoid declaring empirical assertions verified/accurate without supplied verification, and to leave unavailable-dimension citations empty. CEFR changes explanation/exercise complexity, not learner ability attribution: advanced learners receive transfer/editing exercises without claims that an isolated error proves a level mismatch.
 
 General practice recommendations with note_id:null are legitimate for error-free speakers. Do not fabricate an error note to satisfy a consumer requiring linked drills. Preserve raw learning-report recommendations and explicitly document the existing frontend handoff limit rather than certifying all UI sections READY.
+
+
+## Transcription control plane (SCRUM-72 / SCRUM-73)
+
+A single Python worker polls the authenticated GET /api/v1/internal/transcription/rooms snapshot every second. Spring owns admission and revocation. It must revoke media access immediately on withdrawal and reject further ingestion. The worker cancels absent or changed sessions and fails closed on an invalid response or one-second timeout. Subscribe only to the two authorized microphone identities. Use persisted per-speaker sequence cursors on restart. See workers/transcription/README.md for the wire contract. This branch includes the SCRUM-73 Spring implementation.
+
+The Deepgram adapter opens a separate authenticated WebSocket per allowed microphone and forwards interim and final events concurrently with PCM capture. Preserve wall time by sending silence in place of non-speech. Only finals reach durable ingestion. Cancellation closes the transport without requesting a final flush. Whisper adapters use bounded windows.
+
+
+## SCRUM-73 audio integration
+
+Spring exposes a no-store worker snapshot and final-only ingestion authenticated by a nonempty internal secret. Both recheck LIVE time bounds, two ready voice seats and active accounts. Lock the room for writes, keep the existing room-wide seq for typed pagination and store a separate unique (session_id, user_id, speaker_seq) for speech. Participant-only transcript reads require ENDED. Dispatch eligible ended debates asynchronously through the authenticated private analysis API, which owns Redis/ARQ. Disable dispatch without explicit service configuration.
+
+A LIVE snapshot offers captions only after an authenticated worker has polled for that room. A stale poll marks them unavailable. The indicator describes assignment availability, not provider accuracy. The display is off until the learner opts in.
+
+The client must not claim active transcription when the server omits caption availability. Use a neutral live audio label in that state.
+
+
+## SCRUM-74 and SCRUM-82 integration
+
+Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
+
+Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.
+
+A participant may end a live debate by conceding. Record the participant and reason without inferring a winner. Account deletion revokes access immediately. Administrators may complete a pending erasure, and the scheduled purge starts after six days to meet the seven-day retention limit.

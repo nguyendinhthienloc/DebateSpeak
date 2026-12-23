@@ -1,0 +1,17 @@
+services:
+  api:
+    environment:
+      ANALYSIS_SERVICE_URL: http://analysis-service:8001
+    depends_on:
+      analysis-service:
+        condition: service_healthy
+  analysis-service:
+    extends:
+      file: compose.analysis.yml
+      service: analysis-service
+    networks: [debatespeak-network]
+  analysis-worker:
+    extends:
+      file: compose.analysis.yml
+      service: analysis-worker
+    networks: [debatespeak-network]

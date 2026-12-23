@@ -3,7 +3,7 @@ export const roomStatuses = ['LOBBY', 'READY', 'LIVE', 'ENDED', 'CANCELLED'] as 
 export type RoomStatus = typeof roomStatuses[number];
 export type Side = 'FOR' | 'AGAINST';
 export type InputMode = 'VOICE' | 'TYPE';
-export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'CANCELLED' | 'EXPIRED';
+export type EndReason = 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED' | 'CANCELLED' | 'EXPIRED';
 export type RoomFormat = 'FREE_FLOW' | 'TIMED_TURNS';
 
 export interface Participant {
@@ -34,9 +34,17 @@ export interface RoomSnapshot {
   participants: Participant[];
   /** `null` until someone asks; missing when the server does not support it, and then it is never offered. */
   extension?: Extension | null;
+  /** The server takes abuse reports for this room. Missing means it does not, and nothing is offered. */
+  can_report?: boolean;
+  /** Live speech-to-text. Missing means the server has none, and no captions are offered. */
+  captions?: 'ON' | 'UNAVAILABLE';
+  /** A finished debate with a transcript to read. */
+  has_transcript?: boolean;
+  /** The feedback report of a finished debate. Missing means the server makes none. */
+  report_status?: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function isParticipant(value: unknown): value is Participant {
@@ -50,11 +58,31 @@ export function isRoomSnapshot(value: unknown): value is RoomSnapshot {
     && Array.isArray(value.participants) && value.participants.every(isParticipant);
 }
 
+/** Reasons for an abuse report, with the words people see. */
+export const reportReasons = {
+  HARASSMENT: 'Insults or harassment', HATE: 'Hate speech', SEXUAL: 'Sexual content', OTHER: 'Something else',
+} as const;
+export type ReportReason = keyof typeof reportReasons;
+
+export interface ReportDraft { reason: ReportReason | ''; note: string }
+/**
+ * Kept by RoomPage, not the form: if the partner ends the debate mid-sentence, the same report continues on the wrap-up.
+ * `undefined` is closed.
+ */
+export type ReportState = ReportDraft | 'sent' | undefined;
+export const emptyReport: ReportDraft = { reason: '', note: '' };
+
+export function isReportReceipt(value: unknown): value is { id: string } {
+  return isRecord(value) && typeof value.id === 'string';
+}
+
 export interface Topic {
   id: string;
   motion: string;
   category: string;
   cefr_level: string;
+  /** Useful words for the debate. Missing when the server does not send them. */
+  vocabulary?: string[];
 }
 
 export interface CreateRoomInput {
@@ -64,9 +92,14 @@ export interface CreateRoomInput {
   side: Side | 'RANDOM';
 }
 
+/** What is chosen on Create room, as the words on the page. No `topicId` yet means the first motion. */
+export interface RoomSetup { topicId?: string; length: string; format: string; side: string }
+export const defaultSetup: RoomSetup = { length: '10 min', format: 'Free flow', side: 'Random' };
+
 function isTopic(value: unknown): value is Topic {
   return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string'
-    && typeof value.category === 'string' && typeof value.cefr_level === 'string';
+    && typeof value.category === 'string' && typeof value.cefr_level === 'string'
+    && (value.vocabulary === undefined || (Array.isArray(value.vocabulary) && value.vocabulary.every(word => typeof word === 'string')));
 }
 
 export function isTopicList(value: unknown): value is { topics: Topic[] } {
@@ -81,8 +114,9 @@ export interface DebateRow {
   side: Side;
   started_at: string;
   ended_at: string;
-  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED';
+  end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED';
   report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+  has_transcript?: boolean;
 }
 
 export interface DebatePage { debates: DebateRow[]; next_page: number | null }
@@ -95,6 +129,35 @@ function isDebateRow(value: unknown): value is DebateRow {
 export function isDebatePage(value: unknown): value is DebatePage {
   return isRecord(value) && Array.isArray(value.debates) && value.debates.every(isDebateRow)
     && (value.next_page === null || typeof value.next_page === 'number');
+}
+
+/**
+ * `unclear` lists the [start, end] character positions in `text` the recogniser was unsure of.
+ * `flagged`: the speaker says these are not their words. Missing when the server does not support it, and then it is never offered.
+ */
+export interface TranscriptLine { id: string; user_id: string; at_ms: number; source: 'TYPED' | 'SPOKEN'; text: string; unclear?: [number, number][]; flagged?: boolean }
+export interface Transcript {
+  status: 'COMPLETE' | 'PARTIAL' | 'PROCESSING';
+  motion: string;
+  started_at: string;
+  participants: { user_id: string; display_name: string | null; side: Side | null }[];
+  lines: TranscriptLine[];
+}
+
+const isSpan = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every(Number.isInteger);
+
+export function isTranscriptLine(value: unknown): value is TranscriptLine {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.user_id === 'string' && typeof value.at_ms === 'number'
+    && (value.source === 'TYPED' || value.source === 'SPOKEN') && typeof value.text === 'string'
+    && (value.flagged === undefined || typeof value.flagged === 'boolean')
+    && (value.unclear === undefined || (Array.isArray(value.unclear) && value.unclear.every(isSpan)));
+}
+
+export function isTranscript(value: unknown): value is Transcript {
+  return isRecord(value) && ['COMPLETE', 'PARTIAL', 'PROCESSING'].includes(value.status as string)
+    && typeof value.motion === 'string' && typeof value.started_at === 'string'
+    && Array.isArray(value.participants) && value.participants.every(person => isRecord(person) && typeof person.user_id === 'string')
+    && Array.isArray(value.lines) && value.lines.every(isTranscriptLine);
 }
 
 /** What an invite code shows before joining. `room_id` is set only when the caller is already seated. */

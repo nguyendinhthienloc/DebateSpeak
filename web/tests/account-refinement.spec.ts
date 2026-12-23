@@ -6,13 +6,14 @@ test('password visibility stays inside the input group and keeps the value and l
     const input = page.getByLabel('Password', { exact: true });
     const button = page.getByRole('button', { name: 'Show password', exact: true });
     await input.fill('example-only-password');
-    // Measure after the page entrance motion settles.
-    await page.locator('main').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    const field = await input.boundingBox();
-    const action = await button.boundingBox();
-    expect(field!.x + field!.width).toBeLessThanOrEqual(action!.x + 1);
-    expect(Math.abs(field!.y + field!.height / 2 - action!.y - action!.height / 2)).toBeLessThan(2);
-    expect(action!.height).toBeGreaterThanOrEqual(44);
+    // Both in one frame: the plate may still be moving in, and it moves them together.
+    const [field, action] = await page.locator('.field-control').evaluate(group => [...group.querySelectorAll('input, button')].map(item => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    expect(field.x + field.width).toBeLessThanOrEqual(action.x + 1);
+    expect(Math.abs(field.y + field.height / 2 - action.y - action.height / 2)).toBeLessThan(2);
+    expect(action.height).toBeGreaterThanOrEqual(44);
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(input).toHaveAttribute('type', 'text');

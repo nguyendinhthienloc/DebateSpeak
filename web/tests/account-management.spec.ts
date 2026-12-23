@@ -53,6 +53,15 @@ test('profile loads from and saves to /users/me with the bearer token', async ({
     return route.fulfill({ status: 200, json: { ...profile, ...request.postDataJSON() } });
   });
   await page.goto('/#/profile');
+  const card = page.getByRole('region', { name: 'Your details', exact: true });
+  await expect(card).toContainText('Linh');
+  await expect(card).toContainText('learner@example.com');
+  await expect(card).toContainText('B2');
+  await expect(card).toContainText('Vietnamese');
+  await expect(card).toContainText('Reduce filler words');
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await expect(page.getByLabel('Display name', { exact: true })).toBeFocused();
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Linh');
   await expect(page.getByLabel('Native language (optional)')).toHaveValue('Vietnamese');
   await page.getByLabel('Display name', { exact: true }).fill('  Linh Tran ');
@@ -61,10 +70,39 @@ test('profile loads from and saves to /users/me with the bearer token', async ({
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByText('Profile saved', { exact: true })).toBeVisible();
   await expect(page.getByText('Signed in as Linh Tran', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveCount(0);
+  await expect(card).toContainText('Linh Tran');
+  await expect(card).toContainText('C1');
+  await expect(card).toContainText('Improve rebuttals');
+  await expect(page.getByRole('button', { name: 'Edit profile', exact: true })).toBeFocused();
   expect(patch).toEqual({
     body: { display_name: 'Linh Tran', native_language: 'Vietnamese', goals: ['Reduce filler words', 'Improve rebuttals'], cefr_level: 'C1' },
     auth: 'Bearer test-access-token',
   });
+});
+
+test('the card says plainly what is not set, and Cancel puts back what was saved', async ({ page }) => {
+  await restoreAs(page);
+  let patches = 0;
+  await page.route('**/api/v1/users/me', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, json: { ...profile, native_language: null, goals: [] } });
+    patches++;
+    return route.fulfill({ status: 500, json: {} });
+  });
+  await page.goto('/#/profile');
+  const card = page.getByRole('region', { name: 'Your details', exact: true });
+  await expect(card).toContainText('Not set');
+  await expect(card).toContainText('None yet');
+  await expect(card).toContainText('Level is self-assessed.');
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await page.getByLabel('Display name', { exact: true }).fill('Someone else');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit profile', exact: true })).toBeFocused();
+  await expect(card).not.toContainText('Someone else');
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Linh');
+  expect(patches).toBe(0);
 });
 
 test('saving a profile without role keeps the admin role from sign-in', async ({ page }) => {
@@ -72,6 +110,7 @@ test('saving a profile without role keeps the admin role from sign-in', async ({
   await page.route('**/api/v1/users/me', route => route.fulfill({ status: 200, json: profile }));
   await page.goto('/#/profile');
   await expect(page.getByRole('link', { name: 'Manage accounts' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByText('Profile saved', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Manage accounts' })).toBeVisible();
@@ -96,6 +135,7 @@ test('profile validates locally and rejects malformed profile responses', async 
     return route.fulfill({ status: 200, json: { ...profile, goals: 'not a list' } });
   });
   await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('   ');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByLabel('Display name', { exact: true })).toBeFocused();
@@ -212,7 +252,7 @@ test('learners do not see admin tools', async ({ page }) => {
   await restoreAs(page);
   await page.route('**/api/v1/users/me', route => route.fulfill({ status: 200, json: profile }));
   await page.goto('/#/profile');
-  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Linh');
+  await expect(page.getByRole('region', { name: 'Your details', exact: true })).toContainText('Linh');
   await expect(page.getByRole('link', { name: 'Manage accounts', exact: true })).toHaveCount(0);
   await page.goto('/#/admin/users');
   await expect(page.getByText('Only administrators can manage accounts.', { exact: true })).toBeVisible();
