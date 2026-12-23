@@ -37,7 +37,8 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
   const { topicId, length, format, side } = setup;
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  // `unconfirmed`: the answer was lost or unreadable, so the room may exist (use case §2.1). Never sent again by itself.
+  const [error, setError] = useState<'failed' | 'unconfirmed'>();
   const toggle = useRef<HTMLButtonElement>(null);
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
@@ -48,13 +49,17 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
     return <div className="stack-20">
       <PageHeading title="Create a room" />
       {failed || topics
-        ? <div className="stack-12" role="alert"><p>The motions could not be loaded.</p><button type="button" className="action action-secondary short-action" onClick={retry}>Try again</button></div>
+        ? <div className="stack-12" role="alert">
+          <p>{failed ? 'The motions could not be loaded.' : 'There are no motions to choose from yet, so a room cannot be created.'}</p>
+          <div className="action-bar"><button type="button" className="action action-secondary short-action" onClick={retry}>Try again</button>
+            <ActionLink to="/home" variant="text">Back to home</ActionLink></div>
+        </div>
         : <p className="small muted" role="status">Loading motions…</p>}
     </div>;
   }
   function pick(id: string) {
     onSetup({ ...setup, topicId: id });
-    setError(false);
+    setError(undefined);
     if (narrow) { setOpen(false); toggle.current?.focus(); }
   }
 
@@ -62,7 +67,7 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
     event.preventDefault();
     if (pending || !topic) return;
     setPending(true);
-    setError(false);
+    setError(undefined);
     const request = new AbortController();
     controller.current = request;
     createRoom({ topic_id: topic.id, format: formats[format], duration_minutes: parseInt(length, 10), side: sides[side] }, request.signal).then(
@@ -70,7 +75,7 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
       failure => {
         if (request.signal.aborted) return;
         setPending(false);
-        setError(true);
+        setError(failure instanceof RoomApiError && (failure.status === 0 || failure.code === 'unexpected_response') ? 'unconfirmed' : 'failed');
         // 422: most likely the motion was retired after this list was loaded.
         if (failure instanceof RoomApiError && failure.status === 422) { onSetup({ ...setup, topicId: topic.id }); retry(); }
       });
@@ -95,7 +100,9 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
         : <Choices label="Length" options={lengths} value={length} onChange={next => onSetup({ ...setup, length: next })} />}
       <Choices label="Format" options={Object.keys(formats)} value={format} onChange={next => onSetup({ ...setup, format: next })} />
       <Choices label="Your side" options={Object.keys(sides)} value={side} onChange={next => onSetup({ ...setup, side: next })} />
-      {error && topic && <p role="alert" className="small field-error">The room could not be created. Try again.</p>}
+      {error && topic && <p role="alert" className="small field-error">{error === 'unconfirmed'
+        ? 'We could not confirm the room was created. If it was, it closes by itself in 30 minutes.'
+        : 'The room could not be created. Try again.'}</p>}
       <div className="action-bar action-bar-sticky create-actions">
         <button type="submit" className="action action-primary">Create room</button>
         <ActionLink to="/home" variant="text">Back to home</ActionLink>

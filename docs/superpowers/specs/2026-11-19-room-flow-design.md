@@ -275,6 +275,8 @@ Rules:
 | Mic blocked | Browser-specific steps to allow it | Try again, type instead, or leave |
 | Partner drops during debate | Sam lost connection. Waiting up to 60 seconds | Resumes, or ends and shows Wrap up |
 | Partner ends the debate | Sam ended the debate | Wrap up |
+| No motion to choose (2026-12-04, UC-03-01 E1) | There are no motions to choose from yet, so a room cannot be created | Try again, or back to home |
+| Create answer lost or unreadable (2026-12-04, UC-03-01 E4) | We could not confirm the room was created. If it was, it closes by itself in 30 minutes | Try again on purpose; the page never sends it again by itself |
 
 ## Constraints
 
