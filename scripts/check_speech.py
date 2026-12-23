@@ -27,7 +27,7 @@ def main():
     command = [
         "mvnw.cmd" if os.name == "nt" else "./mvnw",
         "test",
-        "-Dtest=SpeechIntegrationTests,AccessControlTests",
+        "-Dtest=SpeechIntegrationTests,AccessControlTests,PostDebateTests",
         f"-Dspeech.python={sys.executable}",
     ]
     api = ROOT / "api" / "authify"
