@@ -1584,3 +1584,6 @@ Expose the authenticated viewer’s feedback projection and retry, history, prog
 Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.
 
 A participant may end a live debate by conceding. Record the participant and reason without inferring a winner. Account deletion revokes access immediately. Administrators may complete a pending erasure, and the scheduled purge starts after six days to meet the seven-day retention limit.
+
+The PA5 integration test uses the browser through the web proxy and two verified users. Spring sends analysis jobs and retrieves feedback over HTTP/1.1 to avoid unsupported cleartext HTTP/2 upgrades at the private ASGI service. Verify both reports with synthetic evidence before a credentialed provider run.
+The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.

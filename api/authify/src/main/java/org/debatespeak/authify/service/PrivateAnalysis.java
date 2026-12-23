@@ -15,7 +15,7 @@ public class PrivateAnalysis {
     private final String base;
     private final String token;
     private final ObjectMapper json;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(2)).build();
 
     public PrivateAnalysis(@Value("${app.analysis-url:}") String base,
             @Value("${app.analysis-token:}") String token, ObjectMapper json) {

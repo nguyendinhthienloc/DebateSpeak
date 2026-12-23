@@ -107,7 +107,10 @@ class PostDebateTests {
         try {
             server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
             server.createContext("/internal/analysis/", exchange -> {
-                if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                // Uvicorn cannot upgrade a cleartext request to HTTP/2.
+                if (exchange.getRequestHeaders().containsKey("Upgrade")) {
+                    exchange.sendResponseHeaders(422,-1);
+                } else if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
                     exchange.sendResponseHeaders(401,-1);
                 } else if (exchange.getRequestMethod().equals("GET")) {
                     var data = new HashMap<String,Object>();

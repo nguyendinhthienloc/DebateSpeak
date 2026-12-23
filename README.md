@@ -149,7 +149,17 @@ With `STT_PROVIDER` empty the worker serves health only. For transcription, conf
 
 ### PA5 web test with private analysis
 
-Use the integrated branch. Start with the root .env.example if you have no .env. Keep secrets in the ignored root .env and use separate random values for APP_JWT_SECRET, JWT_SECRET, INTERNAL_WORKER_SECRET and ANALYSIS_SERVICE_TOKEN (at least 32 characters each). Configure LLM_PROVIDER, LLM_MODEL and LLM_API_KEY following the [provider guide](workers/analysis/README.md). For source-backed fact checks also configure SEARCH_PROVIDER and SEARCH_API_KEY. Use two verified learner accounts. New email verification requires working SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.
+After the branch is published, run these commands from a clean clone in PowerShell with Docker Desktop running.
+
+```powershell
+git fetch origin
+git switch feature/SCRUM-xx-pa5-pipeline-test
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Keep this development stack local. The API seeds development accounts. Use two separate browser profiles on the same computer for the local test. The browser connects to LiveKit on loopback by default. Use LiveKit Cloud for separate devices or the transcription worker.
+
+Keep secrets in the ignored root .env and use separate random values for APP_JWT_SECRET, JWT_SECRET, INTERNAL_WORKER_SECRET and ANALYSIS_SERVICE_TOKEN (at least 32 characters each). Configure LLM_PROVIDER, LLM_MODEL and LLM_API_KEY following the [provider guide](workers/analysis/README.md). For source-backed fact checks also configure SEARCH_PROVIDER and SEARCH_API_KEY. Use two verified learner accounts. New email verification requires working SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.
 
 For voice, set the LiveKit Cloud values below and STT_PROVIDER, STT_MODEL and STT_API_KEY per the [transcription guide](workers/transcription/README.md). Leave LIVEKIT_ADMIN_URL empty for Cloud. For a local typed test leave all LiveKit and STT values blank. The overlay connects Spring to the private analysis service and uses the same Redis instance for both analysis processes. Stop any standalone analysis service using port 8001 before starting.
 
@@ -159,7 +169,7 @@ docker compose -f docker-compose.yml -f compose.pa5.yml --profile full ps
 ```
 
 1. Open [the web app](http://localhost:5173) in two browser profiles. Sign in separately, create a room and join with the code.
-2. Both participants consent and press Ready. For a quick check choose Type and send a substantive argument and reply from each account. For the audio check choose Voice, allow microphone access and wait for final speech from both participants before ending.
+2. Both participants consent and press Ready. For a quick check choose **Type instead** and send a substantive argument and reply from each account. For the audio check choose Voice, allow microphone access and wait for final speech from both participants before ending.
 3. End manually. Open the transcript to confirm both speakers have saved lines. Voice transcripts can be partial because late audio may miss the cutoff.
 4. Choose **Open the report** and **Check again** while processing. Reopen from Debate history. Compare each account’s own feedback, citations, scores and coaching. No winner is expected by default. Missing measurements stay blank. An unavailable section can reflect provider failure. Check the API, analysis-service and analysis-worker logs privately and retry when offered.
 5. Stop the stack with `docker compose -f docker-compose.yml -f compose.pa5.yml --profile full down`. This preserves named volumes.

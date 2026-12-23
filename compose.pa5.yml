@@ -1,6 +1,9 @@
 services:
+  livekit:
+    command: ["--dev", "--bind", "0.0.0.0", "--node-ip", "127.0.0.1"]
   api:
     environment:
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://127.0.0.1:7880}
       ANALYSIS_SERVICE_URL: http://analysis-service:8001
     depends_on:
       analysis-service:
