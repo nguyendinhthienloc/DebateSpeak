@@ -254,6 +254,20 @@ Requirement: FR-60. Nothing here appears unless the server sends `audience`.
   settings and a fixed line: "Listening · you cannot speak", or "Reading · you cannot type".
 - **Endings** use the room notice: what happened, and Back to home.
 
+## Debate rating — December 24, 2026
+
+Requirement: FR-66. Nothing here appears unless the server sends a rating. This is the one exception to "no
+score wording on Profile" below; winner, loser, rank and streak wording stay banned everywhere.
+
+- **Create room.** "Practice or rated", Practice chosen, with one Muted sentence saying what Rated does.
+- **Before agreeing.** The invite and the agreement each say in one line whether the debate is rated.
+- **Profile.** The rating stands beside the level: "B1 · Rating 1012". The Muted note says who sees it and that
+  it is not a certificate.
+- **Report.** One edged row above Summary: "Rating +12" or "Rating −8", why, and the rating now. No colour, icon or
+  animation marks a rise or a fall. "Not rated" always gives its reason.
+- **Next level.** A suggestion on Profile with one secondary action. The app never changes a level by itself and never
+  suggests moving down.
+
 ## SCRUM-xx debate controls — November 29, 2026 (proposed; built items are marked)
 
 Supersedes older room, motion and layout notes below where they conflict. Requested
@@ -302,7 +316,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   reports, then a Muted note that these are not a level or a grade. No charts, no score trends. *Built 2026-12-04 on
   `feature/SCRUM-xx-progress-trends`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
-  streak wording on the wrap-up, Profile or Home.
+  streak wording on the wrap-up, Profile or Home. Exception since 2026-12-24: the learner's own rating on
+  Profile ("Debate rating" above).
 - **Profile history.** Its own account page, Debate history, opened from the account menu
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
   with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;

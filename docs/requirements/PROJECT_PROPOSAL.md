@@ -163,6 +163,11 @@ typed turns (FR-60). They get in only if both debaters agree, and either debater
 time. The web app and the mock have it; the server part is not built, so real rooms do not offer it.
 Details: `docs/superpowers/specs/2026-12-04-live-audience-design.md`.
 
+**Debate rating — added 2026-12-24.** A debate can be Rated or Practice (FR-66). A rated debate moves each
+learner's own private rating by how the AI judges scored them against what was expected, not by who won.
+There is no leaderboard. The web app and the mock have it; the server part is not built, so real rooms do
+not offer it. The judges must first pass the consistency check in `docs/pa5/PLANNED_FEATURES.md`.
+
 **Appearance — added 2026-12-24.** Each person can choose the main colour (Blue by
 default, Red, Yellow or Green) and light mode, dark mode or the device's setting.
 The choice stays in the browser (FR-65). Details: "Appearance" in

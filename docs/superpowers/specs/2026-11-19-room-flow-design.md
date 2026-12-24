@@ -92,6 +92,8 @@ Two columns from 960px, together filling the content height at 1440 by 900:
 - **Spacing (2026-12-02):** the choice rows share the column's spare height, so Create room
   follows the last choice instead of floating under a gap. Options in a row are equally wide.
 
+**Practice or rated** (2026-12-24, FR-66) follows Your side when the server has ratings. Practice is the default.
+
 Below 960px: one column, the selected motion first, the list opened by "Choose
 another motion", and Create room stuck to the bottom of the screen.
 

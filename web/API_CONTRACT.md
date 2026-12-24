@@ -227,8 +227,8 @@ list of server work the frontend is waiting for; add new needs here. Reasons and
 | N2 | An honest status for partial and failed reports | Tài | Bug |
 | N3 | Fill in the speaking measurements | Khoa, Tuấn | Gap |
 | N4 | More time in free flow | Tài | Listed above as integrated, but the route does not exist |
-| N5 | Live audience | Tài | Waits for the design to be approved |
-| N6 | Debate rating | Tài, Tuấn | Waits for a team decision; do not start |
+| N5 | Live audience | Tài | Web app and mock built (2026-12-24); needs the server |
+| N6 | Debate rating | Tài, Tuấn | Web app and mock built (2026-12-24); needs the server, and the judge check first |
 
 **N1. Keep finished reports.** Reports live only in Redis and expire after 7 days
 (`ANALYSIS_RETENTION_SECONDS`), while the database still says `READY`. The learner sees "Report ready",
@@ -268,16 +268,24 @@ described above and in question 2. Until the field is present, the page does not
   `end_reason`. Their place and the listener code end.
 - Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,
   a cancel or an expiry, the last two answer 403.
+- **After a stop,** a former listener's `GET /rooms/{id}` still returns the snapshot, with `stopped_by`, so the page
+  can say who stopped it. After the end it returns the `ENDED` snapshot, without `has_transcript` or `report_status`.
 - Listener token: `canSubscribe: true`, `canPublish: false`, `canPublishData: false`, `hidden: true`. On stop and on
   end, remove them from the LiveKit room at once (`RemoveParticipant`).
 - Listeners never count toward seats, history, transcripts or reports.
 
-**N6. Debate rating.** Proposed shapes only, so the work can be sized:
+**N6. Debate rating (FR-66).** The page offers nothing until `GET /users/me` sends `rating`. How the numbers are
+worked out is in [PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md) section 2. **Do not send ratings to real
+learners before the judge check there has passed.**
 
 - `POST /rooms` accepts `rated` (default `false`); Snapshot and Preview return it, so the partner sees it before agreeing.
-- `GET /users/me` gains `rating` (number). It is never sent for anyone else.
+  The page sends the field only when the caller has a `rating`.
+- `GET` and `PATCH /users/me` gain `rating` (whole number) and `suggested_level` (the next level up, or `null`). The rating
+  is never sent for anyone else. The page ignores a suggestion that is not exactly one level up. Changing the level
+  does not change the rating.
 - `Feedback` gains `rating`: `{"status":"PROCESSING"}`, `{"status":"NOT_RATED","reason"}` or
-  `{"status":"RATED","before","after","change"}`. `reason` is `PRACTICE`, `TOO_SHORT`, `MODERATED`, `JUDGES_DISAGREE`
+  `{"status":"RATED","before","after","change"}`, whole numbers with `before + change = after`; anything else is not shown.
+  `reason` is `PRACTICE`, `TOO_SHORT`, `MODERATED`, `JUDGES_DISAGREE`
   or `NO_RESULT`.
 - The analysis service returns each speaker's combined score and `contested` flag to the API only. The other person's
   score never reaches the browser.
