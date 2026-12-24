@@ -2,7 +2,7 @@
 
 *Performed by: to be recorded | Reviewed by: pending | Edited by: to be recorded*
 
-Date: 2026-12-24. Status: **features 1 to 3 are built in the web app and the mock on `feature/SCRUM-xx-appearance`, and not merged. Features 2 and 3 do nothing on a real server until its part is built.** The server work is in one list: "Backend work needed" in [web/API_CONTRACT.md](../../web/API_CONTRACT.md). Checked against `feature/SCRUM-xx-pa5-pipeline-test` at `f8d2e1c` by reading the code, not by running a debate.
+Date: 2026-12-24. Status: **features 1 to 3 are built in the web app and the mock on `feature/SCRUM-xx-appearance`, and not merged. Features 2 and 3 do nothing on a real server until its part is built.** The server work is in one list: "Backend work needed" in [web/API_CONTRACT.md](../../web/API_CONTRACT.md). Checked on `pa5` at `ea2e66d` by reading the code and by running a typed and a voice debate on the full Docker stack, without AI keys.
 
 | # | Feature | Status | Who it involves |
 |---|---|---|---|

@@ -217,7 +217,7 @@ A flag change invalidates prior feedback. A new job excludes flagged speech and 
 
 ## Backend work needed (not built)
 
-Written 2026-12-24 from reading the backend code. **Nothing here is agreed or running.** This is the one
+Written 2026-12-24 from reading the backend code and running it. **Nothing here is agreed or running.** This is the one
 list of server work the frontend is waiting for; add new needs here. Reasons and rules:
 [PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md).
 
@@ -226,9 +226,10 @@ list of server work the frontend is waiting for; add new needs here. Reasons and
 | N1 | Keep finished reports | Tài, Tuấn | Bug |
 | N2 | An honest status for partial and failed reports | Tài | Bug |
 | N3 | Fill in the speaking measurements | Khoa, Tuấn | Gap |
-| N4 | More time in free flow | Tài | Listed above as integrated, but the route does not exist |
+| N4 | More time in free flow | Tài | Written in PR #118, which conflicts with `pa5`; not merged |
 | N5 | Live audience | Tài | Web app and mock built (2026-12-24); needs the server |
 | N6 | Debate rating | Tài, Tuấn | Web app and mock built (2026-12-24); needs the server, and the judge check first |
+| N7 | Database differences | Tài | One fix for old databases, one security fix; two written schemas are out of date |
 
 **N1. Keep finished reports.** Reports live only in Redis and expire after 7 days
 (`ANALYSIS_RETENTION_SECONDS`), while the database still says `READY`. The learner sees "Report ready",
@@ -245,8 +246,8 @@ written, and `UNAVAILABLE` when none is ready. `can_retry` keeps offering the mi
 `compute_speech_metrics` in `workers/transcription/metrics.py` already calculates them. Pass its result
 through for spoken debates; keep `null` where there is no real timing, as in a typed debate.
 
-**N4. More time in free flow.** Build `POST /rooms/{id}/extension` and the snapshot's `extension` field as
-described above and in question 2. Until the field is present, the page does not offer it.
+**N4. More time in free flow.** PR #118 (Tài) adds `POST /rooms/{id}/extension` and the snapshot's `extension` field.
+It starts from an older `pa5` and conflicts with it in the room code, the specs and this file. Until the field is present, the page does not offer it.
 
 **N5. Live audience (FR-60).** Missing `audience` means the server has none, and the page offers nothing.
 
@@ -290,6 +291,63 @@ learners before the judge check there has passed.**
 - The analysis service returns each speaker's combined score and `contested` flag to the API only. The other person's
   score never reaches the browser.
 - One stored change per person and room, applied once in one transaction, even when a report is made again.
+
+**N7. Database differences.** This is the only place they are listed. Checked 2026-12-24 by running the `pa5`
+backend on PostgreSQL 16 twice: on an empty database, and on a PA4 database with 46 rooms. The entities in
+`api/authify/src/main/java/org/debatespeak/authify/entity/` decide the real tables. There are no migration files;
+`ddl-auto=update` creates tables and adds columns, and does not change existing ones.
+
+*1. A database from PA4 is not the same as a new one.* One column differs, and it needs a manual fix:
+
+| Column | PA4 database after the upgrade | New database | Effect |
+| --- | --- | --- | --- |
+| `transcript_segments.text` | `varchar(500)` | `text` | PostgreSQL refuses a spoken line over 500 characters, so it is lost |
+
+Run once on every database made before PA5:
+`ALTER TABLE transcript_segments ALTER COLUMN text TYPE text;`
+
+Two effects of the upgrade that are not faults: old rooms have no `original_motion`, so the server reads the motion
+from the topic; and accounts deleted more than 6 days ago are erased, with their debates, at the first start.
+
+*2. Sign-in tokens are stored as they are.* `auth_sessions.current_token` and `previous_token` hold the refresh token's
+secret itself; both written schemas say to store only a SHA-256 hash. Anyone who can read the database can take over a
+session. Store the hash and compare hashes (`AuthService`). People signed in at that moment sign in again.
+
+*3. The two written schemas do not describe the real tables.* They are the
+[database document](../api/app/core/database_document.md) (Tài, 2026-10-26) and section 13.2 of the
+[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md), marked "proposed".
+
+| Data | Real table | Database document | Architecture 13.2 |
+| --- | --- | --- | --- |
+| Accounts | `users`: `display_name`, `cefr_level`, `email_verified`, `is_suspended`, `deleted_at`; goals in `user_goals` | `users`: `full_name`, `target_cefr`; no verified, suspended or deleted columns | `users` and a separate `user_profiles` |
+| Roles | `LEARNER`, `ADMIN` | `debater`, `moderator`, `admin` | `LEARNER`, `ADMIN` |
+| Sign-in | `auth_sessions`, one row per device | `refresh_tokens`, one row per token | `auth_refresh_tokens`, one row per token |
+| Email codes, suspensions | `auth_codes`, `account_suspensions` | none | none |
+| Motions | `topics`: text id, `active`, `revision`, `vocabulary` as text | `debate_topics`: UUID id, `title`, JSONB words | `debate_topics`: UUID id, `title`, text array |
+| Rooms | `debate_rooms`: `code`, `duration_seconds`, `creator_side`, `end_reason`, `ended_by`, `original_motion`; also `CANCELLED` | `turn_seconds`, `livekit_room_name`; no code, creator or `CANCELLED` | `invite_code`, `stance_mode`; no end columns |
+| Seats | `room_participants`: `side` (`FOR`, `AGAINST`), `ready`, `input`; no time of consent | `debate_members`: `PROPOSITION`, `OPPOSITION`, `has_consented` | `debate_participants`: `PRO`, `CON`, `consent_given_at` |
+| Sessions | `debate_sessions`: `analysis_dispatch`, `dispatch_attempts`, `analysis_job`, `retry_at` | none | `debate_sessions` with start, end and `analysis_status` |
+| Transcript | `transcript_segments`: `at_ms`, `source`, `speaker_seq`, `words` as text, `unclear`, `flagged`; no end time | `transcripts`: start and end offsets, `audio_track_id` | start and end times, `words` as JSONB |
+| Reports, claims, scores | **No table.** Redis only, for 7 days (N1) | `debate_reports`, `transcript_feedbacks`, `personalized_drills`, `fact_check_results` | `learning_reports`, `language_feedback`, `argument_feedback`, `detected_claims`, `evidence_sources`, `judge_evaluations`, `consensus_results`, `analysis_jobs` |
+| Abuse reports | `abuse_reports`: `reported`, `last_seq`, `action`, `decision`, `decided_at` | none | `abuse_reports`: `status`, `handled_by` |
+| Deletion waiting on Redis or LiveKit | `pending_remote_erasure` | none | none |
+| Links between tables | One foreign key only (`user_goals` to `users`); the code does the cleaning up | Foreign keys on every table | Foreign keys on every table |
+
+*4. Columns still to come.* Names are suggestions. "PR #118" is written but not merged; the rest is not built.
+
+| For | Table | Change |
+| --- | --- | --- |
+| N4, PR #118 | `debate_rooms` | add `extension_requested_by`, `extension_status` (16), `extension_expires_at` |
+| N1 | new `feedback_reports` | `room_id`, `user_id`, `body`, `created_at`; one row per person and room |
+| N5 | `debate_rooms` | add `audience_allowed`, `audience_code` (8, unique), `audience_stopped_by` |
+| N5 | `room_participants` | add `audience_consent` (`null` until answered) |
+| N5 | new `room_listeners` | `room_id`, `user_id`, `joined_at`; one row per person and room |
+| N6 | `users` | add `rating` |
+| N6 | `debate_rooms` | add `rated` |
+| N6 | new `rating_changes` | `room_id`, `user_id`, `before`, `after`, `reason`, `created_at`; one row per person and room |
+
+N2 and N3 need no database change. New columns on tables that already have rows must allow `null` or have a default;
+PostgreSQL refuses to add a `NOT NULL` column without one.
 
 ### Historical frontend questions
 
