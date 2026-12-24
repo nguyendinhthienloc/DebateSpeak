@@ -113,7 +113,7 @@ Preserve the Cream & Yellow design and existing typography; the focused Ink stag
 ### 2.6 Inherited account, evidence and report contracts
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*
 
-FG-01 follows the PA3 account specifications and [account integration guide](../../web/API_INTEGRATION.md). Registration finishes signed out. Access credentials stay in memory; a host-only HttpOnly refresh cookie supports the documented refresh lifecycle. Revocation/expiry cannot be bypassed by room membership. Unknown email and wrong password share an invalid-credentials outcome; account suspension is revealed only after a correct password. Recovery/verification availability depends on verified email delivery, not the existence of a screen. The PA3 BCrypt and schema-migration deviations remain disclosed in [PA3 Changes](../pa3/Changes.md).
+FG-01 follows the PA3 account specifications and [account integration guide](../api/fg01-auth-contract.md). Registration finishes signed out. Access credentials stay in memory; a host-only HttpOnly refresh cookie supports the documented refresh lifecycle. Revocation/expiry cannot be bypassed by room membership. Unknown email and wrong password share an invalid-credentials outcome; account suspension is revealed only after a correct password. Recovery/verification availability depends on verified email delivery, not the existence of a screen. The PA3 BCrypt and schema-migration deviations remain disclosed in [PA3 Changes](../pa3/Changes.md).
 
 The unchanged future specifications retain their evidence guards: independent speaker tracks, idempotent final transcript segments, and nonempty verbatim quotes from the correct learner's segment for every retained language/argument critique. A grounding match does not prove a criticism correct. Low-confidence STT is not a confirmed learner error. Every critique includes a concrete correction or practice action. Default fact checking selects at most eight claims and preserves uncertain/contested outcomes; the single-judge MVP is labelled and confidence-capped at 0.8. Reports are post-debate and may be partial/unavailable. Fewer than 60 seconds of actual speech is insufficient for speech assessment; wall-clock time and typed turns cannot be counted as speech. Typed content may later receive language/argument feedback, never pronunciation or speaking-fluency scores.
 
@@ -1400,6 +1400,9 @@ All 55 entries follow the stable catalogue order. Revised PA4 entries replace el
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*
 
 ### UC-05-01 — View speaker-attributed live transcript
+
+> PA5 verification boundary. Worker contract tests exercise speaker isolation, consent loss and sequence recovery. Actual transcript delivery and reconnect still require two consenting users and the SCRUM-73 backend. See [cases 11 and 12](../pa5/test_cases/khoa_stt_pipeline.md).
+
 *Performed (PA3 baseline): Trần Lê Anh Tuấn (24125107) | Reviewed (PA4): Nguyễn Đình Thiên Lộc (24125093) | Edited (PA4 references): Trần Lê Anh Tuấn (24125107)*
 
 **Revision status:** Retained from PA3; functional behavior and original priority unchanged. Historical implementation notes are not new SCRUM-54 test results.
@@ -2556,7 +2559,7 @@ The following cross-owner items require contract/implementation confirmation out
 
 | Item | Required confirmation / integration action |
 |---|---|
-| Older room documentation | Backend/spec owners reconcile WAITING/IN_DEBATE, POST ready/start, invite-code media rooms and token-on-create wording with current LOBBY/READY/LIVE, PUT ready and room-ID token rules. |
+| Room contract reconciliation | SCRUM-90 updated FG-03 and FG-04. The second seat triggers READY. PUT ready records consent, DELETE withdraws before LIVE, and the second ready seat starts LIVE. Only then can a participant request a token scoped to the room UUID. |
 | TIMED_TURNS schedule | Fixed to `390` seconds across `web/API_CONTRACT.md`, `web/src/rooms/clock.ts` (PR #73), and `RoomService.java` (PR #78). |
 | Consent persistence and revocation | Backend owner confirms durable current consent, withdrawal/start race handling, and active LiveKit participant cleanup; browser flags and short token expiry alone do not prove enforcement. |
 | Ambiguous POST outcomes | Backend/frontend owners define creation and typed-send reconciliation/deduplication so retries do not duplicate content. No undocumented endpoint or idempotency field is asserted here. |

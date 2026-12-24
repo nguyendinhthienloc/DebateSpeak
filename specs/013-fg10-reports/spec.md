@@ -55,3 +55,10 @@ Complete remaining local engineering gaps with tests: cooperative cancellation/r
 Produce a caller-specific frontend report projection matching the inspected web handoff: statuses READY/PROCESSING/UNAVAILABLE, quote line_id/text, language problem/repair, argument rebuttal outcomes/linked opponent evidence, evidence sources, practice linked to accepted notes and explicit unavailable metrics/scores. Never manufacture unavailable speech metrics or invent a conversion between incompatible rubric dimensions. Validate all projected quotes against the authorized unflagged finalized snapshot, and never return partner-private notes. API/backend integration must preserve existing room-user authorization and authoritative consent; no shared service token enters the SPA. Record unagreed upstream contract choices as assumptions pending owner review.
 
 Finish reproducible fixtures/evaluation and real-process verification where the environment supports it; add genuine traceable refinements without inventing Spec Kit history or human approvals. Prepare local peer review findings from actual referenced branch sources, completion evidence and reproducible PDF outputs with latexmk pipeline. External member confirmations, real provider semantic review and approval/merge remain human gates and cannot be auto-certified by tests.
+
+
+## SCRUM-74 and SCRUM-82 integration
+
+Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
+
+Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.

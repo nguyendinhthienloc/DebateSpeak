@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AccountNav } from '../components/AccountNav';
+import { AccountShell } from '../components/AccountNav';
 import { Field, Note, PageHeading } from '../components/ui';
 import { findUser, setSuspended } from '../auth/api';
 import { isEmail, type AdminUser } from '../auth/contracts';
@@ -20,11 +20,10 @@ export function AdminUsersPage({ onSignOut }: { onSignOut: () => void }) {
   const action = useAuthForm();
 
   if (session?.user.role !== 'ADMIN') {
-    return <div className="account-page profile-page account-form">
+    return <AccountShell current="/admin/users" onSignOut={onSignOut}><div className="account-page account-form">
       <PageHeading title="Manage accounts" />
       <p className="muted">Only administrators can manage accounts.</p>
-      <AccountNav current="/admin/users" onSignOut={onSignOut} />
-    </div>;
+    </div></AccountShell>;
   }
 
   function lookUp(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +49,7 @@ export function AdminUsersPage({ onSignOut }: { onSignOut: () => void }) {
     });
   }
 
-  return <div className="account-page profile-page account-form">
+  return <AccountShell current="/admin/users" onSignOut={onSignOut}><div className="account-page account-form">
     <PageHeading title="Manage accounts" />
     <form ref={search.form} className="account-fields" noValidate onSubmit={lookUp} aria-busy={search.pending}>
       <FormError message={search.message} />
@@ -78,6 +77,5 @@ export function AdminUsersPage({ onSignOut }: { onSignOut: () => void }) {
           {confirming && <button type="button" className="action action-text" onClick={() => setConfirming(false)}>Cancel</button>}
         </form>}
     </section>}
-    <AccountNav current="/admin/users" onSignOut={onSignOut} />
-  </div>;
+  </div></AccountShell>;
 }

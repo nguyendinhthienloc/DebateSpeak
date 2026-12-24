@@ -8,6 +8,7 @@ colors:
   surface: "#FFFFFF"
   ink: "#1C201E"
   muted: "#454B46"
+  placeholder: "#707670"
   border: "#7A817A"
   line: "rgb(28 32 30 / .28)"
   link: "#665000"
@@ -240,13 +241,30 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   Keep debating. *Concede built 2026-12-03 on `feature/SCRUM-xx-concede`; Ask for 2 more minutes on
   `feature/SCRUM-xx-extend-time`, hidden until the server supports it.*
 - **Report a problem.** A quiet text action at the bottom of the audio settings panel and on
-  the wrap-up; never in the dock.
+  the wrap-up; never in the dock. The form takes the panel's place; on phones it carries its own End debate,
+  because the sheet covers the dock. *Built 2026-12-03 on `feature/SCRUM-xx-report-problem`, hidden until the server supports it.*
+- **Motions.** Browse uses Home's topic cards on Cream, filters in one row above them; the motion list for
+  admins uses the account layout. A level match reads "Your level", never recommended or certified. *Built 2026-12-03 on `feature/SCRUM-xx-topics`.*
+- **Captions and transcript.** Captions are off until a debater turns them on in audio settings; they sit under
+  the speaker's name, at most three lines, dimmer while partial, and are never announced. The transcript is one
+  White pane with divided rows; unsure words get a dotted underline and the word "unclear" for screen readers.
+  *Built 2026-12-03 on `feature/SCRUM-xx-transcript`, hidden until the server supports it.*
+- **Feedback report.** One Cream page: heading, notice, the list of parts, then Summary (the only Ink pane), Language,
+  Argument, Evidence, Practice next and Transcript. A note is a White card: the quote on a Yellow 8px chip, "What
+  happened", "Try this". Quotes in points and answers are plain White chips. Scores stay closed under "Show scores": own
+  only, no total. Verdicts are a word and an icon in a pill, never a colour. A missing part keeps its heading and a dashed
+  box. *Built 2026-12-03 on `feature/SCRUM-xx-feedback-report`, hidden until the server supports it.*
+- **Progress.** At the top of Debate history, under "Your progress": one plain sentence per speaking measure (up, down or
+  about the same, first and last value) after 3 or more reports, then up to 3 patterns that came back, each linking to its
+  reports, then a Muted note that these are not a level or a grade. No charts, no score trends. *Built 2026-12-04 on
+  `feature/SCRUM-xx-progress-trends`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
   streak wording on the wrap-up, Profile or Home.
-- **Profile history.** Below the form and links pane, a full-width Debate history list
+- **Profile history.** Its own account page, Debate history, opened from the account menu
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
-  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards,
-  because a row opens nothing yet. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`.*
+  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;
+  a row carries text links to its report and transcript when they exist. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`,
+  the links on `feature/SCRUM-xx-transcript` and `feature/SCRUM-xx-feedback-report`.*
 
 ## SCRUM-61 room flow — November 19, 2026
 
@@ -366,6 +384,7 @@ One brand hue (Signal Yellow), one structural dark (Ink) and a warm Cream ground
 - **Ink** (`ink`, alias `contrast-surface`): text, edges, focus outlines, and committed regions: the app header bar, Home's topics pane, the Create button inside the Yellow door, the welcome stage and the auth stage.
 - **On-Ink White** (`on-ink`): text on Ink regions. Softened supporting text on Ink uses White at 84% (11.9:1) or 70% (8.6:1).
 - **Muted Slate** (`muted`): supporting text; 8.2:1 on Cream, 8.9:1 on White, 6.1:1 on Yellow. Not for text on Ink.
+- **Placeholder** (`placeholder`): example text inside White fields only; 4.6:1 on White. Fainter than typed Ink so an example never looks like a saved answer.
 - **Border Grey** (`border`): field and secondary-control outlines outside room controls (3.7:1 on Cream, 4.0:1 on White), and the dashed disabled boundary.
 - **Divider** (`line`, Ink at 28%): separators between rows and groups (1.8:1 on Cream). A divider separates content; it never stands in for a feature surface's boundary.
 - **Stone** (`disabled`): the unfilled step-bar track only. Controls no longer use a grey disabled fill.
@@ -409,7 +428,7 @@ Headings explain the task. Long names, email addresses and motions wrap rather t
 
 ## Layout
 
-The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); Profile places the form beside a raised links pane above 960px, the pair centred in the content column, with a full-width Debate history section below it (proposed 2026-11-29); Active sessions, Delete account and Manage accounts use the same two columns and the same links pane, with the current page marked Yellow and Delete account set apart below a Divider in Error text (2026-12-02); Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
+The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); every signed-in account page (Profile, Debate history, Active sessions, Delete account and the admin pages) puts the raised account menu on the left of a 36rem page column above 960px, the pair centred, with the current page marked Yellow and Delete account set apart below a Divider in Error text; narrower, the menu wraps above the page (2026-12-04, replacing the right-hand links pane of 2026-12-02). Profile shows a White summary card (name, email, the level on a Yellow pill, native language, goals) with Edit profile; the form opens in that card and Save changes or Cancel closes it; Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
 
 The welcome page (`#/welcome`) is the exception to the content column: six full-height acts (`min-height: 100svh`) with content held to `content-max` by padding, and the act rail fixed at the right edge (hidden under 760px).
 
@@ -431,7 +450,7 @@ A hybrid: edges carry structure, one raised shadow marks what you can act on. Th
 
 ### Shadow Vocabulary
 
-- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the Profile links pane, welcome cards and name plates.
+- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the account menu, the Profile card, welcome cards and name plates.
 - **Raised hover** (`--raised-hover`: `0 2px 4px rgb(28 32 30 / .16), 0 26px 44px -18px rgb(28 32 30 / .5)`): hover on raised surfaces that are themselves the action (topic cards).
 
 - **Dark-stage drop** (deep, black, negative spread; on the auth plate `0 2px 4px rgb(0 0 0 / .3), 0 40px 80px -30px rgb(0 0 0 / .8)`): surfaces that stand on an Ink stage or over the dimmed quick-guide backdrop (the welcome banner and track, the auth plate, the quick guide dialog), where the Ink-tinted Raised shadow would not read. Stage-only; never on Cream.
@@ -462,7 +481,7 @@ CEFR, format and stance choices: unselected options are White with a 1px boundar
 
 ### Fields
 
-Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Muted and never act as the only label. The focus outline stays visible outside the field and its parent.
+Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Placeholder (`#707670`, 4.6:1 on White), fainter than typed text so example words never look saved, and never act as the only label. The focus outline stays visible outside the field and its parent.
 
 ### Cards, panels and panes
 
