@@ -30,6 +30,9 @@ export interface UserResponse {
 export interface ProfileResponse extends UserResponse {
   native_language: string | null;
   goals: string[];
+  /** The learner's private debate rating and a suggested next level (FR-66). Read them through src/rooms/rating.ts. */
+  rating?: unknown;
+  suggested_level?: unknown;
 }
 
 export type ProfileUpdate = Partial<Pick<ProfileResponse, 'display_name' | 'cefr_level' | 'native_language' | 'goals'>>;

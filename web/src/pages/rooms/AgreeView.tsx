@@ -89,6 +89,7 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
           <li>Your microphone opens only when you both press I'm ready.</li>
           <li>What you say is transcribed as you speak. The audio itself is not saved.</li>
           <li>Anything you type is saved in your transcript and analysed by AI.</li>
+          {room.rated !== undefined && <li>{room.rated ? 'This debate is rated. The AI judges’ scores can move your private rating up or down.' : 'This is a practice debate. Your rating does not change.'}</li>}
           <li>Either of you can end the debate at any time.</li>
         </ul>
         <label className="agree-check">

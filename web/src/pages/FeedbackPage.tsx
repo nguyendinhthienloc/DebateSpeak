@@ -4,6 +4,7 @@ import { useSession } from '../auth/session';
 import { ActionLink, PageHeading } from '../components/ui';
 import type { Transcript } from '../rooms/contracts';
 import { safeLink, shownFeedback, shownVerdict, type Claim, type FeedbackNote, type Metrics, type Point, type Quote, type Score, type SectionStatus, type Verdict } from '../rooms/feedback';
+import { noRatingReasons, ratingResultOf, signed, type RatingResult } from '../rooms/rating';
 import { transcriptGaps } from '../rooms/transcriptFile';
 import { useFeedback } from '../rooms/useFeedback';
 import { TranscriptLines } from './TranscriptLines';
@@ -48,6 +49,18 @@ function Scores({ scores, children }: { scores: Score[]; children?: ReactNode })
       <dd><p><strong>{item.score}</strong> <span className="small">out of 100{item.contested && ' · Contested: treat it with care'}</span></p><p className="small">{item.reason}</p></dd>
     </div>)}</dl>
   </details>;
+}
+
+/** The learner's own rating after this debate (FR-66): what moved and why, never who did better. */
+function Rating({ result }: { result: RatingResult }) {
+  if (result.status === 'PROCESSING') return <section className="feedback-rating" aria-label="Your rating"><p>Your rating is still being worked out.</p></section>;
+  const title = result.status === 'NOT_RATED' ? 'Not rated' : result.change === 0 ? 'Rating unchanged' : `Rating ${signed(result.change)}`;
+  const why = result.status === 'NOT_RATED' ? `${noRatingReasons[result.reason]} Your rating did not change.`
+    : `The AI judges scored you ${result.change === 0 ? 'about as expected' : result.change > 0 ? 'above what was expected' : 'below what was expected'} for you in this debate. It is now ${result.after}.`;
+  return <section className="feedback-rating" aria-label="Your rating">
+    <p className="feedback-rating-change">{title}</p>
+    <div><p>{why}</p><p className="small muted">Only you can see your rating. It is an AI estimate, not a grade.</p></div>
+  </section>;
 }
 
 type Jump = (quote: Quote, from: HTMLElement) => void;
@@ -158,7 +171,8 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
     ['summary', 'Summary', summary.status], ['language', 'Language', language.status], ['argument', 'Argument', argument.status],
     ['evidence', 'Evidence', evidence.status], ['practice', 'Practice next', practice.status], ['transcript', 'Transcript', 'READY'],
   ];
-  const waiting = sections.some(([, , status]) => status === 'PROCESSING');
+  const rating = ratingResultOf(feedback);
+  const waiting = rating?.status === 'PROCESSING' || sections.some(([, , status]) => status === 'PROCESSING');
 
   return <div className="transcript feedback">
     <PageHeading title="Feedback report">{feedback.motion}</PageHeading>
@@ -181,6 +195,7 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
       {leftOut(shown.flagged, 'line is marked as wrong. Scores do not change.', 'line is marked as wrong. Scores do not change.')}
     </div>}
 
+    {rating && <Rating result={rating} />}
     <Part id="summary" title="Summary" status={summary.status} className="feedback-summary">
       {summary.status === 'READY' && <><p className="feedback-lead">{summary.text}</p>
         <Scores scores={summary.scores}> {summary.evaluators === 1 ? `One AI judge (${summary.judge}) gave these. Another could score differently.` : `${summary.evaluators} AI judges (${summary.judge}) gave these.`}</Scores></>}

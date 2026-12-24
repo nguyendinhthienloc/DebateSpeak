@@ -23,6 +23,9 @@ interface Room {
   turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][]; flagged?: boolean }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
   report?: 'READY' | 'PROCESSING';
+  rated?: boolean;
+  /** What each person's report says about their own rating, by user id. */
+  ratings?: Record<string, { status: 'NOT_RATED'; reason: string } | { status: 'RATED'; before: number; after: number; change: number }>;
   /** `admitted` keeps everyone who was let in, so a listener who was removed can still read why. */
   audience?: { allowed: boolean; code: string | null; consent: Record<string, boolean>; stopped_by: string | null; listeners: string[]; admitted: string[] };
 }
@@ -35,6 +38,11 @@ const users = [
   newUser('mai@example.com', 'Mai', 'A2'), newUser('alex@example.com', 'Alex', 'C1', 'ADMIN'),
 ];
 const passwords = new Map(users.map(user => [user.id, password]));
+const startRating: Record<string, number> = { A2: 800, B1: 1000, B2: 1200, C1: 1400 };
+/** Each person's rating, kept when they change their level. Mai's has just reached B1's start, so a level is suggested. */
+const ratings = new Map<string, number>([[users[0].id, 1012], [users[2].id, 1003]]);
+const ratingFor = (user: User) => ratings.get(user.id) ?? ratings.set(user.id, startRating[user.cefr_level] ?? 1000).get(user.id)!;
+const profile = (user: User) => ({ ...user, rating: ratingFor(user), suggested_level: user === users[2] && user.cefr_level === 'A2' ? 'B1' : null });
 const suspended = new Set<string>();
 // Each sign-in is one session; both kinds of token point at it, so ending the session ends them all.
 const sessions: Session[] = [];
@@ -79,6 +87,10 @@ for (let past = 1; past <= 23; past += 1) {
   });
 }
 
+// Linh's reports show each kind of rating line: a practice debate, a rated one, and one that was too short.
+[{ status: 'NOT_RATED' as const, reason: 'PRACTICE' }, { status: 'RATED' as const, before: 1000, after: 1012, change: 12 }, { status: 'NOT_RATED' as const, reason: 'TOO_SHORT' }]
+  .forEach((result, index) => { rooms[index].ratings = { [users[0].id]: result }; });
+
 /** How far back a seeded debate is, for its sample numbers. A debate played on the mock is the newest. */
 const seeded = rooms.length;
 const ageOf = (room: Room) => {
@@ -93,7 +105,24 @@ const ageOf = (room: Room) => {
 const writeReport = (room: Room) => {
   const turns = room.turns.slice(0, 4);
   if (turns.length === 4 && turns.every((turn, index) => index === 0 || turn.user_id !== turns[index - 1].user_id)) room.report = 'READY';
+  if (room.report && !room.ratings) rate(room);
 };
+
+/** The sample judge: whoever spoke first scores 62, the other 48. The formula is the planned one (docs/pa5/PLANNED_FEATURES.md, section 2). */
+function rate(room: Room) {
+  const people = room.seats.map(seat => users.find(user => user.id === seat.user_id)!);
+  const words = (user: User) => room.turns.filter(turn => turn.user_id === user.id).map(turn => turn.text).join(' ').split(/\s+/).length;
+  const reason = !room.rated ? 'PRACTICE' : people.some(user => words(user) < 100) ? 'TOO_SHORT' : undefined;
+  const before = people.map(ratingFor);
+  room.ratings = Object.fromEntries(people.map((user, index) => {
+    if (reason) return [user.id, { status: 'NOT_RATED', reason }];
+    const limit = (value: number, most: number) => Math.max(-most, Math.min(most, value));
+    const expected = 50 + (before[index] - 1000) / 20 + limit((before[index] - before[1 - index]) / 100, 4);
+    const change = limit(Math.round((room.turns[0].user_id === user.id ? 62 : 48) - expected), 20);
+    ratings.set(user.id, before[index] + change);
+    return [user.id, { status: 'RATED', before: before[index], after: before[index] + change, change }];
+  }));
+}
 
 const spokenTurns = (lines: [number, number, string, [number, number][]?][]) =>
   lines.map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
@@ -173,6 +202,7 @@ function view(room: Room, me: User) {
     duration_seconds: room.duration_seconds, expires_at: iso(room.expires_at),
     started_at: room.started_at ? iso(room.started_at) : null, ended_at: room.ended_at ? iso(room.ended_at) : null,
     end_reason: room.end_reason, ended_by: room.ended_by, server_now: iso(now()),
+    ...(room.rated === undefined ? {} : { rated: room.rated }),
     ...audienceFor(room, me),
     ...(seated && (room.status === 'LIVE' || room.status === 'ENDED') ? { can_report: true } : {}),
     ...(room.status === 'LIVE' && room.seats.some(seat => seat.input === 'VOICE') ? { captions: 'ON' } : {}),
@@ -258,8 +288,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (!me || !session) return fail(401, 'unauthorized');
   session.last_used_at = iso(now());
 
-  if (path === '/users/me' && method === 'GET') return [200, me];
-  if (path === '/users/me' && method === 'PATCH') { Object.assign(me, input); return [200, me]; }
+  if (path === '/users/me' && method === 'GET') return [200, profile(me)];
+  if (path === '/users/me' && method === 'PATCH') { ratingFor(me); Object.assign(me, input); return [200, profile(me)]; }
   if (path === '/users/me' && method === 'DELETE') {
     if (passwords.get(me.id) !== input.password) return fail(403, 'invalid_password');
     endSessions(item => item.user_id === me.id);
@@ -374,6 +404,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       duration_seconds: input.format === 'TIMED_TURNS' ? 390 : minutes * 60, random_sides: side === null,
       expires_at: now() + 30 * 60_000, started_at: null, ended_at: null, end_reason: null, ended_by: null,
       seats: [{ user_id: me.id, side, is_creator: true, ready: false, input: null }], turns: [], extension: null,
+      rated: input.rated === true,
       audience: { allowed: false, code: null, consent: {}, stopped_by: null, listeners: [], admitted: [] },
     };
     rooms.push(room);
@@ -389,7 +420,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       if (!seated && room.seats.length === 2) return fail(409, 'room_full');
       const creator = room.seats.find(seat => seat.is_creator)!;
       return [200, { room_id: seated ? room.id : null, motion: room.motion, format: room.format, duration_seconds: room.duration_seconds,
-        creator_name: users.find(user => user.id === creator.user_id)?.display_name, stance_mode: room.random_sides ? 'RANDOM' : 'CREATOR_PICKS' }];
+        creator_name: users.find(user => user.id === creator.user_id)?.display_name, stance_mode: room.random_sides ? 'RANDOM' : 'CREATOR_PICKS', rated: room.rated }];
     }
     if (seated) return [200, view(room, me)];
     if (room.seats.length === 2) return fail(409, 'room_full');
@@ -536,7 +567,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (action.startsWith('/feedback')) {
     if (!room.report) return fail(404, 'no_feedback');
-    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room));
+    const sample = () => ({ ...sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room)),
+      ...(room.ratings?.[me.id] ? { rating: room.ratings[me.id] } : {}) });
     if (action === '/feedback' && method === 'GET') return [200, sample()];
     if (action === '/feedback/retry' && method === 'POST') {
       // The reply says the parts are being written; the next read has them.

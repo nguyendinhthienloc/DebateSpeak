@@ -415,6 +415,54 @@ test('one debate, from signing in to its feedback report', async ({ context }) =
   await expect(alex.getByRole('region', { name: 'Language', exact: true }).getByRole('article').first()).toContainText('Those hours are often');
 });
 
+test('a rated debate moves two private ratings, and a level is only suggested', async ({ context }) => {
+  test.setTimeout(90_000);
+  const shot = (page: Page, name: string) => bothSizes(page, file => picture('11-rating', `${name}-${file}`));
+  const linh = await signIn(context, 'linh');
+  const alex = await signIn(context, 'alex');
+  const mai = await signIn(context, 'mai');
+  for (const page of [linh, alex, mai]) await expect(page).toHaveURL(/#\/home$/);
+  await go(linh, '/rooms/new');
+  await linh.getByRole('radio', { name: 'Rated', exact: true }).check();
+  await shot(linh, '1-create');
+  await linh.getByRole('button', { name: 'Create room', exact: true }).click();
+  await expect(linh.locator('.invite-code')).toBeVisible();
+  const code = (await linh.locator('.invite-code').innerText()).replace(/\s/g, '');
+  await go(alex, `/join/${code}`);
+  await expect(alex.getByRole('dialog').getByText(/^Rated:/)).toBeVisible();
+  await shot(alex, '2-invite');
+  await join(alex, code);
+  await expect(alex.getByText(/^This debate is rated\./)).toBeVisible();
+  await shot(alex, '3-agree');
+  await readyByTyping(linh);
+  await readyByTyping(alex);
+  await expect(linh.getByTestId('countdown')).toHaveCount(0, { timeout: 15_000 });
+  // The sample judge needs 100 words from each of them.
+  const long = (start: string) => `${start} ${'and people see it every day '.repeat(9)}`.trim();
+  for (const [speaker, listener, start] of [[linh, alex, 'Cars are loud'], [alex, linh, 'Buses are loud too'], [linh, alex, 'Buses carry more people'], [alex, linh, 'Not at night']] as const) {
+    await speaker.getByRole('textbox', { name: 'Type your turn' }).fill(long(start));
+    await speaker.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(listener.getByTestId('spotlight-text')).toHaveText(long(start), { timeout: 8000 });
+  }
+  await linh.getByRole('button', { name: 'End debate', exact: true }).click();
+  await linh.getByRole('button', { name: 'End for both of you', exact: true }).click();
+  // Linh (1012, against 1400) scores 62 where 47 was expected; Alex (1400) scores 48 where 74 was, and a change stops at 20.
+  await linh.getByRole('link', { name: 'Open the report', exact: true }).click();
+  await expect(linh.getByText('Rating +15', { exact: true })).toBeVisible();
+  await shot(linh, '4-report');
+  await alex.getByRole('link', { name: 'Open the report', exact: true }).click({ timeout: 8000 });
+  await expect(alex.getByText('Rating −20', { exact: true })).toBeVisible();
+  await go(linh, '/profile');
+  await expect(linh.getByText('B1 · Rating 1027')).toBeVisible();
+  await shot(linh, '5-profile');
+
+  // Nothing changes until Mai says so. Mai stays at A2 here, as the next tests expect.
+  await go(mai, '/profile');
+  await expect(mai.getByText('A2 · Rating 1003')).toBeVisible();
+  await expect(mai.getByRole('button', { name: 'Change my level to B1', exact: true })).toBeVisible();
+  await shot(mai, '6-suggestion');
+});
+
 test('a classmate listens, and a debater stops it', async ({ context }) => {
   test.setTimeout(90_000);
   const shot = (page: Page, name: string) => bothSizes(page, file => picture('10-listeners', `${name}-${file}`));

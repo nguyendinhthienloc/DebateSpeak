@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { linhId, linhSeat, mockHome, mockTopics, openLiveRoom, openReadyRoom, mockRoom, roomId, samId, signInAs, snapshot } from './helpers/rooms';
+import { audience, linhId, linhSeat, maiId, mockHome, mockTopics, openListenerRoom, openLiveRoom, openReadyRoom, mockRoom, roomId, samId, signInAs, snapshot } from './helpers/rooms';
 
 /** Reads real screens: each visible piece of text against the nearest fill behind it (WCAG AA). */
 function unreadable() {
@@ -46,7 +46,7 @@ const example = (name: string) => JSON.parse(readFileSync(new URL(`../contract/$
 
 async function openReport(page: Page) {
   await signInAs(page, 'Linh');
-  await page.route(`**/api/v1/rooms/${roomId}/feedback`, route => route.fulfill({ status: 200, json: example('feedback') }));
+  await page.route(`**/api/v1/rooms/${roomId}/feedback`, route => route.fulfill({ status: 200, json: { ...example('feedback'), rating: { status: 'RATED', before: 1000, after: 1012, change: 12 } } }));
   await page.route(`**/api/v1/rooms/${roomId}/transcript`, route => route.fulfill({ status: 200, json: example('transcript') }));
 }
 
@@ -56,8 +56,10 @@ async function openAccount(page: Page) {
     ended_at: '2026-12-01T10:10:00Z', end_reason: 'TIMER', report_status: 'READY', has_transcript: true };
   await page.route('**/api/v1/me/debates?*', route => route.fulfill({ status: 200, json: { debates: [row], next_page: null } }));
   await page.route('**/api/v1/users/me', route => route.fulfill({ status: 200, json: { id: linhId, email: 'linh@example.com', display_name: 'Linh',
-    cefr_level: 'B1', created_at: '2026-11-12T08:00:00Z', role: 'LEARNER', native_language: null, goals: [] } }));
+    cefr_level: 'B1', created_at: '2026-11-12T08:00:00Z', role: 'LEARNER', native_language: null, goals: [], rating: 1204, suggested_level: 'B2' } }));
 }
+
+const listeners = audience({ consent: { [linhId]: true, [samId]: true }, listeners: [{ user_id: maiId, display_name: 'Mai' }] });
 
 /** Opens a screen and returns something that is on it once it has settled. */
 const screens: [string, (page: Page) => Promise<string>][] = [
@@ -66,14 +68,17 @@ const screens: [string, (page: Page) => Promise<string>][] = [
   ['register', async page => { await page.goto('/#/register'); return '.auth-plate'; }],
   ['home', async page => { await mockHome(page); await openAccount(page); await page.goto('/#/home'); return '.home-topic'; }],
   ['motions', async page => { await signInAs(page, 'Linh'); await mockTopics(page); await page.goto('/#/topics'); return '.home-topic'; }],
-  ['create', async page => { await signInAs(page, 'Linh'); await mockTopics(page); await page.goto('/#/rooms/new'); return '.motion-option'; }],
+  ['create', async page => { await openAccount(page); await mockTopics(page); await page.goto('/#/rooms/new'); return '.create-kind'; }],
   ['profile', async page => { await openAccount(page); await page.goto('/#/profile'); return '.profile-card'; }],
   ['history', async page => { await openAccount(page); await page.goto('/#/profile/history'); return '.history-row'; }],
   ['appearance', async page => { await signInAs(page, 'Linh'); await page.goto('/#/account/appearance'); return '.swatch'; }],
   ['report', async page => { await openReport(page); await page.goto(`/#/feedback/${roomId}`); return '.feedback-quote'; }],
   ['invite', async page => { await signInAs(page, 'Linh'); await mockRoom(page, snapshot({ status: 'LOBBY', participants: [{ ...linhSeat, side: null }] })); await page.goto(`/#/rooms/${roomId}`); return '.invite-panel'; }],
   ['agree', async page => { await openReadyRoom(page); return '.agree-check'; }],
-  ['live', async page => { await openLiveRoom(page); return '.partner-chip'; }],
+  ['invite with listeners', async page => { await signInAs(page, 'Linh'); await mockRoom(page, snapshot({ status: 'LOBBY', participants: [linhSeat], audience: audience() })); await page.goto(`/#/rooms/${roomId}`); return '.listener-code'; }],
+  ['agree with listeners', async page => { await signInAs(page, 'Linh'); await mockRoom(page, snapshot({ rated: true, audience: audience({ allowed: true }) })); await page.goto(`/#/rooms/${roomId}`); return '.listener-consent'; }],
+  ['live', async page => { await openLiveRoom(page, { fields: { audience: listeners } }); return '.audience-line'; }],
+  ['listening', async page => { await openListenerRoom(page); return '.listening-line'; }],
   ['wrap up', async page => {
     await signInAs(page, 'Linh');
     await mockRoom(page, snapshot({ status: 'ENDED', code: null, started_at: '2026-12-01T10:00:00Z', ended_at: '2026-12-01T10:08:00Z', end_reason: 'MANUAL',
@@ -91,7 +96,7 @@ for (const [name, open] of screens) {
     const failures: string[] = [];
     for (const accent of ['blue', 'red', 'yellow', 'green']) for (const mode of ['light', 'dark']) {
       await page.evaluate(([colour, look]) => Object.assign(document.documentElement.dataset, { accent: colour, mode: look }), [accent, mode]);
-      if (process.env.SHOTS && accent === 'blue') await page.screenshot({ path: `${process.env.SHOTS}/${name.replace(' ', '-')}-${mode}.png` });
+      if (process.env.SHOTS && accent === 'blue') await page.screenshot({ path: `${process.env.SHOTS}/${name.replaceAll(' ', '-')}-${mode}.png` });
       failures.push(...(await page.evaluate(unreadable)).map(line => `${accent} ${mode} ${line}`));
     }
     expect(failures, info.title).toEqual([]);

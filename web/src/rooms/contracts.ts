@@ -46,6 +46,8 @@ export interface RoomSnapshot {
   audience?: unknown;
   /** The caller listens to this room and has no seat in it. */
   viewer?: 'LISTENER';
+  /** Whether the judges' scores move both ratings (FR-66). Missing means the server has no ratings. */
+  rated?: boolean;
 }
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -139,11 +141,13 @@ export interface CreateRoomInput {
   format: RoomFormat;
   duration_minutes: number;
   side: Side | 'RANDOM';
+  /** Sent only to a server that has ratings. */
+  rated?: boolean;
 }
 
 /** What is chosen on Create room, as the words on the page. No `topicId` yet means the first motion. */
-export interface RoomSetup { topicId?: string; length: string; format: string; side: string }
-export const defaultSetup: RoomSetup = { length: '10 min', format: 'Free flow', side: 'Random' };
+export interface RoomSetup { topicId?: string; length: string; format: string; side: string; kind: string }
+export const defaultSetup: RoomSetup = { length: '10 min', format: 'Free flow', side: 'Random', kind: 'Practice' };
 
 function isTopic(value: unknown): value is Topic {
   return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string'
@@ -217,6 +221,7 @@ export interface RoomPreview {
   format: RoomFormat;
   duration_seconds: number;
   stance_mode: 'RANDOM' | 'CREATOR_PICKS';
+  rated?: boolean;
 }
 
 /** The format and length, in words. */

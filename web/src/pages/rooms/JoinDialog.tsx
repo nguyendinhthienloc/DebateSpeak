@@ -18,7 +18,8 @@ function failure(reason: unknown): State {
 
 function terms(preview: RoomPreview) {
   const sides = preview.stance_mode === 'CREATOR_PICKS' ? `${preview.creator_name} picked a side. You take the other.` : 'Sides are assigned at random.';
-  return [lengthLine(preview), sides];
+  const rating = preview.rated ? 'Rated: the AI judges’ scores move your private ratings.' : 'Practice: your ratings do not change.';
+  return [lengthLine(preview), sides, ...(preview.rated === undefined ? [] : [rating])];
 }
 
 /** The invite, shown as a modal over Home. Closing it in any way returns to `#/home`. */

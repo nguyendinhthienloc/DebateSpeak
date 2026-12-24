@@ -17,6 +17,9 @@
 .feedback-summary :focus-visible { outline-color: var(--accent); }
 .feedback-summary > h2 { color: var(--accent); }
 .feedback-summary .feedback-missing { border-color: rgb(255 255 255 / .6); }
+.feedback-rating { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.5rem; padding: 1rem 1.25rem; border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); }
+.feedback-rating > div { flex: 1 1 18rem; }
+.feedback-rating-change { font-size: 1.5rem; font-weight: var(--weight-display); font-variant-numeric: tabular-nums; }
 .feedback-lead { font-size: 1.125rem; line-height: 1.5; }
 
 .feedback-scores summary { display: list-item; min-height: 44px; padding-block: .625rem; font-size: var(--type-label); font-weight: 600; cursor: pointer; }
