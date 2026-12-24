@@ -1,0 +1,252 @@
+package org.debatespeak.authify;
+
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+import org.debatespeak.authify.dto.*;
+import org.debatespeak.authify.entity.*;
+import org.debatespeak.authify.repository.*;
+import org.debatespeak.authify.service.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.*;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.*;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+        "server.address=127.0.0.1",
+        "spring.datasource.url=jdbc:h2:mem:reports;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+        "spring.datasource.username=sa", "spring.datasource.password=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "app.analysis-url="})
+class PostDebateTests {
+    static final String KEY = UUID.randomUUID().toString();
+    static final String SIGNING = UUID.randomUUID().toString();
+    @DynamicPropertySource
+    static void settings(DynamicPropertyRegistry props) {
+        props.add("app.analysis-url", () -> "http://127.0.0.1:" + server.getAddress().getPort());
+        props.add("app.analysis-token", () -> KEY);
+        props.add("app.livekit.url", () -> "");
+        props.add("app.internal-worker-secret", () -> KEY);
+        props.add("app.jwt.secret", () -> SIGNING);
+        props.add("JWT_SECRET", () -> SIGNING);
+        String dbPort = System.getProperty("speech.pgPort");
+        if (dbPort != null) {
+            int localPort = Integer.parseInt(dbPort);
+            props.add("spring.datasource.url", () -> "jdbc:postgresql://127.0.0.1:" + localPort + "/speech_test");
+            props.add("spring.datasource.username", () -> "postgres");
+            props.add("spring.datasource.password", () -> System.getenv("POSTGRES_PASSWORD"));
+            props.add("spring.jpa.hibernate.ddl-auto", () -> "update");
+            props.add("spring.jpa.properties.hibernate.dialect", () -> "org.hibernate.dialect.PostgreSQLDialect");
+        }
+    }
+
+    @Autowired UserRepository users;
+    @Autowired RoomService service;
+    @Autowired RoomRepository rooms;
+    @Autowired DebateSessionRepository sessions;
+    @Autowired TranscriptSegmentRepository lines;
+    @Autowired JwtService jwt;
+    @Autowired ObjectMapper mapper;
+    @Value("${local.server.port}") int port;
+    final HttpClient http = HttpClient.newHttpClient();
+    UserEntity a, b;
+    UUID id;
+    String base;
+    static final String SNAPSHOT = "/internal/transcription/rooms";
+
+    UserEntity learner(String name) {
+        var user = new UserEntity();
+        user.setId(UUID.randomUUID());
+        user.setEmail(user.getId() + "@example.test");
+        user.setPasswordHash(UUID.randomUUID().toString());
+        user.setDisplayName(name);
+        user.setCefrLevel("B1");
+        user.setRole("LEARNER");
+        user.setEmailVerified(true);
+        user.setCreatedAt(Instant.now());
+        return users.save(user);
+    }
+
+    @BeforeEach void start() {
+        base = "http://127.0.0.1:" + port + "/api/v1";
+        a = learner("A");
+        b = learner("B");
+        var room = service.create(a, new RoomRequests.Create("topic-1", "FREE_FLOW", 10, "FOR"));
+        id = room.id();
+        service.join(b, room.code());
+        service.ready(a, id, new RoomRequests.Ready(true, "VOICE"));
+    }
+
+    void ready(String mode) {
+        service.ready(b, id, new RoomRequests.Ready(true, mode));
+        var room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(Instant.now().minusSeconds(3));
+        rooms.save(room);
+    }
+
+    String call(String path, String key, Object body, int expected) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create(base + path));
+        if (key != null) builder.header(path.startsWith("/internal/") ? "X-Internal-Secret" : "Authorization", key);
+        if (body != null) builder.header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));
+        var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(path + " response " + response.body()).isEqualTo(expected);
+        return response.body();
+    }
+
+    static final com.sun.net.httpserver.HttpServer server;
+    static {
+        try {
+            server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+            server.createContext("/internal/analysis/", exchange -> {
+                // Uvicorn cannot upgrade a cleartext request to HTTP/2.
+                if (exchange.getRequestHeaders().containsKey("Upgrade")) {
+                    exchange.sendResponseHeaders(422,-1);
+                } else if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                    exchange.sendResponseHeaders(401,-1);
+                } else if (exchange.getRequestMethod().equals("GET")) {
+                    var data = new HashMap<String,Object>();
+                    for (String key : List.of("summary","language","argument","practice","evidence"))
+                        data.put(key,Map.of("status","READY"));
+                    data.put("motion",exchange.getRequestURI().getQuery());
+                    data.put("private_record","hidden");
+                    data.put("can_retry",true);
+                    var bytes = new ObjectMapper().writeValueAsBytes(data);
+                    exchange.sendResponseHeaders(200,bytes.length);
+                    exchange.getResponseBody().write(bytes);
+                } else exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:202,-1);
+                exchange.close();
+            });
+            server.start();
+        } catch (Exception ex) { throw new ExceptionInInitializerError(ex); }
+    }
+
+    @AfterAll static void stop() { server.stop(0); }
+
+    String token(UserEntity user) { return "Bearer "+jwt.generateToken(user); }
+
+    String change(String method,String path,UserEntity user,Object body,int expected) throws Exception {
+        var response = http.send(HttpRequest.newBuilder(URI.create(base+path))
+                .header("Authorization",token(user)).header("Content-Type","application/json")
+                .method(method,HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body))).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(path+response.body()).isEqualTo(expected);
+        return response.body();
+    }
+
+    @Autowired AnalysisDispatch dispatch;
+    @Autowired DebatePrivacy privacy;
+    @Autowired PurgeRepository purges;
+
+    @AfterEach void drain() {
+        privacy.cleanup();
+        assertThat(purges.findAll()).isEmpty();
+    }
+
+    @Test void signInAndConcede() throws Exception {
+        String password = UUID.randomUUID().toString();
+        a.setPasswordHash(encoder.encode(password));
+        users.save(a);
+        String login = call("/auth/login",null,Map.of("email",a.getEmail(),"password",password),200);
+        String bearer = "Bearer " + mapper.readTree(login).get("access_token").asString();
+        ready("TYPE");
+        String room = "/rooms/"+id;
+        assertThat(call(room,bearer,null,200)).contains("LIVE");
+        service.turn(a,id,new RoomRequests.Turn("My first statement"));
+        service.turn(b,id,new RoomRequests.Turn("My response"));
+        var result = mapper.readTree(call(room+"/end",bearer,Map.of("reason","CONCEDED"),200));
+        assertThat(result.get("ended_by").asString()).isEqualTo(a.getId().toString());
+        dispatch.sendPending();
+        dispatch.reconcile();
+        assertThat(call("/me/debates",bearer,null,200)).contains("READY","CONCEDED");
+        assertThat(call(room+"/feedback",bearer,null,200)).contains("READY",a.getId().toString());
+    }
+
+    @Test void privateReports() throws Exception {
+        ready("TYPE");
+        service.turn(a,id,new RoomRequests.Turn("First statement"));
+        service.turn(b,id,new RoomRequests.Turn("Second statement"));
+        service.end(a,id,new RoomRequests.End("MANUAL"));
+        dispatch.sendPending();
+        var path = "/rooms/"+id;
+        var other = learner("other");
+        call(path+"/feedback",token(other),null,403);
+        assertThat(call(path+"/feedback?viewer_id="+b.getId(),token(a),null,200))
+                .contains(a.getId().toString()).doesNotContain("hidden",b.getId().toString());
+        assertThat(call("/debates/"+id+"/report",token(b),null,200)).contains(b.getId().toString());
+        assertThat(call("/me/debates",token(b),null,200)).contains("READY",id.toString());
+        assertThat(call("/me/progress",token(a),null,200)).contains(id.toString());
+        assertThat(call(path+"/transcript/export",token(a),null,200)).contains("First statement");
+        call(path+"/feedback/retry",token(a),Map.of(),200);
+        call(path+"/feedback/retry",token(a),Map.of(),429);
+        change("DELETE","/debates/"+id,other,null,403);
+        change("DELETE","/debates/"+id,a,null,204);
+        assertThat(lines.existsByRoomId(id)||sessions.existsByRoomId(id)||rooms.existsById(id)).isFalse();
+    }
+
+    @Test void moderation() throws Exception {
+        ready("VOICE");
+        var admin = learner("moderator");
+        admin.setRole("ADMIN");
+        users.save(admin);
+        var path = "/rooms/"+id+"/reports";
+        var body = Map.of("reason","OTHER","note","private");
+        String result = call(path,token(a),body,200);
+        assertThat(call(path,token(a),body,200)).isEqualTo(result);
+        call("/admin/reports",token(b),null,403);
+        String detail = "/admin/reports/"+mapper.readTree(result).get("id").asString();
+        assertThat(call(detail,token(admin),null,200)).contains("private");
+        var action = Map.of("action","END_DEBATE","reason","Review");
+        call(detail+"/resolve",token(admin),action,200);
+        call(detail+"/resolve",token(admin),action,409);
+        assertThat(rooms.findById(id).orElseThrow().getEndReason()).isEqualTo("MODERATED");
+        var topic = Map.of("motion","Test","category","Test","cefr_level","B1");
+        call("/topics",token(a),topic,403);
+        var row = mapper.readTree(call("/topics",token(admin),topic,201));
+        String url = "/topics/"+row.get("id").asString();
+        var patch = Map.of("version",row.get("version").asLong(),"is_active",false);
+        change("PATCH",url,admin,patch,200);
+        change("PATCH",url,admin,patch,409);
+    }
+
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    @Test void flagsAndAccountErasure() throws Exception {
+        ready("VOICE");
+        var session = sessions.findByRoomId(id).orElseThrow().getId();
+        String path = "/internal/rooms/" + id + "/transcript/segments";
+        var data = new HashMap<String,Object>(Map.of("room_id", id, "speaker_id", a.getId(),
+                "session_id", session, "seq", 1, "source", "SPOKEN", "at_ms", 200,
+                "text", "a".repeat(600), "words", List.of(), "unclear", List.of(List.of(0,1))));
+        String line = mapper.readTree(call(path,KEY,data,200)).get("id").asString();
+        service.end(a,id,new RoomRequests.End("MANUAL"));
+        String flag = "/rooms/"+id+"/transcript/"+line+"/flag";
+        change("PUT",flag,b,null,403);
+        assertThat(mapper.readTree(change("PUT",flag,a,null,200)).get("flagged").asBoolean()).isTrue();
+        var job = sessions.findByRoomId(id).orElseThrow().jobId();
+        change("PUT",flag,a,null,200);
+        assertThat(sessions.findByRoomId(id).orElseThrow().jobId()).isEqualTo(job);
+        change("DELETE",flag,a,null,200);
+        String password = UUID.randomUUID().toString();
+        a.setPasswordHash(encoder.encode(password));
+        users.save(a);
+        var admin = learner("Moderator");
+        admin.setRole("ADMIN");
+        users.save(admin);
+        String requests = "/admin/deletion-requests";
+        change("DELETE",requests+"/"+a.getId(),admin,null,409);
+        change("DELETE","/users/me",a,Map.of("password",password),202);
+        assertThat(rooms.existsById(id)||lines.existsByRoomId(id)).isFalse();
+        assertThat(call(requests,token(admin),null,200)).contains(a.getId().toString());
+        change("DELETE",requests+"/"+a.getId(),admin,null,204);
+        assertThat(users.existsById(a.getId())).isFalse();
+    }
+}

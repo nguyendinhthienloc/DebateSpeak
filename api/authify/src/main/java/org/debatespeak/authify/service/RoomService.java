@@ -33,6 +33,7 @@ public class RoomService {
     private final TranscriptSegmentRepository segments;
     private final UserRepository users;
     private final ObjectMapper objectMapper;
+    private final TranscriptionService speech;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.livekit.url:}")
@@ -44,6 +45,9 @@ public class RoomService {
     @Value("${app.livekit.api-secret:}")
     private String liveKitSecret;
 
+    @Value("${app.analysis-url:}") private String analysisUrl;
+    @Value("${app.analysis-token:}") private String analysisToken;
+
     public RoomService(
             TopicRepository topics,
             RoomRepository rooms,
@@ -51,7 +55,8 @@ public class RoomService {
             DebateSessionRepository sessions,
             TranscriptSegmentRepository segments,
             UserRepository users,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            TranscriptionService speech
     ) {
         this.topics = topics;
         this.rooms = rooms;
@@ -60,6 +65,7 @@ public class RoomService {
         this.segments = segments;
         this.users = users;
         this.objectMapper = objectMapper;
+        this.speech = speech;
     }
 
     @PostConstruct
@@ -81,8 +87,8 @@ public class RoomService {
 
     public RoomResponses.Topics listTopics() {
         return new RoomResponses.Topics(
-                topics.findAll().stream()
-                        .map(t -> new RoomResponses.Topic(t.getId(), t.getMotion(), t.getCategory(), t.getCefrLevel()))
+                topics.findAll().stream().filter(TopicEntity::isActive)
+                        .map(t -> new RoomResponses.Topic(t.getId(), t.getMotion(), t.getCategory(), t.getCefrLevel(), Arrays.asList(objectMapper.readValue(t.getVocabulary(),String[].class))))
                         .toList()
         );
     }
@@ -93,7 +99,7 @@ public class RoomService {
                 || request.side() == null || request.duration_minutes() == null) {
             throw validation("room_request");
         }
-        TopicEntity topic = topics.findById(request.topic_id())
+        TopicEntity topic = topics.findLockedById(request.topic_id()).filter(TopicEntity::isActive)
                 .orElseThrow(() -> validation("topic_id"));
         String format = request.format().trim().toUpperCase();
         String side = request.side().trim().toUpperCase();
@@ -113,6 +119,7 @@ public class RoomService {
         room.setCode(nextCode());
         room.setStatus("LOBBY");
         room.setTopicId(topic.getId());
+        room.setOriginalMotion(topic.getMotion());
         room.setFormat(format);
         room.setDurationSeconds("TIMED_TURNS".equals(format) ? 390 : request.duration_minutes() * 60);
         room.setCreatorId(user.getId());
@@ -143,7 +150,7 @@ public class RoomService {
         if (seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()))) {
             return new RoomResponses.Preview(
                     room.getId(),
-                    topic(room).getMotion(),
+                    room.getOriginalMotion() == null ? topic(room).getMotion() : room.getOriginalMotion(),
                     creator(room, seats).getDisplayName(),
                     room.getFormat(),
                     room.getDurationSeconds(),
@@ -155,7 +162,7 @@ public class RoomService {
         }
         return new RoomResponses.Preview(
                 null,
-                topic(room).getMotion(),
+                room.getOriginalMotion() == null ? topic(room).getMotion() : room.getOriginalMotion(),
                 creator(room, seats).getDisplayName(),
                 room.getFormat(),
                 room.getDurationSeconds(),
@@ -316,10 +323,10 @@ public class RoomService {
         if (!"LIVE".equals(room.getStatus())) {
             throw conflict("invalid_room_state");
         }
-        if (request == null || !Set.of("MANUAL", "DISCONNECT").contains(request.reason())) {
+        if (request == null || !Set.of("MANUAL", "DISCONNECT", "CONCEDED").contains(request.reason())) {
             throw validation("reason");
         }
-        end(room, request.reason(), "MANUAL".equals(request.reason()) ? user.getId() : null, now);
+        end(room, request.reason(), "DISCONNECT".equals(request.reason()) ? null : user.getId(), now);
         return snapshot(room, now);
     }
 
@@ -361,7 +368,7 @@ public class RoomService {
         applyTime(room, now);
         requireSeat(room, user);
         return new RoomResponses.Turns(
-                segments.findByRoomIdAndSeqGreaterThanOrderBySeqAsc(id, Math.max(0, after)).stream()
+                segments.findByRoomIdAndSourceAndSeqGreaterThanOrderBySeqAsc(id, "TYPED", Math.max(0, after)).stream()
                         .map(s -> new RoomResponses.Turn(s.getSeq(), s.getUserId(), s.getText(), s.getAtMs()))
                         .toList()
         );
@@ -433,7 +440,7 @@ public class RoomService {
                 r.getId(),
                 r.getCode(),
                 r.getStatus(),
-                topic(r).getMotion(),
+                r.getOriginalMotion() == null ? topic(r).getMotion() : r.getOriginalMotion(),
                 r.getFormat(),
                 r.getDurationSeconds(),
                 r.getExpiresAt(),
@@ -442,7 +449,12 @@ public class RoomService {
                 r.getEndReason(),
                 r.getEndedBy(),
                 now,
-                ps
+                ps,
+                "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
+                speech.captionAvailability(r, now),
+                "ENDED".equals(r.getStatus()) ? sessions.findByRoomId(r.getId())
+                    .map(DebateSessionEntity::reportStatus).orElse("UNAVAILABLE") : null,
+                Set.of("LIVE", "ENDED").contains(r.getStatus())
         );
     }
 
@@ -452,16 +464,19 @@ public class RoomService {
         } else if ("LIVE".equals(r.getStatus())
                 && r.getStartedAt() != null
                 && !r.getStartedAt().plusSeconds(r.getDurationSeconds()).isAfter(now)) {
-            end(r, "TIMER", null, now);
+            end(r, "TIMER", null, r.getStartedAt().plusSeconds(r.getDurationSeconds()));
         }
     }
 
-    private void end(RoomEntity r, String reason, UUID by, Instant now) {
+    void end(RoomEntity r, String reason, UUID by, Instant now) {
         r.setStatus("CANCELLED".equals(reason) || "EXPIRED".equals(reason) ? "CANCELLED" : "ENDED");
         r.setCode(null);
         r.setEndReason(reason);
         r.setEndedBy(by);
         r.setEndedAt(now);
+        if ("ENDED".equals(r.getStatus()) && !"MODERATED".equals(reason) && !analysisUrl.isBlank() && !analysisToken.isBlank()) {
+            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch("PENDING"));
+        }
         rooms.save(r);
     }
 
@@ -514,8 +529,6 @@ public class RoomService {
         try {
             long iat = now.getEpochSecond();
             long exp = iat + 300;
-            String header = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
-
             Map<String, Object> videoGrant = new LinkedHashMap<>();
             videoGrant.put("roomJoin", true);
             videoGrant.put("room", room.getId().toString());
@@ -530,6 +543,39 @@ public class RoomService {
             claims.put("nbf", iat);
             claims.put("exp", exp);
             claims.put("video", videoGrant);
+
+            return sign(claims);
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"media_unavailable","Cannot issue token");
+        }
+    }
+
+    @Value("${LIVEKIT_ADMIN_URL:${app.livekit.url:}}")
+    private String mediaAdminUrl;
+
+    void closeMedia(UUID id) {
+        if (liveKitUrl == null || liveKitUrl.isBlank()) return;
+        var jwt = sign(Map.of("iss",liveKitKey, "exp",Instant.now().plusSeconds(60).getEpochSecond(),
+                "video",Map.of("roomCreate",true)));
+        var url = mediaAdminUrl.replaceFirst("^ws","http").replaceFirst("/$","");
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "/twirp/livekit.RoomService/DeleteRoom"))
+                .timeout(java.time.Duration.ofSeconds(4)).header("Content-Type","application/json")
+                .header("Authorization","Bearer " + jwt)
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(Map.of("room",id)))).build();
+        try {
+            int status = java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.discarding()).statusCode();
+            if (status != 200 && status != 404) throw new IllegalStateException();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(ex);
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private String sign(Map<String,Object> claims) {
+        try {
+            String header = b64("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
 
             String payload = b64(objectMapper.writeValueAsString(claims));
             String signingInput = header + "." + payload;

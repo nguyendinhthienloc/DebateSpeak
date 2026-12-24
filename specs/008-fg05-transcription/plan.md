@@ -10,7 +10,7 @@
 ## 1. Summary
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Anh Khoa (24125058)*
 
-Build the server-side live transcription worker in Python (`workers/transcription/`) using LiveKit Agents / `livekit` Python SDK, Silero VAD, and the `STTAdapter` protocol (`api/app/adapters/stt.py`), integrated with the Spring Boot backend (`api/authify/`, `SCRUM-73`) and React live stage (`web/src/`, `SCRUM-78`).
+Build the server-side live transcription worker in Python (`workers/transcription/`) using the `livekit` Python SDK, Silero VAD, and the `STTAdapter` protocol (`api/app/adapters/stt.py`), integrated with the Spring Boot backend (`api/authify/`, `SCRUM-73`) and React live stage (`web/src/`, `SCRUM-78`).
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 - **Language / Runtime**: Python 3.11+ (workers & STT adapters), Java 17 / Spring Boot (backend API), TypeScript / React (frontend).
-- **Primary Dependencies**: `livekit` / `livekit-agents`, Silero VAD (`silero-vad` / `onnxruntime`), `httpx` / `websockets`, `pydantic` v2, `redis`.
+- **Primary Dependencies**: `livekit`, `httpx`, `websockets`, `pydantic` v2. Silero uses `silero-vad` and Torch when installed. The base image uses the RMS fallback.
 - **Storage**: PostgreSQL 16 (`transcript_segments` table); Redis 7 (job queue / room events). Raw PCM audio is never stored on disk or DB.
 - **Testing**: `pytest` + `pytest-asyncio` (unit & mocked track/STT tests), `ruff` (lint + format), JUnit/MockMvc (`api/authify/`), Playwright (`web/tests/`).
 - **Constraints**:
@@ -109,4 +109,20 @@ tests/unit/
    - Maintain a per-speaker `segment` counter (`1, 2, 3...`), publishing partial and final JSON to topic `caption` and forwarding finalized segments (`is_final=True`) to the Spring Boot internal ingestion endpoint (or Redis stream) with `(session_id, speaker_id, seq)` idempotency key.
 4. **Backend & Frontend Integration Boundaries**:
    - **Backend (`SCRUM-73`, `SCRUM-74` — Tài)**: `transcript_segments` table (`TEXT` column for `text`, `source` in `{SPOKEN, TYPED}`, unique `(session_id, speaker_id, seq)`), `GET /rooms/{id}/turns` filtered to `TYPED`, `GET /rooms/{id}/transcript`, and `PUT/DELETE /rooms/{id}/transcript/{line_id}/flag`.
-   - **Frontend (`SCRUM-78` — Triết)**: Already consumes `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.
+   - **Frontend (`SCRUM-78` — Triết)**: Must consume `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.
+
+
+## Worker lifecycle acceptance
+
+Verify an authenticated snapshot admits exactly two consenting LIVE voice seats, rejects malformed records, and cancels on lost authorization. Bounded audio windows must finalize during a debate. On revocation discard unsubmitted audio without calling the provider again. Test cancellation separately from normal track closure.
+
+For streaming STT test the full duplex transport against a loopback service. Confirm an interim caption before microphone closure, word offsets relative to the room, final-only persistence and cancellation cleanup.
+
+
+## SCRUM-73 audio integration
+
+Use the SCRUM-72 snapshot and final ingestion contract. Verify zero assignments before dual voice readiness, stable next_seq cursors after reconnection, rejection of unknown speakers and late writes, typed-only turns, ordered transcript access and separation from analysis failures.
+
+For a local media integration test, join two isolated RTC clients using Spring tokens, publish distinct synthetic tones, and require both clients to receive attributed captions. Use loopback services and a disposable PostgreSQL database. Never open the host microphone.
+
+The RTC test must reconnect one speaker using a fresh Spring token and a new microphone track. Require the recovered final to use sequence 2, preserve sequence 1 for the other participant, and return exactly three distinct stored lines.

@@ -1,4 +1,4 @@
-# Frontend specifications
+# Product specifications
 
 [001 — Frontend baseline](001-frontend-baseline/spec.md) records the current
 account forms and room/profile previews.
@@ -16,9 +16,11 @@ Spring Boot Room lifecycle state machine, 8-character invite code, and mutual re
 [007 — FG-04 Real-Time Audio Communication](007-fg04-audio/spec.md) adds the
 LiveKit WebRTC audio integration, token provisioning, dual-consent safety, and deterministic track attribution (PA4 Increment 2).
 [008 — FG-05 Speech-to-Text & Speaker Attribution](008-fg05-transcription/spec.md) adds the
-hidden LiveKit transcription worker, Silero VAD, streaming STTAdapter, live `caption` channel, idempotent persistence, and transcript flagging/export (PA5 Build 4).
+hidden LiveKit worker, VAD and STT adapters. Persistence, flagging and export remain integration targets.
 [009 — FG-06 English Language Analysis](009-fg06-language/spec.md) adds
 deterministic speaking metrics and the CEFR-aware Language Coach with verbatim Grounding Guard verification (PA5 Build 4).
+
+[010 — Arguments](010-fg07-arguments/spec.md), [011 — Fact-checking](011-fg08-factcheck/spec.md), [012 — Consensus](012-fg09-consensus/spec.md) and [013 — Reports](013-fg10-reports/spec.md) specify the remaining analysis stages. Check the [implementation map](../docs/pa5/khoa/IMPLEMENTATION_MAP.md) before treating a target as available.
 
 Spec Kit was already installed in `.specify/`; frontend adoption starts with this
 retrospective baseline on 2026-11-14. Earlier `docs/superpowers/` documents remain
