@@ -13,5 +13,8 @@ public interface AbuseRepository extends JpaRepository<AbuseEntity,UUID> {
     @Query("select a from AbuseEntity a join RoomEntity r on r.id=a.roomId where a.action is null order by case when r.status='LIVE' then 0 else 1 end, a.createdAt")
     List<AbuseEntity> queue(org.springframework.data.domain.Pageable page);
     Optional<AbuseEntity> findByRoomIdAndReporterAndActionIsNull(UUID roomId, UUID reporter);
+    boolean existsByRoomIdAndActionIsNull(UUID roomId);
+    boolean existsByReporterAndActionIsNull(UUID reporter);
+    boolean existsByReportedAndActionIsNull(UUID reported);
     void deleteByRoomId(UUID roomId);
 }

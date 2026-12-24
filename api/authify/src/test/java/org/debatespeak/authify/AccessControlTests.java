@@ -3,14 +3,24 @@ package org.debatespeak.authify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.debatespeak.authify.entity.UserEntity;
+import org.debatespeak.authify.repository.AccountSuspensionRepository;
+import org.debatespeak.authify.repository.AuthSessionRepository;
 import org.debatespeak.authify.repository.UserRepository;
 import org.debatespeak.authify.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +53,8 @@ class AccessControlTests {
 
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
+    @Autowired AuthSessionRepository sessions;
+    @Autowired AccountSuspensionRepository suspensions;
     @Autowired JwtService jwt;
     @Autowired PasswordEncoder encoder;
 
@@ -173,6 +185,117 @@ class AccessControlTests {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void concurrentRefreshesWithTheSameCookieBothSucceed() throws Exception {
+        MvcResult login = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + alice.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie cookie = refreshCookie(login);
+        String originalSecret = cookie.getValue().split("\\.", 2)[1];
+        UUID familyId = UUID.fromString(cookie.getValue().split("\\.", 2)[0]);
+        String initialHash = sessions.findById(familyId).orElseThrow().getCurrentToken();
+        assertThat(initialHash).matches("[0-9a-f]{64}").isNotEqualTo(originalSecret);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Callable<MvcResult> refresh = () -> {
+                ready.countDown();
+                if (!start.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Concurrent refresh test did not start");
+                }
+                return mvc.perform(post("/api/v1/auth/refresh")
+                                .cookie(cookie)
+                                .header("X-DebateSpeak-Client", "web"))
+                        .andReturn();
+            };
+            Future<MvcResult> first = executor.submit(refresh);
+            Future<MvcResult> second = executor.submit(refresh);
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            MvcResult firstResult = first.get(10, TimeUnit.SECONDS);
+            MvcResult secondResult = second.get(10, TimeUnit.SECONDS);
+            assertThat(firstResult.getResponse().getStatus()).isEqualTo(200);
+            assertThat(secondResult.getResponse().getStatus()).isEqualTo(200);
+            String rotatedCookie = refreshCookie(firstResult).getValue();
+            assertThat(rotatedCookie).isEqualTo(refreshCookie(secondResult).getValue());
+            var rotatedSession = sessions.findById(familyId).orElseThrow();
+            assertThat(rotatedSession.getPreviousToken()).isEqualTo(initialHash);
+            assertThat(rotatedSession.getCurrentToken()).matches("[0-9a-f]{64}")
+                    .isNotEqualTo(rotatedCookie.split("\\.", 2)[1]);
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void refreshTokenReuseCommitsSessionRevocation() throws Exception {
+        MvcResult login = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + alice.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie originalCookie = refreshCookie(login);
+        UUID familyId = UUID.fromString(originalCookie.getValue().split("\\.", 2)[0]);
+
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(originalCookie)
+                        .header("X-DebateSpeak-Client", "web"))
+                .andExpect(status().isOk());
+        var session = sessions.findById(familyId).orElseThrow();
+        session.setRotatedAt(Instant.now().minusSeconds(11));
+        sessions.save(session);
+
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(originalCookie)
+                        .header("X-DebateSpeak-Client", "web"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(sessions.findById(familyId).orElseThrow().isRevoked()).isTrue();
+    }
+
+    @Test
+    void profilePatchPreservesOmittedNativeLanguage() throws Exception {
+        alice.setNativeLanguage("Vietnamese");
+        users.save(alice);
+
+        mvc.perform(patch("/api/v1/users/me")
+                        .header("Authorization", bearer(alice))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cefr_level\":\"B2\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(users.findById(alice.getId()).orElseThrow().getNativeLanguage()).isEqualTo("Vietnamese");
+    }
+
+    @Test
+    void suspensionReasonAcceptsFiveHundredCharacters() throws Exception {
+        UserEntity admin = learner("admin");
+        admin.setRole("ADMIN");
+        users.save(admin);
+        String reason = "r".repeat(500);
+
+        mvc.perform(post("/api/v1/admin/users/" + bob.getId() + "/suspend")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"" + reason + "\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(suspensions.findFirstByUserIdAndLiftedAtIsNullOrderByCreatedAtDesc(bob.getId())
+                .orElseThrow().getReason()).hasSize(500);
+
+        mvc.perform(post("/api/v1/admin/users/" + bob.getId() + "/suspend")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"" + "r".repeat(501) + "\"}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
     private UserEntity learner(String name) {
         UserEntity user = new UserEntity();
         user.setId(UUID.randomUUID());
@@ -188,6 +311,14 @@ class AccessControlTests {
 
     private String bearer(UserEntity user) {
         return "Bearer " + jwt.generateToken(user);
+    }
+
+    private Cookie refreshCookie(MvcResult result) {
+        String header = result.getResponse().getHeader("Set-Cookie");
+        String prefix = "debatespeak_refresh=";
+        assertThat(header).startsWith(prefix);
+        String value = header.substring(prefix.length(), header.indexOf(';'));
+        return new Cookie("debatespeak_refresh", value);
     }
 
     private String roomJson(UserEntity viewer, String roomId) throws Exception {

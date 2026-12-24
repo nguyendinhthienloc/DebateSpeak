@@ -9,6 +9,7 @@ import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +33,8 @@ public class RoomService {
     private final DebateSessionRepository sessions;
     private final TranscriptSegmentRepository segments;
     private final UserRepository users;
+    private final RoomListenerRepository listeners;
+    private final FeedbackReportStore feedbackReports;
     private final ObjectMapper objectMapper;
     private final TranscriptionService speech;
     private final SecureRandom random = new SecureRandom();
@@ -55,6 +58,8 @@ public class RoomService {
             DebateSessionRepository sessions,
             TranscriptSegmentRepository segments,
             UserRepository users,
+            RoomListenerRepository listeners,
+            FeedbackReportStore feedbackReports,
             ObjectMapper objectMapper,
             TranscriptionService speech
     ) {
@@ -64,6 +69,8 @@ public class RoomService {
         this.sessions = sessions;
         this.segments = segments;
         this.users = users;
+        this.listeners = listeners;
+        this.feedbackReports = feedbackReports;
         this.objectMapper = objectMapper;
         this.speech = speech;
     }
@@ -135,7 +142,7 @@ public class RoomService {
         participant.setReady(false);
         participants.save(participant);
 
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
     @Transactional
@@ -182,7 +189,7 @@ public class RoomService {
 
         List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
         if (seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()))) {
-            return snapshot(room, now);
+            return snapshot(room, now, user.getId());
         }
         if (seats.size() >= 2) {
             throw conflict("room_full");
@@ -195,6 +202,11 @@ public class RoomService {
         guest.setCreator(false);
         guest.setReady(false);
         participants.save(guest);
+        listeners.findByRoomIdAndUserId(room.getId(), user.getId()).ifPresent(listener -> {
+            listener.setActive(false);
+            listener.setMediaRemovalPending(false);
+            listeners.save(listener);
+        });
 
         RoomParticipantEntity host = seats.stream()
                 .filter(RoomParticipantEntity::isCreator)
@@ -211,16 +223,20 @@ public class RoomService {
 
         room.setStatus("READY");
         rooms.save(room);
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public RoomResponses.Snapshot get(UserEntity user, UUID id) {
         RoomEntity room = locked(id);
         Instant now = Instant.now();
         applyTime(room, now);
-        requireSeat(room, user);
-        return snapshot(room, now);
+        if (participants.findByRoomIdAndUserId(id, user.getId()).isPresent()) {
+            return snapshot(room, now, user.getId());
+        }
+        listeners.findByRoomIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_participant", "Room is not available"));
+        return snapshot(room, now, user.getId(), "LISTENER");
     }
 
     @Transactional
@@ -233,7 +249,7 @@ public class RoomService {
             throw conflict("invalid_room_state");
         }
         end(room, "CANCELLED", null, now);
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
     @Transactional
@@ -253,13 +269,14 @@ public class RoomService {
                 p.setReady(false);
                 p.setInput(null);
                 p.setSide(null);
+                p.setAudienceConsent(null);
                 participants.save(p);
             });
             room.setStatus("LOBBY");
             room.setExpiresAt(now.plusSeconds(1800));
             rooms.save(room);
         }
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
     @Transactional
@@ -288,6 +305,9 @@ public class RoomService {
             room.setStatus("LIVE");
             room.setStartedAt(now.plusSeconds(3));
             rooms.save(room);
+            if (!hasDualAudienceConsent(room)) {
+                deactivateListeners(room, false);
+            }
             if (!sessions.existsByRoomId(id)) {
                 DebateSessionEntity session = new DebateSessionEntity();
                 session.setId(UUID.randomUUID());
@@ -296,7 +316,7 @@ public class RoomService {
                 sessions.save(session);
             }
         }
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
     @Transactional
@@ -311,7 +331,7 @@ public class RoomService {
         seat.setReady(false);
         seat.setInput(null);
         participants.save(seat);
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
     }
 
     @Transactional
@@ -327,7 +347,181 @@ public class RoomService {
             throw validation("reason");
         }
         end(room, request.reason(), "DISCONNECT".equals(request.reason()) ? null : user.getId(), now);
-        return snapshot(room, now);
+        return snapshot(room, now, user.getId());
+    }
+
+    @Transactional
+    public RoomResponses.Snapshot extension(UserEntity user, UUID id, RoomRequests.Extension request) {
+        RoomEntity room = locked(id);
+        Instant now = Instant.now();
+        applyTime(room, now);
+        requireSeat(room, user);
+        expireExtension(room, now);
+        if (!"LIVE".equals(room.getStatus()) || !"FREE_FLOW".equals(room.getFormat())
+                || room.getStartedAt() == null) {
+            throw conflict("extension_unavailable");
+        }
+        String action = request == null || request.action() == null ? "" : request.action().trim().toUpperCase();
+        if ("REQUEST".equals(action)) {
+            Instant endsAt = room.getStartedAt().plusSeconds(room.getDurationSeconds());
+            if (now.isBefore(room.getStartedAt()) || !now.isBefore(endsAt.minusSeconds(15))
+                    || room.getExtensionStatus() != null) {
+                throw conflict("extension_unavailable");
+            }
+            room.setExtensionRequestedBy(user.getId());
+            room.setExtensionStatus("PENDING");
+            room.setExtensionExpiresAt(now.plusSeconds(20));
+            return snapshot(room, now, user.getId());
+        }
+        if (!Set.of("ACCEPT", "DECLINE").contains(action)
+                || !"PENDING".equals(room.getExtensionStatus())
+                || room.getExtensionExpiresAt() == null
+                || !room.getExtensionExpiresAt().isAfter(now)
+                || user.getId().equals(room.getExtensionRequestedBy())) {
+            throw conflict("extension_unavailable");
+        }
+        if ("ACCEPT".equals(action)) {
+            room.setDurationSeconds(room.getDurationSeconds() + 120);
+            room.setExtensionStatus("ACCEPTED");
+        } else {
+            room.setExtensionStatus("DECLINED");
+        }
+        return snapshot(room, now, user.getId());
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public RoomResponses.Snapshot audience(UserEntity user, UUID id, RoomRequests.Audience request) {
+        RoomEntity room = locked(id);
+        Instant now = Instant.now();
+        applyTime(room, now);
+        requireSeat(room, user);
+        if (!user.getId().equals(room.getCreatorId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "not_creator", "Only the creator can manage the audience");
+        }
+        if (request == null) {
+            throw validation("audience");
+        }
+        if (!Set.of("LOBBY", "READY").contains(room.getStatus())) {
+            throw conflict("audience_unavailable");
+        }
+        if (request.allowed() && !room.isAudienceAllowed()) {
+            room.setAudienceAllowed(true);
+            room.setAudienceStoppedBy(null);
+            room.setAudienceCode(nextAudienceCode());
+        } else if (!request.allowed()) {
+            room.setAudienceAllowed(false);
+            room.setAudienceCode(null);
+            deactivateListeners(room, false);
+        }
+        rooms.save(room);
+        return snapshot(room, now, user.getId());
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public RoomResponses.Snapshot audienceConsent(
+            UserEntity user, UUID id, RoomRequests.AudienceConsent request
+    ) {
+        RoomEntity room = locked(id);
+        Instant now = Instant.now();
+        applyTime(room, now);
+        RoomParticipantEntity seat = requireSeat(room, user);
+        if (request == null || request.consent() == null) {
+            throw validation("consent");
+        }
+        if (!Set.of("LOBBY", "READY", "LIVE").contains(room.getStatus())
+                || (request.consent() && !"READY".equals(room.getStatus()))
+                || (request.consent() && room.getAudienceStoppedBy() != null)) {
+            throw conflict("audience_consent_unavailable");
+        }
+        seat.setAudienceConsent(request.consent());
+        participants.save(seat);
+        if (!request.consent() && "LIVE".equals(room.getStatus())
+                && room.getAudienceStoppedBy() == null) {
+            room.setAudienceAllowed(false);
+            room.setAudienceStoppedBy(user.getId());
+            rooms.save(room);
+            if (!deactivateListeners(room, true)) {
+                throw new ApiException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "audience_removal_pending",
+                        "Audience media removal is pending"
+                );
+            }
+        }
+        return snapshot(room, now, user.getId());
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public RoomResponses.WatchPreview watchLookup(UserEntity user, String rawCode) {
+        RoomEntity room = rooms.findLockedByAudienceCode(normalizeCode(rawCode))
+                .orElseThrow(() -> missing("audience_not_found"));
+        Instant now = Instant.now();
+        applyTime(room, now);
+        if (room.getAudienceCode() == null) {
+            throw missing("audience_not_found");
+        }
+        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
+        UUID roomId = seats.stream().anyMatch(seat -> seat.getUserId().equals(user.getId()))
+                ? room.getId() : null;
+        String state;
+        if (!room.isAudienceAllowed() || room.getAudienceStoppedBy() != null
+                || !Set.of("LOBBY", "READY", "LIVE").contains(room.getStatus())) {
+            state = "CLOSED";
+        } else if ("LIVE".equals(room.getStatus()) && !hasDualAudienceConsent(room)) {
+            state = "CLOSED";
+        } else if (listeners.countByRoomIdAndActiveTrue(room.getId()) >= 5) {
+            state = "FULL";
+        } else {
+            state = "OPEN";
+        }
+        List<String> debaters = seats.stream()
+                .map(seat -> users.findById(seat.getUserId()).orElseThrow().getDisplayName())
+                .toList();
+        return new RoomResponses.WatchPreview(
+                roomId,
+                room.getOriginalMotion() == null ? topic(room).getMotion() : room.getOriginalMotion(),
+                room.getFormat(),
+                room.getDurationSeconds(),
+                debaters,
+                state
+        );
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public RoomResponses.Snapshot watch(UserEntity user, String rawCode) {
+        RoomEntity room = rooms.findLockedByAudienceCode(normalizeCode(rawCode))
+                .orElseThrow(() -> missing("audience_not_found"));
+        Instant now = Instant.now();
+        applyTime(room, now);
+        if (room.getAudienceCode() == null) {
+            throw missing("audience_not_found");
+        }
+        if (participants.findByRoomIdAndUserId(room.getId(), user.getId()).isPresent()) {
+            return snapshot(room, now, user.getId());
+        }
+        if (!room.isAudienceAllowed() || room.getAudienceStoppedBy() != null
+                || !Set.of("LOBBY", "READY", "LIVE").contains(room.getStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "audience_closed", "Audience access is unavailable");
+        }
+        if ("LIVE".equals(room.getStatus()) && !hasDualAudienceConsent(room)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "audience_consent_required", "Both debaters must consent");
+        }
+        RoomListenerEntity listener = listeners.findByRoomIdAndUserId(room.getId(), user.getId())
+                .orElseGet(() -> {
+                    RoomListenerEntity created = new RoomListenerEntity();
+                    created.setId(UUID.randomUUID());
+                    created.setRoomId(room.getId());
+                    created.setUserId(user.getId());
+                    return created;
+                });
+        if (!listener.isActive() && listeners.countByRoomIdAndActiveTrue(room.getId()) >= 5) {
+            throw conflict("audience_full");
+        }
+        listener.setJoinedAt(now);
+        listener.setActive(true);
+        listener.setMediaRemovalPending(false);
+        listeners.save(listener);
+        return snapshot(room, now, user.getId(), "LISTENER");
     }
 
     @Transactional
@@ -361,12 +555,19 @@ public class RoomService {
         return new RoomResponses.Turn(segment.getSeq(), user.getId(), text, segment.getAtMs());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public RoomResponses.Turns turns(UserEntity user, UUID id, long after) {
         RoomEntity room = locked(id);
         Instant now = Instant.now();
         applyTime(room, now);
-        requireSeat(room, user);
+        if (participants.findByRoomIdAndUserId(id, user.getId()).isEmpty()) {
+            RoomListenerEntity listener = activeListener(room, user);
+            if (!"LIVE".equals(room.getStatus()) || !hasDualAudienceConsent(room)
+                    || !room.isAudienceAllowed() || room.getAudienceStoppedBy() != null
+                    || listener.isMediaRemovalPending()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "audience_unavailable", "Audience access is unavailable");
+            }
+        }
         return new RoomResponses.Turns(
                 segments.findByRoomIdAndSourceAndSeqGreaterThanOrderBySeqAsc(id, "TYPED", Math.max(0, after)).stream()
                         .map(s -> new RoomResponses.Turn(s.getSeq(), s.getUserId(), s.getText(), s.getAtMs()))
@@ -374,13 +575,19 @@ public class RoomService {
         );
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public RoomResponses.LiveKit token(UserEntity user, UUID id) {
         RoomEntity room = locked(id);
         Instant now = Instant.now();
         applyTime(room, now);
-        RoomParticipantEntity seat = requireSeat(room, user);
-        if (!"LIVE".equals(room.getStatus())) {
+        RoomParticipantEntity seat = participants.findByRoomIdAndUserId(id, user.getId()).orElse(null);
+        if (seat == null) {
+            RoomListenerEntity listener = activeListener(room, user);
+            if (!"LIVE".equals(room.getStatus()) || !hasDualAudienceConsent(room) || !room.isAudienceAllowed()
+                    || room.getAudienceStoppedBy() != null || listener.isMediaRemovalPending()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "audience_unavailable", "Audience access is unavailable");
+            }
+        } else if (!"LIVE".equals(room.getStatus())) {
             throw conflict("room_not_live");
         }
         if (liveKitUrl == null || liveKitUrl.isBlank()
@@ -413,6 +620,50 @@ public class RoomService {
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_participant", "Room is not available"));
     }
 
+    private RoomListenerEntity activeListener(RoomEntity room, UserEntity user) {
+        return listeners.findByRoomIdAndUserId(room.getId(), user.getId())
+                .filter(RoomListenerEntity::isActive)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.FORBIDDEN, "not_participant", "Room is not available"));
+    }
+
+    private boolean hasDualAudienceConsent(RoomEntity room) {
+        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
+        return seats.size() == 2 && seats.stream().allMatch(seat -> Boolean.TRUE.equals(seat.getAudienceConsent()));
+    }
+
+    private boolean deactivateListeners(RoomEntity room, boolean removeMedia) {
+        boolean allRemoved = true;
+        boolean mediaConfigured = liveKitUrl != null && !liveKitUrl.isBlank()
+                && liveKitKey != null && !liveKitKey.isBlank()
+                && liveKitSecret != null && !liveKitSecret.isBlank();
+        for (RoomListenerEntity listener : listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId())) {
+            listener.setActive(false);
+            listener.setMediaRemovalPending(removeMedia && mediaConfigured);
+            listeners.save(listener);
+            if (removeMedia && mediaConfigured) {
+                if (removeLiveKitListener(room.getId(), listener.getUserId())) {
+                    listener.setMediaRemovalPending(false);
+                    listeners.save(listener);
+                } else {
+                    allRemoved = false;
+                }
+            }
+        }
+        return allRemoved;
+    }
+
+    @Scheduled(fixedDelay = 5000)
+    @Transactional
+    public void reconcileAudienceRemovals() {
+        for (RoomListenerEntity listener : listeners.findByMediaRemovalPendingTrue()) {
+            if (removeLiveKitListener(listener.getRoomId(), listener.getUserId())) {
+                listener.setMediaRemovalPending(false);
+                listeners.save(listener);
+            }
+        }
+    }
+
     private UserEntity creator(RoomEntity r, List<RoomParticipantEntity> ps) {
         UUID id = ps.stream()
                 .filter(RoomParticipantEntity::isCreator)
@@ -422,8 +673,13 @@ public class RoomService {
         return users.findById(id).orElseThrow();
     }
 
-    private RoomResponses.Snapshot snapshot(RoomEntity r, Instant now) {
-        List<RoomResponses.Participant> ps = participants.findByRoomIdOrderByCreatorDesc(r.getId()).stream()
+    private RoomResponses.Snapshot snapshot(RoomEntity r, Instant now, UUID viewerId) {
+        return snapshot(r, now, viewerId, null);
+    }
+
+    private RoomResponses.Snapshot snapshot(RoomEntity r, Instant now, UUID viewerId, String viewer) {
+        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(r.getId());
+        List<RoomResponses.Participant> ps = seats.stream()
                 .map(p -> {
                     UserEntity u = users.findById(p.getUserId()).orElseThrow();
                     return new RoomResponses.Participant(
@@ -436,6 +692,38 @@ public class RoomService {
                     );
                 })
                 .toList();
+        Map<String, Boolean> consent = new LinkedHashMap<>();
+        String captions = "LISTENER".equals(viewer) && !"LIVE".equals(r.getStatus())
+                ? null : speech.captionAvailability(r, now);
+        if (!"LISTENER".equals(viewer)) {
+            if ("LIVE".equals(r.getStatus())) {
+                seats.forEach(seat -> consent.put(seat.getUserId().toString(), seat.getAudienceConsent()));
+            } else {
+                seats.stream().filter(seat -> seat.getUserId().equals(viewerId)).findFirst()
+                        .ifPresent(seat -> consent.put(viewerId.toString(), seat.getAudienceConsent()));
+            }
+        }
+        RoomResponses.Audience audience = new RoomResponses.Audience(
+                r.isAudienceAllowed(),
+                "LISTENER".equals(viewer) || !r.isAudienceAllowed() || r.getAudienceStoppedBy() != null
+                        ? null : r.getAudienceCode(),
+                5,
+                consent,
+                r.getAudienceStoppedBy(),
+                listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(r.getId()).stream()
+                        .map(listener -> {
+                            UserEntity listenerUser = users.findById(listener.getUserId()).orElseThrow();
+                            return new RoomResponses.Listener(listener.getUserId(), listenerUser.getDisplayName());
+                        })
+                        .toList()
+        );
+        String reportStatus = null;
+        if ("ENDED".equals(r.getStatus()) && viewerId != null && !"LISTENER".equals(viewer)) {
+            reportStatus = sessions.findByRoomId(r.getId())
+                    .map(session -> feedbackReports.status(
+                            r.getId(), viewerId, session.jobId(), session.getAnalysisDispatch()))
+                    .orElse("UNAVAILABLE");
+        }
         return new RoomResponses.Snapshot(
                 r.getId(),
                 r.getCode(),
@@ -450,15 +738,18 @@ public class RoomService {
                 r.getEndedBy(),
                 now,
                 ps,
-                "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
-                speech.captionAvailability(r, now),
-                "ENDED".equals(r.getStatus()) ? sessions.findByRoomId(r.getId())
-                    .map(DebateSessionEntity::reportStatus).orElse("UNAVAILABLE") : null,
-                Set.of("LIVE", "ENDED").contains(r.getStatus())
+                !"LISTENER".equals(viewer) && "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
+                captions,
+                reportStatus,
+                !"LISTENER".equals(viewer) && Set.of("LIVE", "ENDED").contains(r.getStatus()),
+                extensionSnapshot(r, now),
+                audience,
+                viewer
         );
     }
 
     private void applyTime(RoomEntity r, Instant now) {
+        expireExtension(r, now);
         if ("LOBBY".equals(r.getStatus()) && !r.getExpiresAt().isAfter(now)) {
             end(r, "EXPIRED", null, now);
         } else if ("LIVE".equals(r.getStatus())
@@ -469,8 +760,12 @@ public class RoomService {
     }
 
     void end(RoomEntity r, String reason, UUID by, Instant now) {
+        deactivateListeners(r, "LIVE".equals(r.getStatus()));
+        if ("PENDING".equals(r.getExtensionStatus())) r.setExtensionStatus("DECLINED");
         r.setStatus("CANCELLED".equals(reason) || "EXPIRED".equals(reason) ? "CANCELLED" : "ENDED");
         r.setCode(null);
+        r.setAudienceAllowed(false);
+        r.setAudienceCode(null);
         r.setEndReason(reason);
         r.setEndedBy(by);
         r.setEndedAt(now);
@@ -478,6 +773,21 @@ public class RoomService {
             sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch("PENDING"));
         }
         rooms.save(r);
+    }
+
+    private void expireExtension(RoomEntity room, Instant now) {
+        if ("PENDING".equals(room.getExtensionStatus())
+                && room.getExtensionExpiresAt() != null
+                && !room.getExtensionExpiresAt().isAfter(now)) {
+            room.setExtensionStatus("DECLINED");
+        }
+    }
+
+    private RoomResponses.Extension extensionSnapshot(RoomEntity room, Instant now) {
+        expireExtension(room, now);
+        return room.getExtensionStatus() == null ? null
+                : new RoomResponses.Extension(room.getExtensionRequestedBy(), room.getExtensionStatus(),
+                        room.getExtensionExpiresAt());
     }
 
     private String nextCode() {
@@ -492,6 +802,20 @@ public class RoomService {
             }
         }
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "code_generation_failed", "Could not create invite code");
+    }
+
+    private String nextAudienceCode() {
+        for (int i = 0; i < 10; i++) {
+            StringBuilder builder = new StringBuilder(8);
+            for (int j = 0; j < 8; j++) {
+                builder.append(CODE_CHARS[random.nextInt(CODE_CHARS.length)]);
+            }
+            String code = builder.toString();
+            if (rooms.findByCode(code).isEmpty() && rooms.findByAudienceCode(code).isEmpty()) {
+                return code;
+            }
+        }
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "code_generation_failed", "Could not create audience code");
     }
 
     private String normalizeCode(String value) {
@@ -533,8 +857,9 @@ public class RoomService {
             videoGrant.put("roomJoin", true);
             videoGrant.put("room", room.getId().toString());
             videoGrant.put("canSubscribe", true);
-            videoGrant.put("canPublishData", true);
-            videoGrant.put("canPublish", "VOICE".equals(seat.getInput()));
+            videoGrant.put("canPublishData", seat != null);
+            videoGrant.put("canPublish", seat != null && "VOICE".equals(seat.getInput()));
+            if (seat == null) videoGrant.put("hidden", true);
 
             Map<String, Object> claims = new LinkedHashMap<>();
             claims.put("iss", liveKitKey);
@@ -552,6 +877,51 @@ public class RoomService {
 
     @Value("${LIVEKIT_ADMIN_URL:${app.livekit.url:}}")
     private String mediaAdminUrl;
+
+    private boolean removeLiveKitListener(UUID roomId, UUID userId) {
+        if (liveKitUrl == null || liveKitUrl.isBlank()
+                || liveKitKey == null || liveKitKey.isBlank()
+                || liveKitSecret == null || liveKitSecret.isBlank()) {
+            return true;
+        }
+        try {
+            String url = (mediaAdminUrl == null || mediaAdminUrl.isBlank() ? liveKitUrl : mediaAdminUrl)
+                    .replaceFirst("^ws", "http").replaceFirst("/$", "");
+            String token = sign(Map.of(
+                    "iss", liveKitKey,
+                    "exp", Instant.now().plusSeconds(60).getEpochSecond(),
+                    "video", Map.of("roomAdmin", true)
+            ));
+            var request = java.net.http.HttpRequest.newBuilder(
+                            java.net.URI.create(url + "/twirp/livekit.RoomService/RemoveParticipant"))
+                    .timeout(java.time.Duration.ofSeconds(4))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + token)
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                            objectMapper.writeValueAsString(Map.of(
+                                    "room", roomId.toString(),
+                                    "identity", userId.toString()
+                            ))))
+                    .build();
+            int status = java.net.http.HttpClient.newHttpClient()
+                    .send(request, java.net.http.HttpResponse.BodyHandlers.discarding())
+                    .statusCode();
+            if (status == 200 || status == 404) return true;
+            org.slf4j.LoggerFactory.getLogger(getClass())
+                    .warn("LiveKit listener removal returned status {} for room {}", status, roomId);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            org.slf4j.LoggerFactory.getLogger(getClass())
+                    .warn("LiveKit listener removal interrupted for room {}", roomId);
+        } catch (java.io.IOException | ApiException exception) {
+            org.slf4j.LoggerFactory.getLogger(getClass())
+                    .warn("LiveKit listener removal failed for room {}: {}", roomId, exception.getMessage());
+        } catch (IllegalArgumentException exception) {
+            org.slf4j.LoggerFactory.getLogger(getClass())
+                    .warn("LiveKit listener removal has invalid configuration for room {}: {}", roomId, exception.getMessage());
+        }
+        return false;
+    }
 
     void closeMedia(UUID id) {
         if (liveKitUrl == null || liveKitUrl.isBlank()) return;

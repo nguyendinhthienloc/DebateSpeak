@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.debatespeak.authify.dto.*;
 import org.debatespeak.authify.entity.*;
+import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.repository.*;
 import org.debatespeak.authify.service.*;
 import org.junit.jupiter.api.*;
@@ -18,6 +19,7 @@ import org.springframework.test.context.*;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
         "server.address=127.0.0.1",
@@ -53,6 +55,7 @@ class PostDebateTests {
     @Autowired RoomRepository rooms;
     @Autowired DebateSessionRepository sessions;
     @Autowired TranscriptSegmentRepository lines;
+    @Autowired FeedbackReportRepository reportRows;
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Value("${local.server.port}") int port;
@@ -103,6 +106,7 @@ class PostDebateTests {
     }
 
     static final com.sun.net.httpserver.HttpServer server;
+    static volatile boolean feedbackUnavailable;
     static {
         try {
             server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
@@ -112,6 +116,8 @@ class PostDebateTests {
                     exchange.sendResponseHeaders(422,-1);
                 } else if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
                     exchange.sendResponseHeaders(401,-1);
+                } else if (exchange.getRequestMethod().equals("GET") && feedbackUnavailable) {
+                    exchange.sendResponseHeaders(404,-1);
                 } else if (exchange.getRequestMethod().equals("GET")) {
                     var data = new HashMap<String,Object>();
                     for (String key : List.of("summary","language","argument","practice","evidence"))
@@ -184,6 +190,14 @@ class PostDebateTests {
         assertThat(call("/debates/"+id+"/report",token(b),null,200)).contains(b.getId().toString());
         assertThat(call("/me/debates",token(b),null,200)).contains("READY",id.toString());
         assertThat(call("/me/progress",token(a),null,200)).contains(id.toString());
+        assertThat(reportRows.findByRoomIdAndUserId(id, a.getId()).orElseThrow().getStatus()).isEqualTo("READY");
+        assertThat(reportRows.findByRoomIdAndUserId(id, b.getId()).orElseThrow().getStatus()).isEqualTo("READY");
+        feedbackUnavailable = true;
+        try {
+            assertThat(call(path+"/feedback",token(a),null,200)).contains("READY",a.getId().toString());
+        } finally {
+            feedbackUnavailable = false;
+        }
         assertThat(call(path+"/transcript/export",token(a),null,200)).contains("First statement");
         call(path+"/feedback/retry",token(a),Map.of(),200);
         call(path+"/feedback/retry",token(a),Map.of(),429);
@@ -215,6 +229,136 @@ class PostDebateTests {
         var patch = Map.of("version",row.get("version").asLong(),"is_active",false);
         change("PATCH",url,admin,patch,200);
         change("PATCH",url,admin,patch,409);
+
+        String emojiMotion = "😀".repeat(150);
+        String created = call("/topics",token(admin),Map.of(
+                "motion",emojiMotion,"category","Technology","cefr_level","B1"),201);
+        assertThat(mapper.readTree(created).get("motion").asString()).isEqualTo(emojiMotion);
+        call("/topics",token(admin),Map.of(
+                "motion","😀".repeat(201),"category","Technology","cefr_level","B1"),422);
+    }
+
+    @Test void audienceRequiresBothConsentsAndCanBeStopped() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        assertThat(service.get(a, id).audience().consent()).containsOnlyKeys(a.getId().toString());
+
+        UserEntity listener = learner("listener");
+        var waiting = service.watch(listener, code);
+        assertThat(waiting.viewer()).isEqualTo("LISTENER");
+        assertThat(waiting.audience().code()).isNull();
+        assertThat(waiting.audience().consent()).isEmpty();
+
+        service.audienceConsent(a, id, new RoomRequests.AudienceConsent(true));
+        service.audienceConsent(b, id, new RoomRequests.AudienceConsent(true));
+        var live = service.ready(b, id, new RoomRequests.Ready(true, "VOICE"));
+        assertThat(live.status()).isEqualTo("LIVE");
+        assertThat(service.get(listener, id).audience().listeners())
+                .extracting(RoomResponses.Listener::userId).containsExactly(listener.getId());
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("LiveKit is not configured");
+
+        var stopped = service.audienceConsent(a, id, new RoomRequests.AudienceConsent(false));
+        assertThat(stopped.audience().stoppedBy()).isEqualTo(a.getId());
+        assertThat(stopped.audience().listeners()).isEmpty();
+        var formerListener = service.get(listener, id);
+        assertThat(formerListener.viewer()).isEqualTo("LISTENER");
+        assertThat(formerListener.hasTranscript()).isFalse();
+        assertThat(formerListener.reportStatus()).isNull();
+        assertThat(formerListener.audience().consent()).isEmpty();
+        assertThat(service.watchLookup(listener, code).state()).isEqualTo("CLOSED");
+        assertThatThrownBy(() -> service.watch(listener, code))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class);
+
+        service.end(a, id, new RoomRequests.End("MANUAL"));
+        var ended = service.get(listener, id);
+        assertThat(ended.status()).isEqualTo("ENDED");
+        assertThat(ended.hasTranscript()).isFalse();
+        assertThat(ended.reportStatus()).isNull();
+    }
+
+    @Test void listenerWithoutDualConsentIsRemovedWhenDebateStarts() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        UserEntity listener = learner("listener");
+        service.watch(listener, code);
+
+        ready("TYPE");
+
+        var waiting = service.get(listener, id);
+        assertThat(waiting.status()).isEqualTo("LIVE");
+        assertThat(waiting.viewer()).isEqualTo("LISTENER");
+        assertThat(waiting.audience().listeners()).isEmpty();
+        assertThat(waiting.audience().consent()).isEmpty();
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void listenerKeepsCancelledSnapshotButCannotReadTurns() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        UserEntity listener = learner("listener");
+        service.watch(listener, code);
+
+        service.cancel(a, id);
+
+        var cancelled = service.get(listener, id);
+        assertThat(cancelled.status()).isEqualTo("CANCELLED");
+        assertThat(cancelled.endReason()).isEqualTo("CANCELLED");
+        assertThat(cancelled.audience().listeners()).isEmpty();
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.watch(listener, code))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void audienceHasSeparateCreatorControlledCodeAndFiveListenerCap() {
+        assertThatThrownBy(() -> service.audience(b, id, new RoomRequests.Audience(true)))
+                .isInstanceOf(ApiException.class);
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        assertThat(code).isNotEqualTo(rooms.findById(id).orElseThrow().getCode());
+
+        for (int index = 0; index < 5; index++) {
+            UserEntity listener = learner("listener-" + index);
+            service.watch(listener, code);
+        }
+        UserEntity nextListener = learner("listener-next");
+        assertThat(service.watchLookup(nextListener, code).state()).isEqualTo("FULL");
+        assertThatThrownBy(() -> service.watch(nextListener, code))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void openAbuseReportBlocksDebateAndAccountDeletionUntilResolved() throws Exception {
+        ready("TYPE");
+        service.end(a,id,new RoomRequests.End("MANUAL"));
+        String report = change("POST","/rooms/"+id+"/reports",a,
+                Map.of("reason","OTHER","note","pending review"),200);
+        String reportId = mapper.readTree(report).get("id").asString();
+
+        change("DELETE","/debates/"+id,b,null,409);
+        String password = UUID.randomUUID().toString();
+        b.setPasswordHash(encoder.encode(password));
+        users.save(b);
+        change("DELETE","/users/me",b,Map.of("password",password),409);
+        assertThat(users.findById(b.getId()).orElseThrow().getDeletedAt()).isNull();
+
+        a.setDeletedAt(Instant.now().minusSeconds(8L * 24 * 60 * 60));
+        users.save(a);
+        privacy.retention();
+        assertThat(users.existsById(a.getId())).isTrue();
+        assertThat(rooms.existsById(id)).isTrue();
+
+        var admin = learner("moderator");
+        admin.setRole("ADMIN");
+        users.save(admin);
+        change("POST","/admin/reports/"+reportId+"/resolve",admin,
+                Map.of("action","DISMISS","reason","Reviewed"),200);
+        change("DELETE","/debates/"+id,b,null,204);
+        assertThat(rooms.existsById(id)).isFalse();
     }
 
     @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
