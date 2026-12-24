@@ -2,7 +2,8 @@
 // relays who is here, muted, how loud, typed-turn news and points of information through the mock server. Development only.
 import type { AudioEvent, DebateAudio, DeviceKind } from '../src/rooms/debateAudio';
 
-type Relayed = AudioEvent | { type: 'level'; value: number };
+/** `from` is set only for a listener, who hears both debaters. */
+type Relayed = AudioEvent | { type: 'level'; value: number; from?: string };
 const speech = 0.05;
 
 function mockAudio(): DebateAudio {
@@ -15,7 +16,8 @@ function mockAudio(): DebateAudio {
   let deviceId: string | undefined;
   let publishing = false;
   let muted = true;
-  let heard = 0;
+  const heard: Record<string, number> = {};
+  let partner = '';
   let wasSpeaking = '';
   let timer = 0;
   // No speech-to-text runs here: the caption says so and only follows who is making sound.
@@ -64,10 +66,11 @@ function mockAudio(): DebateAudio {
       deviceId = options.deviceId;
       muted = options.startMuted;
       source = new EventSource(`/mock-audio?${query}`);
-      const [me, partner] = options.token.split(':').slice(1);
+      const [me, other] = options.token.split(':').slice(1);
+      partner = other;
       source.onmessage = message => {
         const event = JSON.parse(message.data) as Relayed;
-        if (event.type === 'level') heard = event.value;
+        if (event.type === 'level') heard[event.from ?? partner] = event.value;
         else emit(event);
       };
       await new Promise<void>((resolve, reject) => { source!.onopen = () => resolve(); source!.onerror = () => reject(new Error('No mock audio')); });
@@ -77,7 +80,7 @@ function mockAudio(): DebateAudio {
       timer = window.setInterval(() => {
         const level = myLevel();
         if (level !== last) { last = level; post({ type: 'level', value: level }).catch(() => {}); }
-        const ids = [...(level > speech ? [me] : []), ...(heard > speech ? [partner] : [])];
+        const ids = [...(level > speech ? [me] : []), ...Object.keys(heard).filter(id => heard[id] > speech)];
         if (ids.join() !== wasSpeaking) {
           const before = wasSpeaking.split(',').filter(Boolean);
           ids.filter(id => !before.includes(id)).forEach(id => fakeCaption(id, false));
@@ -108,7 +111,7 @@ function mockAudio(): DebateAudio {
     },
     micTrack: () => track,
     setPartnerVolume() {},
-    partnerLevel: () => heard,
+    partnerLevel: () => heard[partner] ?? 0,
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

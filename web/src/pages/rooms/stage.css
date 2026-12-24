@@ -210,6 +210,8 @@
   .spotlight-both { grid-template-columns: minmax(0, 1fr); }
   .dock-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; gap: 8px; }
   .dock-actions .action { flex: 1 1 auto; padding-inline: 8px; }
+  .listening-line { flex: 1 0 100%; }
+  .listening-line + .dock-connection { margin-left: 0; margin-right: auto; }
   .dock-actions .stage-gear { flex: 0 0 44px; }
   .dock-actions .action { min-width: min-content; line-height: 1.2; overflow-wrap: normal; }
   .point-card { align-self: stretch; }
