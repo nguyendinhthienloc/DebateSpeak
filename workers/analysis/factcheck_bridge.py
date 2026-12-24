@@ -6,6 +6,30 @@ from .fact_check import ClaimInput, check_claims
 from .fact_check.search import TavilySearchAdapter, UnavailableSearchAdapter
 from .telemetry import TrackedLLM
 
+# The check itself failed, so the claim has no outcome and may be tried again.
+CHECK_FAILED = {"search unavailable", "evaluator unavailable"}
+
+
+def has_evidence_outcome(payload):
+    """True when at least one factual claim was really checked (FG08-08)."""
+    return any(
+        item.get("status") == "checked" and item.get("reason") in (None, "no sources")
+        for item in (payload or {}).get("results", [])
+    )
+
+
+async def check_unfinished(claim_report, previous, fact_check):
+    """Check only claims without an outcome; earlier outcomes are kept (FG08-09)."""
+    results = {r["claim_id"]: r for r in (previous or {}).get("results", [])}
+    done = {key for key, r in results.items() if r["reason"] not in CHECK_FAILED}
+    if not done:
+        return await fact_check(claim_report)
+    unfinished = [c for c in claim_report.claims if c.claim_id not in done]
+    payload = await fact_check(claim_report.model_copy(update={"claims": unfinished}))
+    results.update((r["claim_id"], r) for r in payload["results"])
+    ordered = [results[c.claim_id] for c in claim_report.claims]
+    return {**payload, "results": ordered}
+
 
 def build_fact_checker(llm):
     llm = llm if isinstance(llm, TrackedLLM) else TrackedLLM(llm)
@@ -46,9 +70,8 @@ def build_fact_checker(llm):
             original = originals[result["claim_id"]]
             result["segment_id"] = original.segment_id
             result["normalized_text"] = original.normalized_text
-        unavailable = {"search unavailable", "evaluator unavailable"}
         payload["available"] = not any(
-            item.reason in unavailable for item in report.results
+            item.reason in CHECK_FAILED for item in report.results
         )
         return payload
 
