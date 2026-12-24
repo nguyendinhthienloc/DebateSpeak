@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { installFakeLiveKit } from './helpers/fakeLiveKit';
-import { openLiveRoom, roomId } from './helpers/rooms';
+import { openLiveRoom, roomId, samId } from './helpers/rooms';
 
 test('the real audio layer opens the mic once LiveKit connects', async ({ page }) => {
   await installFakeLiveKit(page);
@@ -42,12 +42,12 @@ test('the partner chip follows their mic when it is published after they join', 
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   const chip = page.getByTestId('partner-chip');
   // Both debaters connect at countdown zero, so Sam often arrives before his mic is published.
-  await page.evaluate(() => {
+  await page.evaluate(id => {
     const room = window.__lk.rooms[0] as unknown as Room;
-    const sam = { identity: 'sam', isMicrophoneEnabled: false };
+    const sam = { identity: id, isMicrophoneEnabled: false };
     room.remoteParticipants.set('sam', sam);
     room.emit('ParticipantConnected', sam);
-  });
+  }, samId);
   await expect(chip).toContainText('Muted');
   await page.evaluate(() => {
     const room = window.__lk.rooms[0] as unknown as Room;
@@ -63,6 +63,31 @@ test('the partner chip follows their mic when it is published after they join', 
     room.emit('TrackUnpublished', { source: 'microphone' }, sam);
   });
   await expect(chip).toContainText('Muted');
+});
+
+test('someone else in the call is never taken for the partner', async ({ page }) => {
+  type Room = { remoteParticipants: Map<string, { identity: string; isMicrophoneEnabled: boolean }>; emit(event: string, ...args: unknown[]): void };
+  await installFakeLiveKit(page);
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  const chip = page.getByTestId('partner-chip');
+  const send = (identity: string, event: string) => page.evaluate(([id, name]) => {
+    const room = window.__lk.rooms[0] as unknown as Room;
+    const person = room.remoteParticipants.get(id) ?? { identity: id, isMicrophoneEnabled: true };
+    if (name === 'ParticipantDisconnected') room.remoteParticipants.delete(id); else room.remoteParticipants.set(id, person);
+    room.emit(name, person);
+  }, [identity, event]);
+  await send('mai-listener', 'ParticipantConnected');
+  await page.waitForTimeout(300);
+  await expect(chip).toContainText('Connecting…');
+  await send(samId, 'ParticipantConnected');
+  await expect(chip).toContainText('Live');
+  await send('mai-listener', 'ParticipantDisconnected');
+  await page.waitForTimeout(300);
+  await expect(chip).toContainText('Live');
+  await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.')).toHaveCount(0);
+  await send(samId, 'ParticipantDisconnected');
+  await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.')).toBeVisible();
 });
 
 test('when LiveKit drops the call, Try again reconnects', async ({ page }) => {

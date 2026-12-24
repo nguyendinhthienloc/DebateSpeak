@@ -67,6 +67,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   const { session } = useSession();
   const me = room.participants.find(person => person.user_id === session?.user.id);
   const partner = room.participants.find(person => person !== me);
+  const partnerId = partner?.user_id;
   const publishMic = me?.input !== 'TYPE';
   const bothType = room.participants.length === 2 && room.participants.every(person => person.input === 'TYPE');
 
@@ -177,7 +178,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         if (controller.signal.aborted) return;
         connected = true;
         audio.current = instance;
-        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current || turnMutedNow.current, deviceId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
+        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current || turnMutedNow.current, deviceId, partnerId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
       })
       .catch(() => { if (!controller.signal.aborted) setAudioFailed(true); });
     return () => {
@@ -187,7 +188,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       setSettingsAudio(undefined);
       if (connected) void instance.disconnect();
     };
-  }, [started, room.id, publishMic, attempt, refreshTurns, receivePoint, deviceId]);
+  }, [started, room.id, publishMic, attempt, refreshTurns, receivePoint, deviceId, partnerId]);
 
   // The turn mute never touches your own choice: someone who muted themselves stays muted when it lifts.
   useEffect(() => {
