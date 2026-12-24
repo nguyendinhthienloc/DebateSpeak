@@ -2,13 +2,13 @@
 
 *Performed by: to be recorded | Reviewed by: pending | Edited by: to be recorded*
 
-Date: 2026-12-24. Status: **proposed, except feature 1, which is built on `feature/SCRUM-xx-appearance` and not merged.** The server work for the rest is in one list: "Backend work needed" in [web/API_CONTRACT.md](../../web/API_CONTRACT.md). Checked against `feature/SCRUM-xx-pa5-pipeline-test` at `f8d2e1c` by reading the code, not by running a debate.
+Date: 2026-12-24. Status: **features 1 to 3 are built in the web app and the mock on `feature/SCRUM-xx-appearance`, and not merged. Features 2 and 3 do nothing on a real server until its part is built.** The server work is in one list: "Backend work needed" in [web/API_CONTRACT.md](../../web/API_CONTRACT.md). Checked against `feature/SCRUM-xx-pa5-pipeline-test` at `f8d2e1c` by reading the code, not by running a debate.
 
 | # | Feature | Status | Who it involves |
 |---|---|---|---|
 | 1 | Colour choice and light/dark mode | Built on a branch, not merged | Frontend |
-| 2 | Debate rating | Proposed; needs a team decision | Tài, Tuấn, frontend |
-| 3 | Live audience (FR-60) | Design and plan written, review changes made, not approved, no code | Tài, frontend |
+| 2 | Debate rating (FR-66) | Web app and mock built; no server part; judge check not done | Tài, Tuấn, frontend |
+| 3 | Live audience (FR-60) | Web app and mock built; no server part | Tài, frontend |
 | 4 | Report fixes that the rating depends on | Found, not fixed | Tài, Khoa, Tuấn |
 
 ## 1. Colour choice and light/dark mode
@@ -94,31 +94,33 @@ A higher rating needs a better score to keep rising, and a stronger partner make
 
 ### Check before showing it to anyone
 
+**Not done yet.** The mock uses two fixed scores, so it proves the screens and the sums, not the judges.
+
 Score 10 saved debates 5 times each, then again with the speaker order swapped. Proposed limit: a speaker's score moves by no more than 5 points. If it moves more, do not release the rating. A harsh or unstable judge would push both speakers' ratings the wrong way.
 
-### Team decision needed
+### Rules this changed
 
-- `DESIGN.md` bans score wording on Profile, and `PRODUCT.md` puts learning ahead of rankings.
+The frontend owner reported the team's full agreement on 2026-12-24. `DESIGN.md` and `PRODUCT.md` now allow a private rating. What they said before, and two documents that still say it:
+
+- `DESIGN.md` banned score wording on Profile, and `PRODUCT.md` puts learning ahead of rankings (still true: nobody is ranked).
 - The progress design (`docs/superpowers/specs/2026-12-04-progress-trends-design.md`) avoids "score" and "rank".
 - `docs/testing/TESTING_PLAN.md` lists rankings/ELO as a stretch goal, not to be started until all MVP acceptance criteria pass.
 
-A private rating with no winners is a smaller change than Elo, but it still changes these rules.
-
 ## 3. Live audience (FR-60)
 
-**Not built.** There is no web, mock or server code for it on any branch. The design and the implementation plan, both dated 2026-12-04, are on `feature/SCRUM-xx-live-audience` and are not merged:
+**The web app and the mock are built; the server part is not.** The design and the implementation plan, both dated 2026-12-04, are on the same branch:
 
 - `docs/superpowers/specs/2026-12-04-live-audience-design.md`
 - `docs/superpowers/plans/2026-12-04-live-audience.md`
 
-What it would do:
+What it does:
 
 - The creator can switch on a separate listener link for up to 5 signed-in people.
 - Listeners get in only if **both** debaters tick a separate consent box.
 - Debaters see who is listening, and either one can stop it at any time.
 - Listeners hear both voices and see typed turns. They cannot speak, type, or see the report.
 
-### Why it was not approved
+### Why the plan was sent back
 
 Tuấn (24125107) reviewed pull request #110 on 2026-12-23 and chose **Changes requested**. The review asks for fixes to the plan. It does not reject the feature itself.
 
@@ -127,19 +129,19 @@ Tuấn (24125107) reviewed pull request #110 on 2026-12-23 and chose **Changes r
 
 Tuấn noted that the first point is a mistake in the plan, not a bug in the app, because the pull request only adds two documents.
 
-**Fixed on the branch on 2026-12-24, waiting for a new review:**
+**Fixed in the plan on 2026-12-24, then built and tested:**
 
 - [x] Handle `CANCELLED`, with end reasons `CANCELLED` and `EXPIRED`.
 - [x] Write the closing message for each, with Back to home.
 - [x] Remove the listener in both cases. No audio is connected before a debate starts.
-- [x] Plan a test for each case.
+- [x] Test each case (`web/tests/room-watch.spec.ts`).
 - [x] Add `docs/requirements/PROJECT_PROPOSAL.md` to the plan's first task.
 
-The pull request closed on 2026-12-24, when the branch it was based on was deleted. The branch needs a new pull request into `pa5`.
+The pull request closed on 2026-12-24, when the branch it was based on was deleted. The work needs a new pull request into `pa5`, and Tuấn has not reviewed the fixes.
 
 ### Other limits
 
-The server work is not agreed with Tài. The plan covers only the web app and the mock, so finishing it would not make the feature work for real users. FR-60 is a Could item, and audience rooms are deferred in the Vision Document.
+Real users cannot use this until Tài builds the server part (N5). FR-60 is a Could item, and audience rooms are deferred in the Vision Document.
 
 ## 4. Report fixes needed first
 
@@ -152,9 +154,9 @@ The server work is not agreed with Tài. The plan covers only the web app and th
 ## Suggested order
 
 1. Report fixes (section 4).
-2. Colours and light/dark mode. This does not depend on anything else here.
-3. The judge check, then the team decision on the rating.
-4. The debate rating, if both go well.
-5. Live audience, once the plan is approved and Tài agrees the server part.
+2. Review and merge the web branch. Listeners and the rating stay hidden until the server sends them.
+3. The judge check.
+4. The rating's server part, only if the check passes.
+5. The live audience's server part.
 
 Each feature updates its specs before code and gets its own Jira issue and branch.

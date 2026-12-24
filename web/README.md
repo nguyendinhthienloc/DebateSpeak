@@ -56,6 +56,7 @@ server rewrites. Browser back/forward, page titles and focus follow navigation.
 | `#/rooms/new` | Create a room |
 | `#/rooms/:id` | One room in every state: invite, agree, live debate, wrap up, closed |
 | `#/join/:code` | Invite dialog over Home |
+| `#/watch/:code` | Listener link dialog over Home |
 | `#/profile` | Profile (real when signed in, sample otherwise) |
 | `#/account/appearance` | Main colour and light or dark mode, kept in this browser (signed in) |
 | `#/account/sessions` | Active sessions (signed in) |
@@ -104,7 +105,8 @@ code. Real email/password changes require the documented backend endpoints.
 
 The backend on `pa5` has every auth and account endpoint and the rooms core
 (create, join, ready, end, typed turns, LiveKit token). What the frontend calls
-beyond that is in [API_CONTRACT.md](API_CONTRACT.md), questions 1 to 9. For the AI
+beyond that is in [API_CONTRACT.md](API_CONTRACT.md), "Backend work needed" (N1 to N6),
+which includes listeners and the debate rating. For the AI
 parts (captions, transcript, report, progress), [AI_HANDOFF.md](AI_HANDOFF.md) says
 who sends what and how to check an answer with `npm run check:contract`.
 

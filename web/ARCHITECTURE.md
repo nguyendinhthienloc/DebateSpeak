@@ -79,6 +79,7 @@ stateDiagram-v2
 | `useTypedTurns` | Typed turns: loads, sends, asks for new ones every 5 s or when the partner's browser says so |
 | `usePoint` | Points of information: offer, accept, decline, 15 seconds |
 | `useExtension` | The one request for 2 more minutes |
+| `useAnswer` | One yes or no about listeners: the answer on its way, and whether it failed |
 | `useMicCheck` | The lobby microphone test. It stays in the browser |
 | `useTrackLevel` | Loudness of a track that is already open |
 | `useTopics`, `useDebates` | The motions, and the debate history a page at a time |
@@ -98,7 +99,7 @@ React's own: `useState`, `useEffect`, `useRef`, `useCallback`, `useId`, `useSync
 | Server is the authority | Room status, clock, sides, roles | The browser shows a snapshot and asks for changes. Admin pages hide links, but the server must refuse |
 | Check every quote | `shownFeedback` in `feedback.ts` | A note whose quote is not in the transcript, letter for letter, is left out and counted. It proves the words, not that the criticism is right |
 | Check every answer | `isRoomSnapshot` and the others in `contracts.ts` | A wrong answer becomes an error message, not a broken screen |
-| Hidden until the server sends it | `extension`, `can_report`, `captions`, `has_transcript`, `report_status`, `flagged` | The frontend can merge before the backend without dead buttons |
+| Hidden until the server sends it | `extension`, `can_report`, `captions`, `has_transcript`, `report_status`, `flagged`, `audience`, `rated`, `rating` | The frontend can merge before the backend without dead buttons |
 | State lifted to the shared parent | `setup` in `App`, the report draft in `RoomPage` | Browsing motions, or the debate ending, loses no input |
 | Cancel on leave | `AbortController` in effects | An old answer never changes a new screen |
 
