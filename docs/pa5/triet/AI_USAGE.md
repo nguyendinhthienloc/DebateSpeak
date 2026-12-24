@@ -1,6 +1,6 @@
 # AI Usage Report — PA5 — Nguyễn Bảo Minh Triết
 
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Role: Frontend & WebRTC/Audio Lead
 
@@ -9,7 +9,7 @@ Role: Frontend & WebRTC/Audio Lead
      Tuấn merges the five files into docs/pa5/AI_USAGE_REPORT.md (SCRUM-88). -->
 
 ## 1. Usage log
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 One row per task. If you used no AI for a task, write "None" under Tool.
 
@@ -24,13 +24,13 @@ One row per task. If you used no AI for a task, write "None" under Tool.
 | 2026-12-24 | Claude Code (Claude Opus 5.6) | Colours and light/dark mode, live audience, debate rating (web app and mock) | Wrote the plan, specs, code and tests | Chose the four colours with blue as default; asked for a plan before code; asked for a rating based on performance, not only on winning | Playwright tests and the mock walkthrough, run by Claude Code |
 | 2026-12-24 | Claude Code (Claude Opus 5.6), with subagents | Bug search in the web app | Several agents tested the app separately; Claude Code fixed the web faults and listed the server faults for Tài | Asked for the search and for fixes | Of 572 web tests, 571 passed; the last one was corrected and then passed. A typed and a voice debate ran on the full Docker stack, without AI or speech keys |
 | 2026-12-24 | Claude Code (Claude Opus 5.6) | Check of Tài's backend | Ran the backend tests and the new endpoints, and wrote 7 faults into `web/API_CONTRACT.md` (N9) | — | Real PostgreSQL 16 and LiveKit, with a stand-in for the analysis service |
-| 2026-12-24 | Claude Code (Claude Opus 5.6) | Contribution sheet and this file | Estimated my task hours, partly from my Git history, added commit links, and drafted this file from my Claude Code session records | Asked for a total of about 70 hours and entered the hours myself | — |
+| 2026-12-24 | Claude Code (Claude Opus 5.6) | Contribution sheet and this file | Estimated my task hours, partly from my Git history, added commit links, and drafted this file from my Claude Code session records | My final total in the sheet is 35 hours, a group estimate based on about 30 minutes a day | — |
 | 2026-12-24 | Claude Code (Claude Opus 5.6) | SCRUM-86, SCRUM-87: demo script and my reflection | Drafted `DEMO_SCRIPT.md` and the reflection in my `TODO.md` | Asked for simple words and a guide of what to do; gave the facts about my own work | The button names were checked against the web code; the demo is not rehearsed yet |
 
 The commit messages for this work do not name an AI tool, by team rule (`CLAUDE.md`). This file is the record.
 
 ## 2. Key prompts
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Two or three prompts that mattered most.
 
@@ -41,13 +41,13 @@ Two or three prompts that mattered most.
 | "Spawn some subagents, individually check for potential bugs or fatal errors on the web for 20 minutes, then fix them." | One fatal fault and about 30 smaller ones | Web faults fixed except four minor ones; server faults passed to Tài |
 
 ## 3. Spec Kit
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 - Artifacts I worked on (`specs/...`): none changed in PA5. I used `specs/006-fg03-rooms/` as the source for my test cases. My designs for this sprint are in `docs/superpowers/specs/`, not in Spec Kit.
 - What AI generated and what was corrected: the generated room spec used `stance: AFFIRMATIVE`, a `WAITING` state and the invite code `DEB-8A3F`. The app uses `side: FOR`, `LOBBY` and an 8-character code. The corrections, also drafted with Claude Code, are in the refinement log of `docs/pa5/test_cases/triet_frontend_flows.md`.
 
 ## 4. Mistakes and limits
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 - Where AI was wrong, and how it was found:
   - The web code written with AI passed its tests but had a fatal fault: with browser translation on, choosing an option blanked the whole app. The bug search on 24 December found it.
@@ -61,9 +61,9 @@ Two or three prompts that mattered most.
   - Reviewed the frontend visually.
 
 ## 5. Confirmation
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 - [x] I reviewed all AI output listed here and can explain it.
 - [x] This report is complete and accurate.
 
-Confirmed by: [Nguyen Bao Minh Triet, 24/12/2026]
+Confirmed by: Nguyễn Bảo Minh Triết, 2026-12-24

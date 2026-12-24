@@ -1,11 +1,11 @@
 # AI Usage Report — PA5 — Nguyễn Hồng Tấn Tài
 
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 Role: Backend & Real-Time Media Lead
 
 ## 1. Usage log
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 | Date | Tool and model | Task (Jira / PR) | What AI did | What I changed or rejected | How I checked it |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@ My commits in PA5:
 - [88bf1d6](https://github.com/nguyendinhthienloc/DebateSpeak/commit/88bf1d6) and [b5c184f](https://github.com/nguyendinhthienloc/DebateSpeak/commit/b5c184f) (24 December): report, audience and sign-in fixes, tests and API documents, PR #124.
 
 ## 2. Key prompts
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 | Prompt (short) | Result | Used as is, edited or rejected |
 |---|---|---|
@@ -32,19 +32,19 @@ My commits in PA5:
 | "Suggest at least 10 backend test cases covering auth, room/report API authorization, retry limits, and privacy/deletion behavior." | Returned a structured list of functional and negative test cases | Edited — removed duplicates and customized payloads/assertions to actual DebateSpeak routes |
 
 ## 3. Spec Kit
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 - Artifacts I worked on (`specs/...`): none changed in my PA5 commits. I updated `web/API_CONTRACT.md`, `docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md` and `docs/requirements/PROJECT_PROPOSAL.md`.
 - What AI generated and what I corrected: AI helped draft initial API contract descriptions and payload examples. I corrected field names, Redis job payload conventions, authorization rules, and error codes to match the shared backend contract and Sprint 5 implementation.
 
 ## 4. Mistakes and limits
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 - Where AI was wrong, and how I found out: AI initially proposed generic Redis payload fields and omitted strict ownership checks on report retry/deletion endpoints. I caught both issues when cross-checking against the team's worker contract and running unauthorized-access tests locally.
 - What I did without AI, and why: Final database migration verification, real-time/Redis integration debugging, end-to-end API testing, and final authorization decisions were done manually because AI did not have live access to our local Docker/Redis state or final team review decisions.
 
 ## 5. Confirmation
-*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: pending | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Hồng Tấn Tài (24125078)*
 
 - [x] I reviewed all AI output listed here and can explain it.
 - [x] This report is complete and accurate.

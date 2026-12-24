@@ -1,6 +1,6 @@
 # PA5 Demo Script and Guide
 
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Jira: SCRUM-86. Status: **draft, not rehearsed yet**. The demo takes about 15 minutes. There are no slides. All five members speak.
 
@@ -11,7 +11,7 @@ Jira: SCRUM-86. Status: **draft, not rehearsed yet**. The demo takes about 15 mi
 - If something breaks, go to section 5. Do not try to fix it in front of the teacher.
 
 ## 1. Before the demo
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 ### The day before
 
@@ -49,7 +49,7 @@ Then open `http://localhost:5173`.
 **Why two headsets?** With one microphone, both windows hear the same voice, and the app writes the words under both names. If you have only one, press **Mute** in the window of the person who is not speaking.
 
 ## 2. Time plan
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 | Step | Time | Part | Speaker | Laptop | Features |
 |---|---|---|---|---|---|
@@ -65,7 +65,7 @@ Then open `http://localhost:5173`.
 One person who is not speaking watches the clock and gives a sign when one minute is left in each step.
 
 ## 3. The script
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 ### Step 1. Introduction – Lộc (1:30)
 
@@ -179,7 +179,7 @@ If the new report from step 3 is ready now, open it for a few seconds. It shows 
 > "DebateSpeak helps learners speak with a real person and see exactly what to improve. Thank you. We are happy to answer your questions."
 
 ## 4. What to show and what not to show
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Checked on 24 December. Lộc updates the decision after the last merge.
 
@@ -195,7 +195,7 @@ Checked on 24 December. Lộc updates the decision after the last merge.
 If the teacher asks about one of these, tell the truth: "This part is not finished yet."
 
 ## 5. If something goes wrong
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Wait no more than **20 seconds**, then use the backup.
 
@@ -212,7 +212,7 @@ Wait no more than **20 seconds**, then use the backup.
 Always say when you show something that was prepared or recorded. Never show a sample report from the mock app as a real AI report.
 
 ## 6. Questions the teacher may ask
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 | Question | Short answer | Who |
 |---|---|---|

@@ -28,7 +28,7 @@ Jira marks all 23 issues Done. This table follows the repository instead: Done m
 | Triết | SCRUM-81 | Frontend test cases and E2E | Done | PR #112; 27 of 29 cases run |
 | Triết | SCRUM-86 | Demo script | To Do | `DEMO_SCRIPT.md` is not in the repository |
 | Tài | SCRUM-73, 74 | Schema, transcript storage, job dispatch, report and moderation APIs | Done | Merge `e5fbb0b`; code committed by Khoa |
-| Tài | SCRUM-82 | Backend API cases | Done | 18 cases, committed by Khoa; review pending |
+| Tài | SCRUM-82 | Backend API cases | Done | 18 cases, committed by Khoa; reviewed by Lộc |
 | Khoa | SCRUM-70 | Specs for FG-05 and FG-06 | Done | PR #119 |
 | Khoa | SCRUM-72 | Transcription worker and speech metrics | Done | PR #120; trial with two people pending |
 | Khoa | SCRUM-83 | Speech test cases | Done | PR #121; 14 of 16 cases run |

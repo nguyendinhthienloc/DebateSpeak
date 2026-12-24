@@ -1,6 +1,6 @@
 # Test Cases — Frontend flows: create a room, and from a debate to its report
 
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending, Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Jira: SCRUM-81. Format and IDs: [TEST_PLAN.md §4](../TEST_PLAN.md#4-test-case-format-and-ids).
 
@@ -15,7 +15,7 @@ How to run: from `web/`, `npm run test:e2e` for `web/tests/`, and
 the build and lint.
 
 ## 1. UC-03-01 — Create debate room
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending, Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Source: [UC-03-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-03-01--create-debate-room), the
 [room flow design](../../superpowers/specs/2026-11-19-room-flow-design.md), and the Spec Kit cases in
@@ -43,7 +43,7 @@ Source: [UC-03-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-03-01--create-debate-
 | TC-03-01-17 | The room is really stored | Backend on `pa5` running ([DEV_GUIDE.md §7](../../../web/DEV_GUIDE.md)); seeded learner | Create a room in the browser; reload; call `GET /api/v1/rooms/{id}` with the learner's token | — | After the reload the same invite shows; the API answers `LOBBY` with one participant, an 8-character code and `expires_at` 30 minutes after creation | Manual | New (UC special requirement) |
 
 ## 2. From a debate to its report (UC-10-01, UC-05-02, UC-10-03, UC-10-04)
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending, Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Source: [UC-10-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-10-01--review-personalized-learning-report) and the use cases
 named in each row, and the report shapes in [web/API_CONTRACT.md](../../../web/API_CONTRACT.md). These pages are built
@@ -66,7 +66,7 @@ the mock's sample report, which no AI wrote. TC-10-01-07 is the run against a re
 | TC-10-01-07 | A real report passes the page's own checks | SCRUM-74 report API and at least one analysis part merged; one debate played on the real backend | Run `npm run check:contract -- --api <server>/api/v1 --email <learner> --room-id <id>` ([AI_HANDOFF.md §5](../../../web/AI_HANDOFF.md#5-check-your-answer-before-the-pr)); open the report in the browser | — | No `!` lines; the report shows every part the server sent as ready | Manual | New |
 
 ## 3. Refinement log
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending, Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 | Case | Generated source | What was wrong or missing | Change |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Mismatches between `specs/006-fg03-rooms/` and the code (stance, `WAITING`, `DEB
 for the doc sync (SCRUM-90). This file does not edit that spec.
 
 ## 4. Execution record
-*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending, Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
 Run on 2026-12-04 at the top of `feature/SCRUM-81-frontend-test-cases`, with `node scripts/review.mjs`: build, lint,
 454 Playwright tests in `web/tests/` and 10 in the walk, all passed. This is a run against fixed answers and the mock;
