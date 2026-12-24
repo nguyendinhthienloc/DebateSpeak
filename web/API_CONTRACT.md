@@ -1,7 +1,9 @@
 # Room API contract (FG-03, FG-04)
 
-What the backend needs to build next. The room screens are finished and call
-every endpoint below; their tests mock them. `api/authify` has none of them yet.
+The room screens are finished and call every endpoint below; their tests mock
+them. `api/authify` implements the core room endpoints. Backend support for
+conceding and free-flow time extensions is approved and is being added; the
+other debate-control proposals below are not approved.
 
 - Shapes the UI accepts: `src/rooms/contracts.ts`. Calls: `src/rooms/api.ts`.
 - Behaviour and wording: [room flow spec](../docs/superpowers/specs/2026-11-19-room-flow-design.md).
@@ -55,7 +57,8 @@ Snapshot (all ids are strings, times UTC ISO-8601):
   "end_reason": null, "ended_by": null, "server_now": "2026-11-19T10:00:00Z",
   "participants": [
     { "user_id": "d817…", "display_name": "Linh", "side": "FOR", "is_creator": true, "ready": false, "input": null }
-  ]
+  ],
+  "extension": null
 }
 ```
 
@@ -110,11 +113,13 @@ is analysed like speech. After saving, the UI sends a LiveKit data message
 `{"seq":n}` on topic `turn`, so the partner fetches it at once; it also polls
 every 5 s.
 
-## Proposed: debate controls (2026-11-29, not built)
+## Debate controls
 
-Not called by the UI yet, except `CONCEDED` (built on `feature/SCRUM-xx-concede`) and
-`extension` (built on `feature/SCRUM-xx-extend-time`). Design: [debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
-Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agreed until Tài confirms.
+The backend behavior for conceding and free-flow extensions was approved on
+2026-12-24. The frontend already calls these endpoints. Report, moderation and
+history rows remain proposals and are not part of this implementation. Design:
+[debate controls](../docs/superpowers/specs/2026-11-29-debate-controls-design.md).
+Change log: `docs/pa4/Changes.md` §5.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- | --- |
@@ -130,39 +135,25 @@ Change log: `docs/pa4/Changes.md` §5. Backend owner: Tài; nothing here is agre
   A request expires after 20 s; from then on every read returns it as `DECLINED`. One request per room,
   whatever the answer. Accepting adds 120 to `duration_seconds`, which moves the end time.
   The field must be present (`null` before any request): the UI offers more time only when it is.
+- Extension requests are allowed only in `LIVE` `FREE_FLOW`, after the 3-second
+  countdown, with more than 15 seconds remaining. Only the other participant may
+  accept or decline, and only while the request is pending and unexpired.
 - `reason` for reports: `HARASSMENT`, `HATE`, `SEXUAL`, `OTHER`; `note` up to 500 characters.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
 - No server change: soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
-### Questions for Tài
+### Implementation requirements
 
-Open until Tài answers here or in the PR. Nothing below is agreed yet.
-
-1. **Can `POST /rooms/{id}/end` accept `CONCEDED`?** (asked 2026-12-03, FR-64)
-   - **Why:** a debater who is persuaded can only press End today, which is stored
-     the same as walking out. The wrap-up cannot tell the partner what happened, and
-     the argument feedback (FG-07), which tracks concessions, loses this one.
-   - **Change:** in `RoomService.end`, add `"CONCEDED"` to the accepted reasons, and
-     set `ended_by` for it as for `MANUAL`. `end_reason` is `varchar(16)`, so there is
-     no migration. Please add a test for both sides' snapshot.
-   - **Until then:** the server refuses the reason. The UI says "Conceding did not work.
-     The debate is still on, and you can still end it." Merge the frontend with or
-     after the backend change, so the button never ships broken.
-
-2. **Can free flow get `POST /rooms/{id}/extension`?** (asked 2026-12-03, FR-63)
-   - **Why:** a good argument is cut off at 00:00. The server owns the clock, so two
-     debaters who both want to finish have no way to add time, and the browser must not
-     do it alone.
-   - **Change:** three nullable columns on `RoomEntity` (who asked, status, expiry; `ddl-auto=update` adds them);
-     the `extension` field in the snapshot; and the endpoint, under the same row lock and
-     `applyTime` as `end`. `REQUEST`: `LIVE`, `FREE_FLOW`, countdown over, more than 15 s left,
-     no earlier request. `ACCEPT` and `DECLINE`: the other debater, before the expiry.
-     Anything else is 409. `ACCEPT` adds 120 to `durationSeconds`; `applyTime` already ends
-     the room from it, so the timer needs no change. Please test a late accept and a second request.
-   - **Until then:** the snapshot has no `extension` field, so the UI never offers it.
-     This frontend can merge first.
+- `CONCEDED` is accepted only for a participant in a `LIVE` room and sets
+  `ended_by` to the participant who conceded. It records no winner or score.
+- The extension state is persisted on the room and serialized on every snapshot.
+  Expired pending requests read as `DECLINED`; requests cannot be repeated.
+- Serialize extension actions under the room row lock. Invalid state, duplicate
+  requests, a requester's own response, and late responses return 409.
+- Add backend tests for both participants' concede snapshots, extension request,
+  accept and duration change, decline, expiry, duplicate requests and late accepts.
 
 ## Check against the frontend
 

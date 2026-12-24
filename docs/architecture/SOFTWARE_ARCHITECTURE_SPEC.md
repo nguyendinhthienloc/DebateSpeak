@@ -230,8 +230,8 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-17 | Moderators/Admins can review reports and force-close rooms. | S | 4 |
 | FR-61 | In timed turns, the off-turn voice debater is soft-muted by their own browser during Opening, Rebuttal and Closing, with a 5-second warning; a debater who muted themselves stays muted when their turn returns. *Proposed 2026-11-29.* | S | 4 |
 | FR-62 | In timed turns, the off-turn debater can offer one Point of information per opponent Opening or Rebuttal turn; if the turn holder accepts, the offerer may speak for 15 seconds or send one typed turn. *Proposed 2026-11-29.* | S | 4 |
-| FR-63 | In free flow, either debater can ask for 2 more minutes, one request per debate in all; the time is added only if the other debater accepts. *Proposed 2026-11-29.* | S | 4 |
-| FR-64 | Either debater can end the debate by conceding the motion. The room records `end_reason = CONCEDED` and who conceded; no winner, loss or ranking is recorded. *Proposed 2026-11-29.* | S | 4 |
+| FR-63 | In free flow, either debater can ask for 2 more minutes, one request per debate in all; the time is added only if the other debater accepts. *Approved 2026-12-24.* | S | 4 |
+| FR-64 | Either debater can end the debate by conceding the motion. The room records `end_reason = CONCEDED` and who conceded; no winner, loss or ranking is recorded. *Approved 2026-12-24.* | S | 4 |
 
 ### FG-04 Real-Time Audio Communication
 
@@ -311,7 +311,7 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-53 | Export report as PDF. | C | — |
 | FR-54 | Admins can process data-deletion requests and apply retention policies. | M | 4 |
 
-**Traceability:** 64 requirements: 34 Must, 17 Should, 13 Could (stretch). FR-61 to FR-64 were added on 2026-11-29 as proposed Should items (debate controls) and are not built. FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
+**Traceability:** 64 requirements: 34 Must, 17 Should, 13 Could (stretch). FR-61 to FR-64 were added on 2026-11-29 as debate controls; FR-63 and FR-64 were approved for backend implementation on 2026-12-24, while FR-61 and FR-62 remain proposed. FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
 
 **Long-term goals (not yet requirements; each needs its own FR set and spec review before work starts):**
 - **LT-1 Multi-debater rooms in two teams:** more than two debaters per room, organised as two teams with turn-taking. This replaces the two-person capacity rule in FR-11 and changes the consent model (N-party consent), stance assignment (FR-10) and transcription cost.

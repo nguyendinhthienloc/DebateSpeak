@@ -20,6 +20,9 @@ public class RoomEntity {
     @Column(name = "ended_at") private Instant endedAt;
     @Column(name = "end_reason", length = 16) private String endReason;
     @Column(name = "ended_by") private UUID endedBy;
+    @Column(name = "extension_requested_by") private UUID extensionRequestedBy;
+    @Column(name = "extension_status", length = 16) private String extensionStatus;
+    @Column(name = "extension_expires_at") private Instant extensionExpiresAt;
     public RoomEntity() { }
     public UUID getId(){return id;} public void setId(UUID v){id=v;} public String getCode(){return code;} public void setCode(String v){code=v;}
     public String getStatus(){return status;} public void setStatus(String v){status=v;} public String getTopicId(){return topicId;} public void setTopicId(String v){topicId=v;}
@@ -28,4 +31,7 @@ public class RoomEntity {
     public Instant getExpiresAt(){return expiresAt;} public void setExpiresAt(Instant v){expiresAt=v;} public Instant getStartedAt(){return startedAt;} public void setStartedAt(Instant v){startedAt=v;}
     public Instant getEndedAt(){return endedAt;} public void setEndedAt(Instant v){endedAt=v;} public String getEndReason(){return endReason;} public void setEndReason(String v){endReason=v;}
     public UUID getEndedBy(){return endedBy;} public void setEndedBy(UUID v){endedBy=v;}
+    public UUID getExtensionRequestedBy(){return extensionRequestedBy;} public void setExtensionRequestedBy(UUID v){extensionRequestedBy=v;}
+    public String getExtensionStatus(){return extensionStatus;} public void setExtensionStatus(String v){extensionStatus=v;}
+    public Instant getExtensionExpiresAt(){return extensionExpiresAt;} public void setExtensionExpiresAt(Instant v){extensionExpiresAt=v;}
 }

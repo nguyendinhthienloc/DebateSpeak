@@ -106,6 +106,15 @@ public class RoomController {
         return rooms.end(current(header), id, request);
     }
 
+    @PostMapping("/rooms/{id}/extension")
+    public RoomResponses.Snapshot extension(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @PathVariable UUID id,
+            @RequestBody RoomRequests.Extension request
+    ) {
+        return rooms.extension(current(header), id, request);
+    }
+
     @PostMapping("/rooms/{id}/token")
     public RoomResponses.LiveKit token(
             @RequestHeader(value = "Authorization", required = false) String header,

@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **mixed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) and §4 (Extend time) built in the frontend, backend support for §4 and §5 approved on 2026-12-24, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -111,9 +111,11 @@ Already specified as UC-03-08 (learner) and UC-03-09 (moderator). Placement on t
 - **Empty:** a dashed placeholder like the open seat: "No debates yet. Your first one will appear here."
 - **Rules:** no wins, losses, streaks or scores in the list. A conceded debate shows "Conceded" as how it ended, nothing more.
 
-## API changes (proposed; backend owner Tài)
+## API changes
 
-Full rows go in `web/API_CONTRACT.md` under "Proposed". Summary:
+Full rows are in `web/API_CONTRACT.md`. Backend implementation of Concede
+(FR-64) and Extend time (FR-63) was approved on 2026-12-24. Other API changes in
+that contract remain proposed. Summary:
 
 | Change | Endpoint | Notes |
 |---|---|---|

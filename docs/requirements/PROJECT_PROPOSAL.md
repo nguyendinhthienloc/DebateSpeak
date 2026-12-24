@@ -147,12 +147,10 @@ uses explicitly seeded topics until FG-02 exists; no topic-management API is req
 for this slice. Live audio/transcription/analysis remain full-product requirements;
 Build 1 implementation is scheduled for Sprint 3 (PA3).
 
-**Debate controls — proposed 2026-11-29, not built.** Timed turns soft-mute the
-off-turn speaker in their own browser (a format aid, not a security control); the
-off-turn debater can offer a Point of information; free flow allows one 2-minute
-extension both debaters accept; either debater can concede the motion, with no
-winner or ranking recorded; abuse reports (FR-16) get a place on the stage; and
-Profile lists debate history (FR-50). New requirements FR-61 to FR-64. Details:
+**Debate controls — scope update 2026-12-24.** FR-63 (a single mutually accepted
+2-minute free-flow extension) and FR-64 (conceding without recording a winner or
+ranking) are approved for backend implementation. Soft turn mute, Point of
+information, reports and debate history remain separately scoped. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
 

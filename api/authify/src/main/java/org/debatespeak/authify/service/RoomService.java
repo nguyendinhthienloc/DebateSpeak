@@ -317,10 +317,62 @@ public class RoomService {
         if (!"LIVE".equals(room.getStatus())) {
             throw conflict("invalid_room_state");
         }
-        if (request == null || !Set.of("MANUAL", "DISCONNECT").contains(request.reason())) {
+        if (request == null || request.reason() == null
+                || !Set.of("MANUAL", "DISCONNECT", "CONCEDED").contains(request.reason())) {
             throw validation("reason");
         }
-        end(room, request.reason(), "MANUAL".equals(request.reason()) ? user.getId() : null, now);
+        end(room, request.reason(), Set.of("MANUAL", "CONCEDED").contains(request.reason()) ? user.getId() : null, now);
+        return snapshot(room, now);
+    }
+
+    @Transactional
+    public RoomResponses.Snapshot extension(UserEntity user, UUID id, RoomRequests.Extension request) {
+        RoomEntity room = locked(id);
+        Instant now = Instant.now();
+        applyTime(room, now);
+        RoomParticipantEntity seat = requireSeat(room, user);
+        if (!"LIVE".equals(room.getStatus())) {
+            throw conflict("room_not_live");
+        }
+        if (request == null || request.action() == null) {
+            throw validation("action");
+        }
+
+        String action = request.action().trim().toUpperCase(Locale.ROOT);
+        switch (action) {
+            case "REQUEST" -> {
+                Instant startsAt = room.getStartedAt();
+                Instant endsAt = startsAt == null ? null : startsAt.plusSeconds(room.getDurationSeconds());
+                if (!"FREE_FLOW".equals(room.getFormat())
+                        || startsAt == null
+                        || now.isBefore(startsAt)
+                        || !endsAt.minusSeconds(15).isAfter(now)
+                        || room.getExtensionStatus() != null) {
+                    throw conflict("extension_unavailable");
+                }
+                room.setExtensionRequestedBy(seat.getUserId());
+                room.setExtensionStatus("PENDING");
+                room.setExtensionExpiresAt(now.plusSeconds(20));
+            }
+            case "ACCEPT", "DECLINE" -> {
+                Instant expiresAt = room.getExtensionExpiresAt();
+                if (!"PENDING".equals(room.getExtensionStatus())
+                        || expiresAt == null
+                        || !expiresAt.isAfter(now)
+                        || seat.getUserId().equals(room.getExtensionRequestedBy())) {
+                    throw conflict("extension_unavailable");
+                }
+                if ("ACCEPT".equals(action)) {
+                    room.setDurationSeconds(room.getDurationSeconds() + 120);
+                    room.setExtensionStatus("ACCEPTED");
+                } else {
+                    room.setExtensionStatus("DECLINED");
+                }
+            }
+            default -> throw validation("action");
+        }
+
+        rooms.save(room);
         return snapshot(room, now);
     }
 
@@ -443,11 +495,29 @@ public class RoomService {
                 r.getEndReason(),
                 r.getEndedBy(),
                 now,
-                ps
+                ps,
+                extensionSnapshot(r)
+        );
+    }
+
+    private RoomResponses.Extension extensionSnapshot(RoomEntity room) {
+        if (room.getExtensionStatus() == null) {
+            return null;
+        }
+        return new RoomResponses.Extension(
+                room.getExtensionRequestedBy(),
+                room.getExtensionStatus(),
+                room.getExtensionExpiresAt()
         );
     }
 
     private void applyTime(RoomEntity r, Instant now) {
+        if ("PENDING".equals(r.getExtensionStatus())
+                && r.getExtensionExpiresAt() != null
+                && !r.getExtensionExpiresAt().isAfter(now)) {
+            r.setExtensionStatus("DECLINED");
+            rooms.save(r);
+        }
         if ("LOBBY".equals(r.getStatus()) && !r.getExpiresAt().isAfter(now)) {
             end(r, "EXPIRED", null, now);
         } else if ("LIVE".equals(r.getStatus())
