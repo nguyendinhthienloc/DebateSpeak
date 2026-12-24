@@ -36,7 +36,7 @@ export default function App() {
   const path = useRoute();
   const route = routes.find(item => item.path === path);
   const dynamic = matchDynamicRoute(path);
-  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : dynamic?.kind === 'feedback' ? 'Feedback report' : 'Page not found');
+  const title = route?.label ?? (dynamic?.kind === 'join' ? 'Join a room' : dynamic?.kind === 'watch' ? 'Listen to a debate' : dynamic?.kind === 'room' ? 'Room' : dynamic?.kind === 'transcript' ? 'Transcript' : dynamic?.kind === 'feedback' ? 'Feedback report' : 'Page not found');
   const main = useRef<HTMLElement>(null);
   // Kept here so browsing the motions does not lose the other choices.
   const [setup, setSetup] = useState(defaultSetup);
@@ -71,18 +71,17 @@ export default function App() {
   }, [expired]);
 
   // A signed-out visitor with an invite signs in first, then comes back to it.
-  const inviteCode = dynamic?.kind === 'join' ? dynamic.code : undefined;
+  const invitePath = dynamic?.kind === 'join' || dynamic?.kind === 'watch' ? `/${dynamic.kind}/${dynamic.code}` : undefined;
   useEffect(() => {
-    if (!inviteCode || session || restoring) return;
-    rememberInvite(inviteCode);
+    if (!invitePath || session || restoring) return;
+    rememberInvite(invitePath);
     window.location.hash = '/sign-in';
-  }, [inviteCode, session, restoring]);
+  }, [invitePath, session, restoring]);
 
   function signedIn(response: TokenResponse) {
     setSession(response);
     setRegisteredUser(undefined);
-    const invite = takeInvite();
-    window.location.hash = invite ? `/join/${invite}` : '/home';
+    window.location.hash = takeInvite() ?? '/home';
   }
 
   function signOut() {

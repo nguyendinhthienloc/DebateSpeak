@@ -4,16 +4,22 @@ import { installFakeAudio } from './fakeAudio';
 export const roomId = '6f1c2a9e-4b7d-4c8e-9a1f-2d3e4f5a6b7c';
 export const linhId = 'd817b684-08e9-49c0-806a-a045fb7f060c';
 export const samId = '3a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d';
+export const maiId = 'b5e6f7a8-9b0c-4d1e-8f2a-3b4c5d6e7f80';
 
 const people = {
   Linh: { id: linhId, email: 'linh@example.com' },
   Sam: { id: samId, email: 'sam@example.com' },
+  Mai: { id: maiId, email: 'mai@example.com' },
 } as const;
 
 export const linhSeat = { user_id: linhId, display_name: 'Linh', side: 'FOR', is_creator: true, ready: false, input: null };
 export const samSeat = { user_id: samId, display_name: 'Sam', side: 'AGAINST', is_creator: false, ready: false, input: null };
 
-/** Restores a session for Linh or Sam on page load through a mocked refresh call. */
+/** The `audience` field of a room whose creator allows listeners. */
+export const audience = (overrides: Record<string, unknown> = {}) =>
+  ({ allowed: true, code: 'W4TC8HXZ', cap: 5, consent: {}, stopped_by: null, listeners: [], ...overrides });
+
+/** Restores a session for Linh, Sam or Mai on page load through a mocked refresh call. */
 export async function signInAs(page: Page, name: keyof typeof people) {
   const user = { ...people[name], display_name: name, cefr_level: 'B1', created_at: '2026-11-12T08:00:00Z' };
   await page.route('**/api/v1/auth/refresh', route => route.fulfill({

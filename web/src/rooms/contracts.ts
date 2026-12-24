@@ -42,6 +42,10 @@ export interface RoomSnapshot {
   has_transcript?: boolean;
   /** The feedback report of a finished debate. Missing means the server makes none. */
   report_status?: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+  /** Read it through `audienceOf`. Missing means the server has no listeners, and nothing about them is offered. */
+  audience?: unknown;
+  /** The caller listens to this room and has no seat in it. */
+  viewer?: 'LISTENER';
 }
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -56,6 +60,51 @@ export function isRoomSnapshot(value: unknown): value is RoomSnapshot {
   return isRecord(value) && typeof value.id === 'string' && typeof value.motion === 'string'
     && roomStatuses.includes(value.status as RoomStatus)
     && Array.isArray(value.participants) && value.participants.every(isParticipant);
+}
+
+/** People who listen to a live debate (FR-60). A listener whose account is gone has no name. */
+export interface AudienceListener { user_id: string; display_name: string | null }
+export interface Audience {
+  allowed: boolean;
+  code: string | null;
+  cap: number;
+  /** By user id. Before the start it holds only the caller's own answer. */
+  consent: Record<string, boolean | null>;
+  /** The debater who stopped it, for the rest of the debate. */
+  stopped_by: string | null;
+  listeners: AudienceListener[];
+}
+
+const isTextOrNull = (value: unknown) => value === null || typeof value === 'string';
+
+/** The room's audience, or `undefined` when the server sends none or one that cannot be trusted. */
+export function audienceOf(room: RoomSnapshot): Audience | undefined {
+  const { audience } = room;
+  return isRecord(audience) && typeof audience.allowed === 'boolean' && isTextOrNull(audience.code) && typeof audience.cap === 'number'
+    && isRecord(audience.consent) && Object.values(audience.consent).every(answer => answer === null || typeof answer === 'boolean')
+    && isTextOrNull(audience.stopped_by)
+    && Array.isArray(audience.listeners) && audience.listeners.every(person => isRecord(person) && typeof person.user_id === 'string' && isTextOrNull(person.display_name))
+    ? audience as unknown as Audience : undefined;
+}
+
+export function bothAgreed(audience: Audience, room: RoomSnapshot): boolean {
+  return room.participants.length === 2 && room.participants.every(person => audience.consent[person.user_id] === true);
+}
+
+/** What a listener code shows before listening. `room_id` is set only when the caller debates in that room. */
+export interface WatchPreview {
+  room_id: string | null;
+  motion: string;
+  format: RoomFormat;
+  duration_seconds: number;
+  debaters: string[];
+  state: 'OPEN' | 'FULL' | 'CLOSED';
+}
+
+export function isWatchPreview(value: unknown): value is WatchPreview {
+  return isRecord(value) && isTextOrNull(value.room_id) && typeof value.motion === 'string' && typeof value.duration_seconds === 'number'
+    && Array.isArray(value.debaters) && value.debaters.every(name => typeof name === 'string')
+    && ['OPEN', 'FULL', 'CLOSED'].includes(value.state as string);
 }
 
 /** Reasons for an abuse report, with the words people see. */

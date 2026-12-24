@@ -1,7 +1,7 @@
 import { clearSession, getAccessToken } from '../auth/session';
 import { isFeedback, type Feedback } from './feedback';
 import { isProgress, type Progress } from './progress';
-import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn } from './contracts';
+import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, isWatchPreview, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn, type WatchPreview } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -83,6 +83,24 @@ export function lookupRoom(code: string, signal: AbortSignal): Promise<RoomPrevi
 
 export function joinRoom(code: string, signal: AbortSignal): Promise<RoomSnapshot> {
   return request('/rooms/join', 'POST', isRoomSnapshot, signal, { code });
+}
+
+/** The creator allows listeners, or takes that back, before the debate. */
+export function setAudience(id: string, allowed: boolean, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/audience`, 'PUT', isRoomSnapshot, signal, { allowed });
+}
+
+/** One debater's own answer. During the debate, `false` stops every listener for good. */
+export function setAudienceConsent(id: string, consent: boolean, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/audience/consent`, 'PUT', isRoomSnapshot, signal, { consent });
+}
+
+export function lookupWatch(code: string, signal: AbortSignal): Promise<WatchPreview> {
+  return request('/rooms/watch/lookup', 'POST', isWatchPreview, signal, { code });
+}
+
+export function watchRoom(code: string, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request('/rooms/watch', 'POST', isRoomSnapshot, signal, { code });
 }
 
 export function cancelRoom(id: string, signal: AbortSignal): Promise<RoomSnapshot> {

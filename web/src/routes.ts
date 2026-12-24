@@ -24,35 +24,35 @@ export const routes = [
 
 export type RoutePath = typeof routes[number]['path'];
 
-export type DynamicRoute = { kind: 'room'; roomId: string } | { kind: 'join'; code: string } | { kind: 'transcript'; roomId: string } | { kind: 'feedback'; roomId: string };
+export type DynamicRoute = { kind: 'room'; roomId: string } | { kind: 'join' | 'watch'; code: string } | { kind: 'transcript'; roomId: string } | { kind: 'feedback'; roomId: string };
 
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
-/** Room pages (`/rooms/:id`), transcripts (`/transcripts/:id`), feedback reports (`/feedback/:id`) and invite links (`/join/:code`). Anything else is a static route or not found. */
+/** Room pages (`/rooms/:id`), transcripts (`/transcripts/:id`), feedback reports (`/feedback/:id`), invite links (`/join/:code`) and listener links (`/watch/:code`). Anything else is a static route or not found. */
 export function matchDynamicRoute(path: string): DynamicRoute | undefined {
   const [, first, second, extra] = path.split('/');
   if (extra !== undefined || !second) return undefined;
   if (first === 'rooms' && uuid.test(second)) return { kind: 'room', roomId: second.toLowerCase() };
   if (first === 'transcripts' && uuid.test(second)) return { kind: 'transcript', roomId: second.toLowerCase() };
   if (first === 'feedback' && uuid.test(second)) return { kind: 'feedback', roomId: second.toLowerCase() };
-  if (first === 'join') {
+  if (first === 'join' || first === 'watch') {
     const code = normalizeInviteCode(second);
-    return code ? { kind: 'join', code } : undefined;
+    return code ? { kind: first, code } : undefined;
   }
   return undefined;
 }
 
-// An invite opened while signed out, kept in memory only so it never reaches storage.
+// The path of an invite or listener link opened while signed out, kept in memory only so it never reaches storage.
 let pendingInvite: string | undefined;
 
-export function rememberInvite(code: string) {
-  pendingInvite = code;
+export function rememberInvite(path: string) {
+  pendingInvite = path;
 }
 
 export function takeInvite(): string | undefined {
-  const code = pendingInvite;
+  const path = pendingInvite;
   pendingInvite = undefined;
-  return code;
+  return path;
 }
 
 function subscribe(onChange: () => void) {
