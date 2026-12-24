@@ -1,7 +1,7 @@
 import { useSession } from '../../auth/session';
 import { setAudienceConsent } from '../../rooms/api';
 import { audienceOf, bothAgreed, type RoomSnapshot } from '../../rooms/contracts';
-import { useAnswer } from './AudienceControls';
+import { useAnswer } from '../../rooms/useAnswer';
 
 /**
  * Who is listening, and the one press that stops it for the rest of the debate. Nothing shows when only one debater

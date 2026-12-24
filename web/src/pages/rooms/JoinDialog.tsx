@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionLink } from '../../components/ui';
 import { joinRoom, lookupRoom, RoomApiError } from '../../rooms/api';
-import type { RoomPreview } from '../../rooms/contracts';
+import { lengthLine, type RoomPreview } from '../../rooms/contracts';
 import './rooms.css';
 
 type State =
@@ -17,9 +17,8 @@ function failure(reason: unknown): State {
 }
 
 function terms(preview: RoomPreview) {
-  const length = preview.format === 'TIMED_TURNS' ? 'Timed turns · about 7 min' : `Free flow · ${Math.round(preview.duration_seconds / 60)} min`;
   const sides = preview.stance_mode === 'CREATOR_PICKS' ? `${preview.creator_name} picked a side. You take the other.` : 'Sides are assigned at random.';
-  return [length, sides];
+  return [lengthLine(preview), sides];
 }
 
 /** The invite, shown as a modal over Home. Closing it in any way returns to `#/home`. */

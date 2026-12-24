@@ -21,6 +21,12 @@ export type AudioEvent =
 export type DeviceKind = 'audioinput' | 'audiooutput';
 export interface AudioDevice { id: string; label: string }
 
+/** How the call is doing, with the words people see. */
+export type Connection = 'connecting' | 'good' | 'poor' | 'lost';
+export const connectionText: Record<Connection, string> = {
+  connecting: 'Connecting audio…', good: 'Connected', poor: 'Weak connection', lost: 'Connection lost. Reconnecting…',
+};
+
 /** Whether this browser can send the partner's voice to a chosen speaker (not Safari). */
 export function canChooseSpeaker(): boolean {
   return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;

@@ -219,6 +219,10 @@ export interface RoomPreview {
   stance_mode: 'RANDOM' | 'CREATOR_PICKS';
 }
 
+/** The format and length, in words. */
+export const lengthLine = ({ format, duration_seconds }: Pick<RoomPreview, 'format' | 'duration_seconds'>) =>
+  format === 'TIMED_TURNS' ? 'Timed turns · about 7 min' : `Free flow · ${Math.round(duration_seconds / 60)} min`;
+
 export function isRoomPreview(value: unknown): value is RoomPreview {
   return isRecord(value) && typeof value.motion === 'string' && typeof value.creator_name === 'string';
 }

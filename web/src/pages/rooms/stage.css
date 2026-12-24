@@ -88,6 +88,8 @@
 .level-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .stage-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .2); }
+.listening-line { font-weight: 700; }
+.listening-line + .dock-connection { margin-left: auto; }
 .dock-connection { font-size: var(--type-label); color: rgb(255 255 255 / .8); }
 .dock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 /* Beside the connection line, so the dock's own buttons never move. */

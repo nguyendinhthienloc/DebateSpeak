@@ -1,13 +1,13 @@
 import { Settings } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
 import { endRoom, getMediaToken } from '../../rooms/api';
-import { captionHoldMs, nextCaptions, type Caption, type Captions } from '../../rooms/captions';
-import { countdownLeft, formatClock, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
+import { captionHoldMs, nextCaptions, type Captions } from '../../rooms/captions';
+import { countdownLeft, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases, turnTime } from '../../rooms/clock';
 import { emptyReport, type Participant, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
-import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
-import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../rooms/spotlight';
+import { connectionText, createDebateAudio, type Connection, type DebateAudio } from '../../rooms/debateAudio';
+import { initialSpotlight, nextSpotlight } from '../../rooms/spotlight';
 import { useExtension } from '../../rooms/useExtension';
 import { pointSeconds, usePoint } from '../../rooms/usePoint';
 import { useTypedTurns } from '../../rooms/useTypedTurns';
@@ -17,39 +17,11 @@ import { SideTag } from './InviteView';
 import { MicLevel, PartnerLevel } from './LevelMark';
 import { NoMicNotice } from './NoMicNotice';
 import { ReportForm } from './ReportForm';
+import { Spotlight, StageClock } from './StageParts';
 import { TypePanel } from './TypePanel';
 import './stage.css';
 
-type Connection = 'connecting' | 'good' | 'poor' | 'lost';
-const connectionText: Record<Connection, string> = {
-  connecting: 'Connecting audio…', good: 'Connected', poor: 'Weak connection', lost: 'Connection lost. Reconnecting…',
-};
 const partnerWaitMs = 60_000;
-const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-function Spotlight({ spot, room, me, idle, markFor, captionOf }: {
-  spot: SpotlightState; room: RoomSnapshot; me?: Participant; idle: string; markFor: (person: Participant) => ReactNode;
-  captionOf: (id: string) => Caption | undefined;
-}) {
-  const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
-  if (spot.mode === 'idle' || people.length === 0) {
-    return <div className="spotlight"><p className="spot-open">{idle}</p></div>;
-  }
-  return <div className={`spotlight${spot.mode === 'both' ? ' spotlight-both' : ''}`}>
-    {people.map(person => { const caption = spot.mode === 'typed' ? undefined : captionOf(person.user_id); return <div className="spot-person" key={person.user_id}>
-      <p className="spot-label">
-        {person.side && <SideTag side={person.side} />}
-        <span>{spot.mode === 'quiet' ? 'Quiet' : spot.mode === 'typed' ? 'Typed' : 'Speaking'}</span>
-        {person === me && <span className="spot-you">You</span>}
-        {(spot.mode === 'speaking' || spot.mode === 'both') && markFor(person)}
-      </p>
-      <p className="spot-name" data-testid="spotlight-name">{person.display_name}</p>
-      {spot.mode === 'typed' && <p className="spot-text" data-testid="spotlight-text">{spot.text}</p>}
-      {/* Never a live region: a screen reader must not talk over the debate. */}
-      {caption && <p className="spot-caption" data-testid="spotlight-caption" data-final={caption.final}><span>{caption.text}</span></p>}
-    </div>; })}
-  </div>;
-}
 
 /** The 15 seconds of an accepted point, draining. Seconds are read on focus, never announced one by one. */
 function PointBar({ left }: { left: number }) {
@@ -306,23 +278,12 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   };
   const notTranscribing = room.captions === 'UNAVAILABLE';
 
-  let start = 0;
   return <div className={`stage${panelOpen ? ' stage-with-panel' : ''}`}>
    <div className="stage-col">
     <StageBar className="stage-head">
       <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : notTranscribing ? 'Live · Not transcribing · Audio not saved' : room.captions === 'ON' ? 'Live · Transcribing · Audio not saved' : 'Live · Audio not saved'}</p>
     </StageBar>
-    <div className="stage-clock">
-      <div className="clock-bar" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={room.duration_seconds}
-        aria-valuenow={left} aria-valuetext={`${formatClock(left)} left`}>
-        <span className="clock-fill" style={{ width: `${(left / room.duration_seconds) * 100}%` }} />
-        {timed && timedPhases.slice(0, -1).map((phase, index) => {
-          start += phase.seconds;
-          return <span key={index} className="clock-tick" style={{ left: `${(start / room.duration_seconds) * 100}%` }} />;
-        })}
-      </div>
-      <span className="clock-digits" data-testid="clock-digits">{formatClock(left)}</span>
-    </div>
+    <StageClock room={room} left={left} />
     {turn && <p className="turn-line" data-testid="turn-line">{turn.phase.label} · {holderOf(turn.phase.side)} · {turnTime(turn.turnLeft)}</p>}
     <p className="sr-only" role="status">{phaseNews}</p>
     <p className="sr-only" role="status">{askText || moreText}</p>
@@ -405,7 +366,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
-        {partner && <PartnerVolume name={partner.display_name} value={volume}
+        {partner && <PartnerVolume label={`${partner.display_name}'s volume`} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
         {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
         {room.can_report && partner && <button type="button" className="action action-text report-open"

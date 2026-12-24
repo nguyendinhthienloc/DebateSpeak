@@ -30,12 +30,12 @@ function DevicePicker({ label, kind, devices, value, onPick }: {
   </div>;
 }
 
-/** The partner's loudness, 0 to 100 in steps of 5. */
-export function PartnerVolume({ name, value, onChange }: { name: string; value: number; onChange: (value: number) => void }) {
+/** The loudness of the other voices, 0 to 100 in steps of 5. */
+export function PartnerVolume({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const field = useId();
   return <div className="field">
     <div className="volume-label">
-      <label htmlFor={field}>{name}&apos;s volume</label>
+      <label htmlFor={field}>{label}</label>
       <span className="small">{value}%</span>
     </div>
     <input id={field} className="volume-range" type="range" min={0} max={100} step={5} value={value}

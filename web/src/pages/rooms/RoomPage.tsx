@@ -5,6 +5,7 @@ import type { ReportState, RoomSnapshot } from '../../rooms/contracts';
 import { fatal, useRoom } from '../../rooms/useRoom';
 import { AgreeView } from './AgreeView';
 import { InviteView } from './InviteView';
+import { ListenerView } from './ListenerView';
 import { LiveStage } from './LiveStage';
 import { RoomNotice } from './RoomNotice';
 import { WrapUp } from './WrapUp';
@@ -27,7 +28,9 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
   if (room && !firstRoom) setFirstRoom(room);
   // Opening the page on a debate already under way means a reload or a return: rejoin muted.
   const rejoined = firstRoom?.status === 'LIVE' && countdownLeft(firstRoom, Date.parse(firstRoom.server_now)) === 0;
-  const staged = room?.status === 'LIVE' || room?.status === 'ENDED';
+  const listening = room?.viewer === 'LISTENER';
+  // A listener's view turns the stage on by itself, only while it shows one.
+  const staged = !listening && (room?.status === 'LIVE' || room?.status === 'ENDED');
   useEffect(() => { onStage(staged); }, [staged, onStage]);
   useEffect(() => () => onStage(false), [onStage]);
   const [report, setReport] = useState<ReportState>();
@@ -52,7 +55,8 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
   }
 
   return <div data-testid="room-view" data-status={room.status}>
-    {room.status === 'CANCELLED' ? <Closed room={room} userId={session?.user.id} />
+    {listening ? <ListenerView room={room} onStage={onStage} />
+      : room.status === 'CANCELLED' ? <Closed room={room} userId={session?.user.id} />
       : room.status === 'LOBBY' ? <InviteView room={room} onChange={apply} partnerLeft={partnerLeft} />
       : room.status === 'READY' ? <AgreeView room={room} onChange={apply} onLeft={() => setLeft(true)} onMicChoice={setMicId} />
       : room.status === 'LIVE' ? <LiveStage room={room} onChange={apply} rejoined={rejoined} deviceId={micId} report={report} onReport={setReport} />
