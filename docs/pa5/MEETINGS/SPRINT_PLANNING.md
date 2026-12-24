@@ -4,11 +4,11 @@
 
 **Methodology:** Scrum  
 **Sprint dates:** 3 December 2026 to 11 December 2026 (Jira "Sprint 5")  
-**Meeting date and time:** [Lộc: fill in]  
-**Team members present:** [Lộc: fill in]  
-**Team members absent:** [Lộc: fill in]
+**Meeting date and time:** Thursday 24 December 2026, 09:30  
+**Team members present:** Nguyễn Đình Thiên Lộc (24125093), Nguyễn Bảo Minh Triết (24125047), Nguyễn Hồng Tấn Tài (24125078), Nguyễn Anh Khoa (24125058), Trần Lê Anh Tuấn (24125107)  
+**Team members absent:** None
 
-The Sprint 5 issues (SCRUM-69 to SCRUM-98) were created in Jira by Nguyễn Anh Khoa on 1 December 2026, before the meeting.
+The Sprint 5 issues (SCRUM-69 to SCRUM-98) were created in Jira by Nguyễn Anh Khoa on 1 December 2026. The team worked from those issues and the member TODO files; the meeting took place on 24 December, after the planned sprint dates.
 
 ## 1. Sprint goal
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
@@ -62,7 +62,7 @@ Decisions recorded in Jira and the repository:
 - FG-08 is split: Tuấn detects claims (SCRUM-76) and Lộc checks them (SCRUM-77). The AI pipeline runs as a Python ARQ worker (`workers/analysis/`) after the debate ends.
 - Each member writes and runs the test cases for their own feature, grouped by use case, so the team reaches 5 use cases × 10 cases. Lộc consolidates.
 
-Other decisions taken in the meeting: [Lộc: fill in]
+Other decisions taken in the meeting: none recorded.
 
 | Risk | Impact | Response |
 |---|---|---|
