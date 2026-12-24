@@ -1,0 +1,31 @@
+Trần Lê Anh Tuấn (24125107) | AI Orchestrator & Analysis Lead
+DebateSpeak | 2026-12-24 | 24 commits by Git author, including merges
+Local snapshot of branches, remote-tracking branches and tags. Stashes excluded.
+git log --branches --remotes --tags --date-order --format=%H%x09%aI%x09%an%x09%s
+Authors: Trần Lê Anh Tuấn, Trần Lê Anh Tuấn (24125107), tuantran2406
+
+Commit	Author date	Git author	Subject
+f641c771c3b95404cd63489482eec7e255640de3	2026-12-23T18:14:23+07:00	tuantran2406	Merge pull request #112 from nguyendinhthienloc/feature/SCRUM-81-frontend-test-cases
+9b4a46453e9e6c1d9d1e03bd0127b1527903e9f9	2026-12-23T18:14:14+07:00	tuantran2406	Merge pull request #111 from nguyendinhthienloc/feature/SCRUM-xx-ai-handoff
+870e86e32d8ed08c237b92395ccb92c77e4ac032	2026-12-15T00:17:21+07:00	tuantran2406	Merge pull request #97 from nguyendinhthienloc:feature/SCRUM-89-weekly-report
+8379b0e65c5a84acd90f14e023004596b02adaa9	2026-12-15T00:17:12+07:00	tuantran2406	Merge pull request #91 from nguyendinhthienloc:feature/SCRUM-87-reflective-report
+8d8941a9f5a21646abbd5dd1d6887675cd124f4c	2026-12-15T00:17:03+07:00	tuantran2406	Merge pull request #95 from nguyendinhthienloc:feature/SCRUM-85-test-report
+d23880e95ec7b261ea207fe2ae4fdfdcf99a2fa6	2026-12-14T16:58:18+07:00	Trần Lê Anh Tuấn (24125107)	fix(SCRUM-84): complete grounded coach contracts and live verification
+f3ddfe77d28b34b7ff1858afe5bccf171bc06412	2026-12-14T16:18:02+07:00	Trần Lê Anh Tuấn (24125107)	fix(SCRUM-84): bound DeepSeek thinking and record live-provider failures
+d4530e7801e65e55640b88fb98bd69f9102ccd62	2026-12-10T23:40:30+07:00	Trần Lê Anh Tuấn (24125107)	test(SCRUM-84): add correctness cases and current verification evidence
+a3f9719c48d6a587b574d8acd7c8f68508c15e1e	2026-12-10T23:29:59+07:00	Trần Lê Anh Tuấn (24125107)	feat(SCRUM-75,76): deliver grounded analysis and durable reports
+53b703edca6f4aee4a813c5d289b858283f67fdd	2026-12-10T23:27:48+07:00	Trần Lê Anh Tuấn (24125107)	chore(SCRUM-76): import the SCRUM-77 fact-check dependency
+e83808bf238aa1e34d0a10c42386b8a453e5acf7	2026-12-10T23:27:36+07:00	Trần Lê Anh Tuấn (24125107)	docs(SCRUM-71): specify grounded AI analysis contracts
+d81ddc64b50965d91b5c40e50b6bf225ba7b204f	2026-11-28T13:31:50+07:00	tuantran2406	Merge pull request #80 from nguyendinhthienloc/feature/SCRUM-64-speckit-fg03-fg04
+d86968e8a3cb61a39f7582b92d2925c1fb8b538b	2026-11-27T08:50:21+07:00	tuantran2406	Merge pull request #71 from nguyendinhthienloc/feature/SCRUM-63-fg04-livekit-frontend
+29a0d4ed8ade561dd150a4089b67dcd86fcfc84b	2026-11-25T18:58:08+07:00	Trần Lê Anh Tuấn (24125107)	docs: revise PA4 use cases (SCRUM-54)
+3d3c3f895991bae3717ed0b5f0f34ffefd22dc57	2026-11-19T16:51:11+07:00	Trần Lê Anh Tuấn (24125107)	Merge pull request #69 from nguyendinhthienloc/feature/SCRUM-53-ui-refresh
+ca553456789cb08576978126260e6d90846e8bab	2026-11-14T15:00:24+07:00	Trần Lê Anh Tuấn	feat(SCRUM-49): refine account UI and attach review evidence
+71af9b5161d58580d5e58596bfe2b4ce9c6ea793	2026-11-11T08:51:09+07:00	tuantran2406	Merge pull request #23 from nguyendinhthienloc/feature/SCRUM-42-loc-todo-update
+c34e5ca54d355b8da2181f2b2029d122fb68006e	2026-11-11T08:51:05+07:00	tuantran2406	Merge pull request #22 from nguyendinhthienloc/feature/SCRUM-40-pa3-doc-corrections
+d4f47019da3299771b262a2478ad8aad6dba9955	2026-11-10T11:08:13+07:00	Trần Lê Anh Tuấn	feat(pa3): add room lifecycle, use cases and grounding guard
+7647d95639d106df1c57050cbcad4dc01399ac2f	2026-10-29T18:19:31+07:00	tuantran2406	Merge pull request #10 from nguyendinhthienloc/feature/vision-document
+3f5af08adfe47dc6c45f083af89b2c0a39be30e6	2026-10-29T11:47:53+07:00	tuantran2406	Merge pull request #11 from nguyendinhthienloc/feature/triet-spec-kit-training
+a881e5ce3565527ae790440d25558b18676d4a85	2026-10-29T11:19:32+07:00	Trần Lê Anh Tuấn	docs(SCRUM-20): add initial PA2 Project Plan (24125107)
+332c53fcd2015fcf8c2216e7fea7d1680d35acbf	2026-10-27T21:50:15+07:00	tuantran2406	Merge pull request #6 from nguyendinhthienloc/feature/vision-document
+0aaa390f1831fe63228cb74597f58b774a972241	2026-10-27T17:23:20+07:00	Trần Lê Anh Tuấn	docs(SCRUM-19): define Gate G1 Build 1 contract (24125107)

@@ -48,4 +48,4 @@ A merged PR is Done; an open PR is In Review; otherwise the Jira status is used.
 ## 5. Jira board
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Screenshot: `screenshots/jira-board.png` [Lộc: add at the sprint review].
+[Jira work items across all sprints, 24 December 2026](screenshots/jira-board.png). The view lists 73 items. All 23 PA5 items (SCRUM-69 through SCRUM-91) are marked Done. SCRUM-44 and SCRUM-45 remain To Do.
