@@ -25,6 +25,7 @@ One row per task. If you used no AI for a task, write "None" under Tool.
 | 2026-12-24 | Claude Code (Claude Opus 5.6), with subagents | Bug search in the web app | Several agents tested the app separately; Claude Code fixed the web faults and listed the server faults for Tài | Asked for the search and for fixes | Of 572 web tests, 571 passed; the last one was corrected and then passed. A typed and a voice debate ran on the full Docker stack, without AI or speech keys |
 | 2026-12-24 | Claude Code (Claude Opus 5.6) | Check of Tài's backend | Ran the backend tests and the new endpoints, and wrote 7 faults into `web/API_CONTRACT.md` (N9) | — | Real PostgreSQL 16 and LiveKit, with a stand-in for the analysis service |
 | 2026-12-24 | Claude Code (Claude Opus 5.6) | Contribution sheet and this file | Estimated my task hours, partly from my Git history, added commit links, and drafted this file from my Claude Code session records | Asked for a total of about 70 hours and entered the hours myself | — |
+| 2026-12-24 | Claude Code (Claude Opus 5.6) | SCRUM-86, SCRUM-87: demo script and my reflection | Drafted `DEMO_SCRIPT.md` and the reflection in my `TODO.md` | Asked for simple words and a guide of what to do; gave the facts about my own work | The button names were checked against the web code; the demo is not rehearsed yet |
 
 The commit messages for this work do not name an AI tool, by team rule (`CLAUDE.md`). This file is the record.
 
