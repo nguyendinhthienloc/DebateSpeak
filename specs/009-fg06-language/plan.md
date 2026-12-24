@@ -77,15 +77,15 @@ workers/
 ├── transcription/
 │   └── metrics.py                 # Pure-Python FG-06 deterministic speech metrics (SCRUM-72)
 └── analysis/
-    ├── coaches.py            # FG-06 Language Coach stage (SCRUM-75)
+    └── language_coach/            # FG-06 Language Coach stage (SCRUM-75)
         ├── __init__.py
-    ├── models.py             # Pydantic schemas matching web/contract/feedback.json
-    ├── prompts.py             # CEFR-conditioned prompts + <transcript> injection delimiters
-    └── pipeline.py               # Chunking, LLM call, 1x repair retry, grounding, score clamping
+        ├── schemas.py             # Pydantic schemas matching web/contract/feedback.json
+        ├── prompts.py             # CEFR-conditioned prompts + <transcript> injection delimiters
+        └── stage.py               # Chunking, LLM call, 1x repair retry, grounding, score clamping
 
 tests/unit/
 ├── test_speech_metrics.py         # Deterministic metrics & null-handling tests (SCRUM-72)
-└── test_analysis_coach_contracts.py         # Grounding, CEFR caps, unclear exclusion, injection tests (SCRUM-75 / 84)
+└── test_language_coach.py         # Grounding, CEFR caps, unclear exclusion, injection tests (SCRUM-75 / 84)
 ```
 
 ---
@@ -97,7 +97,7 @@ tests/unit/
    - Implemented as pure functions taking validated speaker segments, `WordTiming` lists, and VAD silence intervals.
    - Guard against `0` denominators (e.g., `speaking_time_ms == 0` or `words < 50` for MATTR) by returning `None` (`null` in JSON).
    - Context-aware filler matcher: treat `"uh"`/`"um"` unconditionally as fillers; apply positional/punctuation heuristics for `"like"` and `"so"` so legitimate lexical usage is not over-counted.
-2. **Language Coach Stage (`workers/analysis/coaches.py`)**:
+2. **Language Coach Stage (`workers/analysis/language_coach/stage.py`)**:
    - Pre-filter: drop segments with `flagged == True`; mask or skip notes targeting character ranges overlapping `unclear` spans.
    - Process speaker segments in ~300-word chunks (`temperature <= 0.2`) using `LLMAdapter.complete_json()`.
    - Map validated candidate notes into `FeedbackItem` objects (`kind="language"`) and run `ground_feedback(candidates, final_segments)` from `api/app/domain/grounding.py`.
