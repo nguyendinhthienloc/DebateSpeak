@@ -1,7 +1,7 @@
 # SCRUM-82 — Backend API and privacy checks
 
 Backend owner Nguyễn Hồng Tấn Tài (24125078), Backend & Real-Time Media Lead.
-Assigned reviewer Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead. Review pending.
+Reviewed by Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead.
 
 ## Automated execution log
 
