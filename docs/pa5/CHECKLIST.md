@@ -7,15 +7,23 @@ One row per file: file path, owner, completeness (missing / draft / complete).
 | # | File | Owner | Status |
 |---|---|---|---|
 | 1 | `docs/pa5/TEST_PLAN.md` | Lộc | Complete |
-| 2 | `docs/pa5/test_cases/loc_factcheck_security.md` | Lộc | Complete |
+| 2 | `docs/pa5/test_cases/loc_factcheck_security.md` | Lộc | Draft |
 | 3 | `docs/pa5/test_cases/triet_frontend_flows.md` | Triết | Draft |
 | 4 | `docs/pa5/test_cases/khoa_stt_pipeline.md` | Khoa | Draft |
-| 5 | `docs/pa5/test_cases/tai_backend_api.md` | Tài | Missing |
-| 6 | `docs/pa5/test_cases/tuan_ai_analysis.md` | Tuấn | Missing |
+| 5 | `docs/pa5/test_cases/tai_backend_api.md` | Tài | Draft |
+| 6 | `docs/pa5/test_cases/tuan_ai_analysis.md` | Tuấn | Draft |
 | 7 | `docs/pa5/TEST_EXECUTION_REPORT.md` | Lộc | Draft |
 | 8 | `docs/pa5/BUG_REPORT.md` | Lộc | Draft |
 | 9 | `docs/pa5/WEEKLY_REPORT.md` | Lộc | Draft |
 | 10 | `docs/pa5/REFLECTIVE_REPORT.md` | Lộc | Draft |
 | 11 | `docs/pa5/AI_USAGE_REPORT.md` | Tuấn | Missing |
 | 12 | `docs/pa5/DEMO_SCRIPT.md` | Triết | Missing |
-| 13 | Architecture and spec docs synced to final code (SCRUM-90) | Khoa | Missing |
+| 13 | Architecture and spec docs synced to final code (SCRUM-90) | Khoa | Draft |
+| 14 | `docs/pa5/MEETINGS/SPRINT_PLANNING.md` | Lộc | Complete |
+| 15 | `docs/pa5/MEETINGS/SPRINT_REVIEW.md` | Lộc | Draft |
+| 16 | `docs/pa5/screenshots/jira-board.png` | Lộc | Complete |
+| 17 | `docs/pa5/loc/AI_USAGE.md` | Lộc | Draft |
+| 18 | `docs/pa5/triet/AI_USAGE.md` | Triết | Missing |
+| 19 | `docs/pa5/tai/AI_USAGE.md` | Tài | Missing |
+| 20 | `docs/pa5/khoa/AI_USAGE.md` | Khoa | Missing |
+| 21 | `docs/pa5/tuan/AI_USAGE.md` | Tuấn | Missing |

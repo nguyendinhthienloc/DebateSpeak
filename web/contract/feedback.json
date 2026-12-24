@@ -1,0 +1,235 @@
+{
+  "motion": "Cities should ban private cars from the centre",
+  "can_retry": false,
+  "summary": {
+    "status": "READY",
+    "judge": "Debate Judge v1",
+    "evaluators": 1,
+    "text": "Your position was clear from the first line. Your strongest point, the health cost, rested on a number with no source, and Sam never had to answer it.",
+    "scores": [
+      {
+        "name": "ARGUMENT_QUALITY",
+        "score": 62,
+        "reason": "Two points, one developed with a reason.",
+        "contested": false
+      },
+      {
+        "name": "RELEVANCE",
+        "score": 85,
+        "reason": "Every line was about the motion.",
+        "contested": false
+      },
+      {
+        "name": "EVIDENCE",
+        "score": 40,
+        "reason": "One number, with no source.",
+        "contested": false
+      },
+      {
+        "name": "REASONING",
+        "score": 58,
+        "reason": "The link from pollution to a ban was left for the listener to make.",
+        "contested": false
+      },
+      {
+        "name": "REBUTTAL",
+        "score": 55,
+        "reason": "You answered the night-shift point with a plan.",
+        "contested": false
+      },
+      {
+        "name": "COUNTERARGUMENTS",
+        "score": 45,
+        "reason": "You did not raise an objection before Sam did.",
+        "contested": true
+      }
+    ]
+  },
+  "language": {
+    "status": "READY",
+    "metrics": {
+      "words": 46,
+      "words_per_minute": 112,
+      "fillers_per_100_words": 4.3,
+      "pauses": 3,
+      "longest_pause_ms": 2100,
+      "talk_share": 0.61,
+      "lexical_diversity": 0.74,
+      "words_per_sentence": 15.3
+    },
+    "notes": [
+      {
+        "id": "language-1",
+        "kind": "VOCABULARY",
+        "quote": {
+          "line_id": "line-1",
+          "text": "close it to them"
+        },
+        "problem": "“It” and “them” could mean the centre, the cars or the people.",
+        "repair": "Name both things: “close the centre to cars.”"
+      },
+      {
+        "id": "language-2",
+        "kind": "CLARITY",
+        "quote": {
+          "line_id": "line-5",
+          "text": "Um, the city can, like, pay"
+        },
+        "problem": "Two fillers, “um” and “like”, come before the main idea.",
+        "repair": "Pause in silence instead, then say it whole: “The city can pay for night buses.”"
+      }
+    ],
+    "scores": [
+      {
+        "name": "GRAMMAR",
+        "score": 78,
+        "reason": "Sentences were complete and in the right tense.",
+        "contested": false
+      },
+      {
+        "name": "VOCABULARY",
+        "score": 60,
+        "reason": "Clear words, but “it” and “them” were left unclear.",
+        "contested": false
+      },
+      {
+        "name": "FLUENCY",
+        "score": 55,
+        "reason": "Fillers in the last turn.",
+        "contested": false
+      },
+      {
+        "name": "CLARITY",
+        "score": 63,
+        "reason": "The main claim was easy to follow.",
+        "contested": false
+      }
+    ]
+  },
+  "argument": {
+    "status": "READY",
+    "points": [
+      {
+        "id": "point-1",
+        "quote": {
+          "line_id": "line-1",
+          "text": "we should close it to them"
+        },
+        "outcome": "ANSWERED",
+        "answer": {
+          "line_id": "line-2",
+          "text": "many people need a car to get to work"
+        },
+        "comment": "Sam answered with who would lose out, not with why the centre should stay open."
+      },
+      {
+        "id": "point-2",
+        "quote": {
+          "line_id": "line-2",
+          "text": "many people need a car to get to work"
+        },
+        "outcome": "ANSWERED",
+        "answer": {
+          "line_id": "line-5",
+          "text": "pay for night buses with the parking money"
+        },
+        "comment": "A plan, not a denial: the strongest kind of answer here."
+      },
+      {
+        "id": "point-3",
+        "quote": {
+          "line_id": "line-3",
+          "text": "the health cost is too high"
+        },
+        "outcome": "NO_ANSWER",
+        "answer": null,
+        "comment": ""
+      }
+    ],
+    "notes": [
+      {
+        "id": "argument-1",
+        "kind": "EVIDENCE",
+        "quote": {
+          "line_id": "line-3",
+          "text": "Cars cause forty percent of the air pollution in cities"
+        },
+        "problem": "A number with no source: Sam could not check it, and neither could you.",
+        "repair": "Say where it comes from: “A city report from last year says …”"
+      }
+    ]
+  },
+  "evidence": {
+    "status": "READY",
+    "claims": [
+      {
+        "id": "claim-1",
+        "quote": {
+          "line_id": "line-3",
+          "text": "Cars cause forty percent of the air pollution in cities"
+        },
+        "claim": "Private cars cause about 40% of air pollution in cities.",
+        "verdict": "PARTIALLY_SUPPORTED",
+        "contested": true,
+        "assessments": [
+          {
+            "by": "EVALUATOR",
+            "verdict": "PARTIALLY_SUPPORTED",
+            "confidence": 0.7,
+            "reason": "The source links road traffic to a large share of city air pollution, but the share changes from city to city."
+          },
+          {
+            "by": "SKEPTIC",
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "confidence": 0.55,
+            "reason": "The source counts all road traffic, not only private cars."
+          }
+        ],
+        "sources": [
+          {
+            "title": "Example air quality report",
+            "publisher": "Example Institute",
+            "url": "https://example.org/air-quality",
+            "snippet": "Road traffic is the largest single source of nitrogen dioxide in the cities studied."
+          }
+        ]
+      },
+      {
+        "id": "claim-2",
+        "quote": {
+          "line_id": "line-4",
+          "text": "Buses do not run at night in most small cities."
+        },
+        "claim": "Most small cities have no night buses.",
+        "verdict": "INSUFFICIENT_EVIDENCE",
+        "contested": false,
+        "assessments": [
+          {
+            "by": "EVALUATOR",
+            "verdict": "INSUFFICIENT_EVIDENCE",
+            "confidence": 0.4,
+            "reason": "No source was found that counts night buses in small cities."
+          }
+        ],
+        "sources": []
+      }
+    ]
+  },
+  "practice": {
+    "status": "READY",
+    "drills": [
+      {
+        "id": "drill-1",
+        "title": "Silence, not “um”",
+        "task": "Answer three questions about your city in 20 seconds each. When you need time, stop and breathe instead of saying “um” or “like”.",
+        "note_id": "language-2"
+      },
+      {
+        "id": "drill-2",
+        "title": "Number, then source",
+        "task": "Give two facts you believe about transport. After each one, say where you read it.",
+        "note_id": "argument-1"
+      }
+    ]
+  }
+}

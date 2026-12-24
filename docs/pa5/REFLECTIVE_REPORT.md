@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-04. The team will update them after the demo. Section 5 is written by each member and confirmed by them.
+Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. The team will update them after the demo. Section 5 is written by each member and confirmed by them.
 
 ## 1. Team experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
@@ -16,15 +16,15 @@ Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository,
 
 ### Challenges
 
-- **Uneven contribution in the repository.** Across all branches, Lộc and Triết wrote most commits (133 and 120). Khoa wrote 19, and Tài and Tuấn about 5 each. The raw count understates Tài, whose backend code was merged through PR #78. Still, the gap is real: much of the work, and much of the risk, sat with two people. A missing person on those two would have stopped a sprint.
+- **Uneven contribution in the repository.** On `pa5` at `ea2e66d`, without merges and with `.mailmap` applied, Lộc and Triết wrote most commits (150 and 137). Khoa wrote 39, Tuấn 11 and Tài 5. The raw count understates Tài, whose PA4 backend code was merged through PR #78. Still, the gap is real: much of the work, and much of the risk, sat with two people. A missing person on those two would have stopped a sprint.
 - **A late change of backend stack.** The proposal planned a Python FastAPI backend. On 2026-11-14 the team moved to Java Spring Boot, which Tài knew better. The switch was right for delivery, but the old Python API (`api/app/`) stayed in the repository. CI kept testing it for a sprint, and some diagrams still described it.
-- **Too much scope for the time.** We defined 10 functional groups in PA1. By PA3 we had to cut Build 1 to what FG-03 needed (2026-11-03). Sprint 5 then had to build FG-05 to FG-10 in nine days (2026-12-03 to 12-11). Every AI feature depends on the analysis pipeline, which nobody could start before the schema existed.
-- **Process slips under deadline.** In PA4 a backend commit pushed to a documentation branch deleted all 20 files under `api/app/` (PR #78). PR #81 merged with 7 lint errors because `pa4` did not require green CI. The PA4 demo video was still missing at the sprint review.
+- **Too much scope for the time.** We defined 10 functional groups in PA1. By PA3 we had to cut Build 1 to what FG-03 needed (2026-11-03). Sprint 5 then had to build FG-05 to FG-10 in nine days (2026-12-03 to 12-11). Every AI report depends on the backend schema, which was committed only on 22 December. The last feature branches reached `pa5` on 24 December, 13 days after the planned end.
+- **Process slips under deadline.** In PA4 a backend commit pushed to a documentation branch deleted all 20 files under `api/app/` (PR #78). PR #81 merged with 7 lint errors because `pa4` did not require green CI. The PA4 demo video was still missing at the sprint review. In PA5 the team held its sprint meeting only on 24 December, and Jira showed tasks as Done while their documents were still missing.
 
 ## 2. Spec Kit experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-We used Spec Kit from PA2: a constitution in `.specify/memory/`, then one folder per feature in `specs/` (`001` frontend baseline to `007` FG-04 audio, with `008`–`013` planned for Build 4). Each folder holds `spec.md`, `plan.md`, `tasks.md` and usually `quickstart.md`.
+We used Spec Kit from PA2: a constitution in `.specify/memory/`, then one folder per feature in `specs/` (`001` frontend baseline to `007` FG-04 audio, and `008`–`013` for Build 4). Each folder holds `spec.md`, `plan.md`, `tasks.md` and usually `quickstart.md`.
 
 **Benefits compared with how we worked before**
 
@@ -54,7 +54,7 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 **Limitations we hit**
 
 - **It drafts plans as if they were facts.** The first C4 drafts drew Caddy, WebSocket sync, Redis and the VAD processor as live, and used old state names (`WAITING/IN_DEBATE` instead of `LOBBY/READY/LIVE`). The AI had read planning notes, not merged code.
-- **It acts on the context it is given.** In PA5 an AI planning session first agreed on an FG-08 design (a Spring Boot service with its own UI) before checking Jira. Jira already split FG-08 between Tuấn (claim detection) and Lộc (search and verdicts) and gave the UI to Triết. The plan was changed before any code was written, but only because someone checked.
+- **It acts on the context it is given.** In PA5 an AI planning session first agreed on an FG-08 design (a Spring Boot service with its own UI) before checking Jira. Jira already split FG-08 between Tuấn (claim detection) and Lộc (search and verdicts) and gave the UI to Triết. That version was already coded (PR #93) when the mismatch was found. We closed it and built the agreed stage instead (PR #94).
 - **It does not see the whole branch.** The commit that deleted `api/app/` came from a tool-assisted push to the wrong branch. AI made the change quickly; nobody read `git status` first.
 - **Confident wording.** AI text tends to say "fully", "100%" and "complete". We added a rule to `AGENTS.md` (§8, brutal honesty) and still had to edit these words out of specs and reports.
 
@@ -74,7 +74,9 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 Each member writes 3–5 sentences in their `docs/pa5/<member>/TODO.md` under "Reflection". Lộc copies them here unchanged, and each member confirms their entry before submission.
 
 ### Nguyễn Đình Thiên Lộc (24125093) — DevOps & QA / Fact-Checking Lead
-_Pending._
+_Draft, to be confirmed by Lộc._
+
+In PA5 I set up the sprint documents and the CI for Spring Boot, Python and Playwright, built the FG-08 fact-check stage, and wrote the test plan with 19 fact-check and access-control cases. My first version of FG-08 was a Spring Boot service with its own page. It did not match how Jira had split the work, so I closed it and built the Python stage that the analysis pipeline uses today. My access tests found that a stranger could learn the state of a room, and I fixed that bug. I relied heavily on Claude Code for code, tests and drafts, and I learned to check Jira and the merged code before I let it start. Next time I would hold the sprint meeting in the first days and ask for small merges every week, because most of the backend and speech work reached `pa5` only on the last day.
 
 ### Nguyễn Bảo Minh Triết (24125047) — Frontend & WebRTC/Audio Lead
 _Pending._

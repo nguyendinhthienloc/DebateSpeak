@@ -64,6 +64,7 @@ export function HomePage({ onPickTopic }: { onPickTopic: (topicId: string) => vo
             </button>
           </li>)}
         </ul> : <p className="small" role="status">{failed ? 'Topics could not be loaded. You can still set up a room.' : 'Loading topics…'}</p>}
+        <ActionLink to="/topics" variant="text" className="topics-link">Browse all motions</ActionLink>
       </section>
       <RecentDebates />
     </div>

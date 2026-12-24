@@ -13,8 +13,8 @@ Ensure your `.env` contains valid LiveKit credentials:
 ```env
 # LiveKit Cloud or Local Docker container
 LIVEKIT_URL=wss://your-project.livekit.cloud
-LIVEKIT_API_KEY=devkey
-LIVEKIT_API_SECRET=secret
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
 ```
 
 If running LiveKit locally with Docker:
@@ -24,20 +24,9 @@ docker run --rm -p 7880:7880 -p 7881:7881 -p 7882:7882/udp livekit/livekit-serve
 
 ---
 
-## 2. Token Generation Check (CLI)
+## 2. Token generation check
 
-Verify backend token generation endpoint:
-
-```powershell
-# 1. Sign in to obtain Bearer token
-$loginResp = Invoke-RestMethod -Uri "http://localhost:8080/api/v1/auth/login" -Method Post -ContentType "application/json" -Body '{"email":"user1@example.com","password":"Password123!"}'
-$jwt = $loginResp.access_token
-
-# 2. Request LiveKit room token
-$headers = @{ "Authorization" = "Bearer $jwt" }
-$tokenResp = Invoke-RestMethod -Uri "http://localhost:8080/api/v1/rooms/<room-id>/token" -Method Post -Headers $headers
-Write-Host "LiveKit Token received: " $tokenResp.token
-```
+In browser developer tools inspect the network request after both users have consented and the room becomes LIVE. The client sends an authenticated `POST /api/v1/rooms/{id}/token` to Spring on port 8000. Confirm a 200 response with `token` and `url` without copying either value into logs. A seated user before LIVE receives 409. Missing server configuration returns 503.
 
 ---
 

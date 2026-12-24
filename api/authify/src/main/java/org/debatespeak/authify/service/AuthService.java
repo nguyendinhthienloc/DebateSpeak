@@ -34,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final DebatePrivacy privacy;
 
     public AuthService(
             UserRepository userRepository,
@@ -42,7 +43,7 @@ public class AuthService {
             AccountSuspensionRepository suspensionRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            EmailService emailService
+            EmailService emailService, DebatePrivacy privacy
     ) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
@@ -51,6 +52,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.privacy = privacy;
     }
 
     @PostConstruct
@@ -358,6 +360,7 @@ public class AuthService {
         if (req == null || req.password() == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "invalid_password", "Wrong password");
         }
+        privacy.eraseDebates(user.getId());
         user.setDeletedAt(Instant.now());
         userRepository.save(user);
         revokeAllSessionsForUser(user.getId());

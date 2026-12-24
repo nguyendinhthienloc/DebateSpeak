@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY api/pyproject.toml api/pyproject.toml
 COPY api/app api/app
-RUN pip install --no-cache-dir ./api
+RUN pip install --no-cache-dir ./api "livekit>=1,<2" "websockets>=14,<16"
 
 COPY workers workers
 
