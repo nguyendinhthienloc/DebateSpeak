@@ -121,6 +121,17 @@ pressure mid-debate). Names come from the server; a listener whose account is go
   happened; `GET /rooms/{id}/turns` and `POST /rooms/{id}/token` return 403.
 - Listeners never count toward the two seats, history, reports or transcripts.
 
+Refinements (builder's call, 2026-12-04):
+
+- **Preview.** `POST /rooms/watch/lookup {"code"}` → `{"room_id", "motion", "format", "duration_seconds",
+  "debaters": [names], "state": "OPEN"|"FULL"|"CLOSED"}`, and 404 only for a wrong or expired code.
+  `room_id` is set when the caller is a debater there. The dialog can then name the debaters, even in its errors.
+- **Consent privacy.** Before `LIVE`, `consent` holds only the caller's own entry. Listeners always get `{}`.
+- **A removed listener's view.** After a stop, their `GET /rooms/{id}` still returns the snapshot, with
+  `stopped_by` set, so the page can name who stopped it. This replaces "403 once stopped" above for that one
+  call; `GET /turns` and `POST /token` do answer 403. After `ENDED` they get the `ENDED` snapshot.
+- **A room that never starts.** See "Cancel and expiry" above. `POST /rooms/watch` with the old code returns 404.
+
 ### Frontend changes in outline
 
 - `contracts.ts`: the `audience` and `viewer` fields; `api.ts`: the four calls.

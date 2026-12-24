@@ -117,6 +117,12 @@ on Home. It traps focus, and Esc or Not now returns to `#/home`.
 - Someone already in the room goes straight to it.
 - A signed-out visitor signs in or registers, then returns to the invite.
 
+### Listen (`#/watch/:code`, 2026-12-24, FR-60)
+
+The same dialog over Home for a listener link: both debaters' names, the motion, the terms, **Listen**
+and **Not now**. Listen opens `#/rooms/:id`, which shows a listener a read-only stage. See the
+[live audience design](2026-12-04-live-audience-design.md).
+
 The code may appear in the hash, because a fragment is never sent to the server.
 This replaces the "code is never put in the URL" comment in `HomePage.tsx`.
 
@@ -275,6 +281,11 @@ Rules:
 | Mic blocked | Browser-specific steps to allow it | Try again, type instead, or leave |
 | Partner drops during debate | Sam lost connection. Waiting up to 60 seconds | Resumes, or ends and shows Wrap up |
 | Partner ends the debate | Sam ended the debate | Wrap up |
+| Listener: a debater stops it (FR-60) | Linh stopped sharing this debate | Back to home |
+| Listener: the debate ends | The debate has ended | Back to home |
+| Listener: cancelled while waiting | This debate was cancelled | Back to home |
+| Listener: expired while waiting | This room expired before the debate started | Back to home |
+| Listener: not both agreed at the start | Linh and Sam have not agreed to listeners | Back to home |
 | No motion to choose (2026-12-04, UC-03-01 E1) | There are no motions to choose from yet, so a room cannot be created | Try again, or back to home |
 | Create answer lost or unreadable (2026-12-04, UC-03-01 E4) | We could not confirm the room was created. If it was, it closes by itself in 30 minutes | Try again on purpose; the page never sends it again by itself |
 

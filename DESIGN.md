@@ -239,6 +239,21 @@ Performer and peer review are to be recorded by the branch owner; no approval is
 - **Tokens.** `--ink` is text and edges and changes with the mode. `--pane` is a dark region and
   `--on-accent` is text on the main colour or on a white plate; neither may be replaced by `--ink`.
 
+## Live audience — December 24, 2026
+
+Requirement: FR-60. Nothing here appears unless the server sends `audience`.
+
+- **Offering it.** On Invite, and on Agree for the creator: a quiet switch, "Allow listeners", below the
+  seat invite and visually second to it. When on, it shows the listener code and Copy listener link.
+- **Consent.** A second box under "I agree for this debate", unticked and not needed for Ready. The page
+  never shows the partner's answer.
+- **On the stage.** One line under the motion names who is listening. "Stop listeners" beside it is a text
+  action, never in the dock, where it could be hit mid-sentence. No confirmation; it is final for the debate.
+  When only one debater agreed, there is no line, so neither learns the other's answer.
+- **The listener's stage.** The same stage with the clock, motion and spotlight. The dock has only audio
+  settings and a fixed line: "Listening · you cannot speak", or "Reading · you cannot type".
+- **Endings** use the room notice: what happened, and Back to home.
+
 ## SCRUM-xx debate controls — November 29, 2026 (proposed; built items are marked)
 
 Supersedes older room, motion and layout notes below where they conflict. Requested

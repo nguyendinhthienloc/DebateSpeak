@@ -158,6 +158,11 @@ Profile lists debate history (FR-50). New requirements FR-61 to FR-64. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
 
+**Live audience — added 2026-12-24.** Up to 5 signed-in people can listen to a debate and read its
+typed turns (FR-60). They get in only if both debaters agree, and either debater can stop it at any
+time. The web app and the mock have it; the server part is not built, so real rooms do not offer it.
+Details: `docs/superpowers/specs/2026-12-04-live-audience-design.md`.
+
 **Appearance — added 2026-12-24.** Each person can choose the main colour (Blue by
 default, Red, Yellow or Green) and light mode, dark mode or the device's setting.
 The choice stays in the browser (FR-65). Details: "Appearance" in
