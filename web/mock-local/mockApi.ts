@@ -291,7 +291,7 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   session.last_used_at = iso(now());
 
   if (path === '/users/me' && method === 'GET') return [200, profile(me)];
-  if (path === '/users/me' && method === 'PATCH') { ratingFor(me); Object.assign(me, input); return [200, profile(me)]; }
+  if (path === '/users/me' && method === 'PATCH') { ratingFor(me); Object.assign(me, input, { native_language: (input.native_language ?? me.native_language) || null }); return [200, profile(me)]; }
   if (path === '/users/me' && method === 'DELETE') {
     if (passwords.get(me.id) !== input.password) return fail(403, 'invalid_password');
     endSessions(item => item.user_id === me.id);

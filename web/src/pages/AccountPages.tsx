@@ -250,7 +250,7 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
     event.preventDefault();
     const input = {
       display_name: displayName.trim(),
-      native_language: nativeLanguage.trim() || null,
+      native_language: nativeLanguage.trim(), // empty text clears it; the server ignores null
       goals: goals.split('\n').map(goal => goal.trim()).filter(Boolean),
       cefr_level: level,
     };
