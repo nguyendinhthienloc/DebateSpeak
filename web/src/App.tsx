@@ -5,6 +5,7 @@ import { logout, refresh } from './auth/api';
 import type { TokenResponse, UserResponse } from './auth/contracts';
 import { ProfilePage, RegisterPage, SignInPage } from './pages/AccountPages';
 import { DeleteAccountPage, RequireSession, SessionsPage } from './pages/AccountSettingsPages';
+import { AppearancePage } from './pages/AppearancePage';
 import { AdminUsersPage } from './pages/AdminPage';
 import { AdminReportsPage } from './pages/AdminReportsPage';
 import { AdminTopicsPage } from './pages/AdminTopicsPage';
@@ -127,6 +128,7 @@ export default function App() {
       case '/topics': return <RequireSession title="Motions"><TopicsPage onPickTopic={pickTopic} /></RequireSession>;
       case '/profile':
       case '/profile/history': return <ProfilePage atHistory={path === '/profile/history'} onSignOut={signOut} />;
+      case '/account/appearance': return <RequireSession title="Appearance"><AppearancePage onSignOut={signOut} /></RequireSession>;
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
       case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;
       case '/admin/users': return <RequireSession title="Manage accounts"><AdminUsersPage onSignOut={signOut} /></RequireSession>;

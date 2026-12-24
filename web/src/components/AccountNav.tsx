@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ActionLink } from './ui';
 import { useSession } from '../auth/session';
 
-type AccountPath = '/profile' | '/profile/history' | '/account/sessions' | '/account/delete' | '/admin/users' | '/admin/reports' | '/admin/topics';
+type AccountPath = '/profile' | '/profile/history' | '/account/appearance' | '/account/sessions' | '/account/delete' | '/admin/users' | '/admin/reports' | '/admin/topics';
 
 /** The links shared by every signed-in account page. Delete account stands apart from the everyday ones. */
 export function AccountNav({ current, onSignOut }: { current: AccountPath; onSignOut: () => void }) {
@@ -10,6 +10,7 @@ export function AccountNav({ current, onSignOut }: { current: AccountPath; onSig
   return <nav className="account-menu" aria-label="Account settings">
     <ActionLink to="/profile" variant="text" current={current === '/profile'}>Profile</ActionLink>
     <ActionLink to="/profile/history" variant="text" current={current === '/profile/history'}>Debate history</ActionLink>
+    <ActionLink to="/account/appearance" variant="text" current={current === '/account/appearance'}>Appearance</ActionLink>
     <ActionLink to="/forgot-password" variant="text">Change password</ActionLink>
     <ActionLink to="/account/sessions" variant="text" current={current === '/account/sessions'}>Active sessions</ActionLink>
     {session?.user.role === 'ADMIN' && <ActionLink to="/admin/users" variant="text" current={current === '/admin/users'}>Manage accounts</ActionLink>}

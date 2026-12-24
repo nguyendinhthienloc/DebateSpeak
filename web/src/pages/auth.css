@@ -1,13 +1,13 @@
 /* Auth stage: the welcome page's Ink stage, with the form as a White plate on a Yellow lectern. */
 .auth-stage {
   position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; min-height: 100svh;
-  overflow: clip; color: var(--on-ink); background: var(--ink);
+  overflow: clip; color: var(--on-ink); background: var(--pane);
 }
 /* Podium light: a soft Yellow pool behind the plate (the one sanctioned gradient). */
 .auth-light {
   position: absolute; top: 3rem; left: 50%; z-index: -1; width: min(70rem, 160vw); height: 85%;
   translate: -50% 0; pointer-events: none;
-  background: radial-gradient(ellipse 50% 55% at 50% 55%, rgb(255 208 0 / .3), rgb(255 208 0 / 0));
+  background: radial-gradient(ellipse 50% 55% at 50% 55%, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
 }
 
 .auth-switch { display: flex; flex-wrap: wrap; align-items: center; column-gap: .25rem; color: rgb(255 255 255 / .84); font-size: var(--type-support); }
@@ -100,7 +100,7 @@
 .guide-answer:hover span { border-color: var(--ink); }
 .guide-answer input:checked + span { background: var(--accent); border-color: var(--ink); }
 .guide-answer input:active + span { transform: scale(.98); }
-.guide-answer input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; }
+.guide-answer input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
 .guide-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; }
 .guide-actions > :only-child { grid-column: 1 / -1; }
 .guide-result { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }

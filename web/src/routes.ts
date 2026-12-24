@@ -14,6 +14,7 @@ export const routes = [
   { path: '/topics', label: 'Motions' },
   { path: '/profile', label: 'Profile' },
   { path: '/profile/history', label: 'Debate history' },
+  { path: '/account/appearance', label: 'Appearance' },
   { path: '/account/sessions', label: 'Active sessions' },
   { path: '/account/delete', label: 'Delete account' },
   { path: '/admin/users', label: 'Manage accounts' },
