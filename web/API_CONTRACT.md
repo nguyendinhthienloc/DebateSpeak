@@ -230,6 +230,7 @@ Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, 
 | N6 | Debate rating | Tài, Tuấn | Blocked on the judge stability check; not implemented |
 | N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; verify target PostgreSQL 16 before release |
 | N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
+| N9 | Faults in the N1, N2 and N5 code | Tài | Open; 1 to 4 before the merge |
 
 **N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
 
@@ -355,6 +356,19 @@ N2 and N3 need no database change. PostgreSQL integration coverage verifies that
 | 5 | `PATCH /users/me` with only `cefr_level` erases `native_language` | `AuthService`, profile update | Leave fields that are not sent alone. Until then the page sends both |
 | 6 | A stolen refresh token is refused, but the session is not revoked: the exception rolls the change back | `AuthService.refresh`, "reuse detected" | `noRollbackFor = ResponseStatusException.class`. Do it after 1, or 1 gets worse |
 | 7 | A motion with emoji can be refused below 200 characters | Motion length is counted in UTF-16 units | Count code points |
+
+**N9. Faults in the N1, N2 and N5 code.** Found 2026-12-24 by running `b5c184f` on PostgreSQL 16 with a real LiveKit
+server and a stand-in analysis service. The existing backend tests pass and do not catch these.
+
+| # | What happens | Where | Suggested fix |
+| --- | --- | --- | --- |
+| 1 | A stopped listener stays connected and can still hear the debate. LiveKit answers 401 to every removal, so the stop answers 503 and the retry never succeeds | `RoomService.removeLiveKitListener`: the token has `roomAdmin` without `room` | Add `"room", roomId.toString()` to the grant. With it, LiveKit answered 200 and the listener was out |
+| 2 | A listener's snapshot holds the debate code, so a listener can take the free seat | `RoomService.snapshot` sends `r.getCode()` to everyone | Send `null` when `viewer` is `LISTENER` |
+| 3 | `GET /rooms/{id}/feedback` answers 500 for a debate that was never sent to analysis, such as every PA4 debate | `ReportController.project`: `Set.of(...).contains(null)` throws | Compare with `equals`, as before |
+| 4 | When one debater opens the finished report first, the other's report is not saved. Their history says there is no report until they open it, and it is lost when Redis expires | `ReportController.project` sets the shared session to `READY` or `FAILED` after saving one person's report | Save both reports there, or leave the session state to `AnalysisDispatch.reconcile` |
+| 5 | Retry does nothing when every part failed. The API sends the same `PUT` again, and the analysis service does not queue a job it already has | `ReportController.retry` treats `FAILED` as "never sent" | Call `remote.retry` when the job was accepted before |
+| 6 | After a retry of a partial report, the old saved report is still returned, so the page does not show that it is being written | `ReportController.project` returns the saved report first | Delete the saved report on retry, or ask the service while the state is `ACCEPTED` |
+| 7 | A removed listener can rejoin the LiveKit room with the old token until it expires, up to 5 minutes | `RoomService.liveKitToken` | Shorten the listener token, or keep checking for removed listeners until it has expired |
 
 ### Historical frontend questions
 
