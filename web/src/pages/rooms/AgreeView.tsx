@@ -3,6 +3,7 @@ import { useSession } from '../../auth/session';
 import { clearReady, leaveRoom, setReady } from '../../rooms/api';
 import type { Participant, RoomSnapshot } from '../../rooms/contracts';
 import { useMicCheck, type MicStatus } from '../../rooms/useMicCheck';
+import { ListenerAccess, ListenerConsent } from './AudienceControls';
 import { SideTag } from './InviteView';
 import { NoMicNotice } from './NoMicNotice';
 
@@ -94,6 +95,7 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
           <input type="checkbox" checked={agreed || Boolean(me?.ready)} disabled={me?.ready} onChange={event => setAgreed(event.target.checked)} />
           <span>I agree for this debate</span>
         </label>
+        <ListenerConsent room={room} onChange={onChange} />
       </section>
       <section className="agree-card" aria-labelledby="mic-heading">
         <h2 id="mic-heading">Check your microphone</h2>
@@ -121,6 +123,7 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
         </>}
       </section>
     </div>
+    <ListenerAccess room={room} onChange={onChange} />
     <div className="action-bar action-bar-sticky">
       <p id="ready-hint" className="small muted action-bar-note">
         {me?.ready ? 'You are ready. The debate starts when you both are.' : 'Tick the box and test your microphone, or choose Type instead.'}

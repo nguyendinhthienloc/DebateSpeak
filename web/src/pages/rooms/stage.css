@@ -22,6 +22,10 @@
 .turn-status, .turn-status:empty { display: block; min-height: 1.5em; line-height: 1.5; overflow: hidden; color: var(--on-ink); text-overflow: ellipsis; white-space: nowrap; }
 .stage-motion { max-width: 48rem; font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem); font-weight: 700; line-height: 1.25; color: rgb(255 255 255 / .85); }
 
+/* Who is listening (FR-60): a quiet line, never in the dock. */
+.audience-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: var(--type-label); color: rgb(255 255 255 / .85); overflow-wrap: anywhere; }
+.audience-line .stage-link { min-height: 44px; }
+
 /* Floor: the speaker's name at giant size in Yellow. */
 .stage-floor { display: flex; flex: 1; align-items: center; min-height: 12rem; min-width: 0; }
 .spotlight { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }

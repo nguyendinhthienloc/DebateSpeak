@@ -11,6 +11,7 @@ import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../room
 import { useExtension } from '../../rooms/useExtension';
 import { pointSeconds, usePoint } from '../../rooms/usePoint';
 import { useTypedTurns } from '../../rooms/useTypedTurns';
+import { AudienceLine } from './AudienceLine';
 import { AudioPanel, PartnerVolume } from './AudioPanel';
 import { SideTag } from './InviteView';
 import { MicLevel, PartnerLevel } from './LevelMark';
@@ -328,6 +329,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
     <p className="stage-status" role="status">{more.news || minuteNews}</p>
     {timed && <p className="stage-status turn-status" role="status">{turnNewsNow()}</p>}
     <h1 className="stage-motion">{room.motion}</h1>
+    <AudienceLine room={room} onChange={onChange} />
 
     <div className="stage-floor">
       {started
