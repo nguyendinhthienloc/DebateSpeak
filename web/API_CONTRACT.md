@@ -215,42 +215,34 @@ All paths use the same /api/v1 prefix.
 
 A flag change invalidates prior feedback. A new job excludes flagged speech and requires evidence from both speakers. Remote erasure retries after outages. An accepted retry is rate limited for 30 seconds.
 
-## Backend work needed (not built)
+## Backend contract status
 
-Written 2026-12-24 from reading the backend code and running it. **Nothing here is agreed or running.** This is the one
-list of server work the frontend is waiting for; add new needs here. Reasons and rules:
+Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, N4, N5, N7 and N8 have backend implementations; N3 remains worker-owned and N6 remains gated on the judge check. Implemented code is not released until its branch is reviewed and merged. Reasons and contract rules:
 [PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md).
 
 | # | Need | For | Status |
 | --- | --- | --- | --- |
-| N1 | Keep finished reports | Tài, Tuấn | Bug |
-| N2 | An honest status for partial and failed reports | Tài | Bug |
-| N3 | Fill in the speaking measurements | Khoa, Tuấn | Gap |
-| N4 | More time in free flow | Tài | Written in PR #118, which conflicts with `pa5`; not merged |
-| N5 | Live audience | Tài | Web app and mock built (2026-12-24); needs the server |
-| N6 | Debate rating | Tài, Tuấn | Web app and mock built (2026-12-24); needs the server, and the judge check first |
-| N7 | Database differences | Tài | Two columns to widen, one security fix; two written schemas are out of date |
-| N8 | Server faults found by testing | Tài | Bugs; found on the full stack, 2026-12-24 |
+| N1 | Keep finished reports | Tài, Tuấn | Implemented in `authify`; report persistence/readback tests pass |
+| N2 | An honest status for partial and failed reports | Tài | Implemented in `authify`; status is derived from participant report parts |
+| N3 | Fill in the speaking measurements | Khoa, Tuấn | Pending in the Python worker; not part of Tài's backend changes |
+| N4 | More time in free flow | Tài | Implemented in `authify`; endpoint tests cover countdown, accept/decline, expiry and repeat requests |
+| N5 | Live audience | Tài | Implemented in `authify`; tests verify listener JWT grants and removal retry against a local Twirp test server; validate with configured LiveKit before release |
+| N6 | Debate rating | Tài, Tuấn | Blocked on the judge stability check; not implemented |
+| N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; verify target PostgreSQL 16 before release |
+| N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
 
-**N1. Keep finished reports.** Reports live only in Redis and expire after 7 days
-(`ANALYSIS_RETENTION_SECONDS`), while the database still says `READY`. The learner sees "Report ready",
-then a report with every part unavailable. Save each participant's finished `Feedback` in PostgreSQL and
-serve it from there. Delete it with the debate, the account, or a flag that invalidates the report. No
-change to any shape.
+**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
 
-**N2. Partial and failed reports.** `reportStatus()` returns `PROCESSING` for `PARTIAL` and `FAILED`, so
-history says "in progress" for good. Return `READY` when at least one part is ready and none is still being
-written, and `UNAVAILABLE` when none is ready. `can_retry` keeps offering the missing parts. No new values.
+**N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. It is `PROCESSING` while any part is still being written, `READY` when at least one part is ready and none is processing, and `UNAVAILABLE` when none is ready. `can_retry` remains unchanged.
 
 **N3. Speaking measurements.** `workers/analysis/projection.py` always sends `null` for every entry in
 `language.metrics`, so the page shows "Not enough data" and `GET /me/progress` never has a trend.
 `compute_speech_metrics` in `workers/transcription/metrics.py` already calculates them. Pass its result
 through for spoken debates; keep `null` where there is no real timing, as in a typed debate.
 
-**N4. More time in free flow.** PR #118 (Tài) adds `POST /rooms/{id}/extension` and the snapshot's `extension` field.
-It starts from an older `pa5` and conflicts with it in the room code, the specs and this file. Until the field is present, the page does not offer it.
+**N4. More time in free flow.** Implemented in `authify`: `POST /rooms/{id}/extension` and the snapshot's `extension` field are server-owned. Requests are limited to one per debate, unavailable during the 3-second start countdown and final 15 seconds, expire after 20 seconds, require the other debater's response, and add 120 seconds only on acceptance. Regression tests cover countdown, accept/decline, late acceptance and repeat requests.
 
-**N5. Live audience (FR-60).** Missing `audience` means the server has none, and the page offers nothing.
+**N5. Live audience (FR-60).** Implemented in `authify`: separate creator-controlled audience codes, dual consent, a five-listener cap, listener-only snapshots, and listener removal on stop/end. Tests verify listener JWT publish/data restrictions and retry removal after a failed response from a local Twirp test server. Listener access never includes reports or transcripts after the debate. Validate against configured LiveKit before release.
 
 | Method and path | Who, when | Body | Success | Errors |
 | --- | --- | --- | --- | --- |
@@ -297,36 +289,32 @@ learners before the judge check there has passed.**
   score never reaches the browser.
 - One stored change per person and room, applied once in one transaction, even when a report is made again.
 
-**N7. Database differences.** This is the only place they are listed. Checked 2026-12-24 by running the `pa5`
-backend on PostgreSQL 16 twice: on an empty database, and on a PA4 database with 46 rooms. The entities in
-`api/authify/src/main/java/org/debatespeak/authify/entity/` decide the real tables. There are no migration files;
-`ddl-auto=update` creates tables and adds columns, and does not change existing ones.
+**N7. Database differences.** The entity mappings in `api/authify/src/main/java/org/debatespeak/authify/entity/` define the physical tables. `DatabaseUpgradeRunner` applies the PA4 text/reason column widening and refresh-token revocation/hash-column upgrade once on PostgreSQL. Its integration test creates an isolated legacy schema, verifies the upgrade and reruns it to verify idempotence.
+Run it against an isolated test database with `mvn -f api/authify/pom.xml -Dspeech.pgPort=<port> -Dtest=PostgresMigrationIntegrationTests test`. The test expects database `speech_test`, user `postgres`, and `POSTGRES_PASSWORD` when password authentication is enabled.
 
-*1. A database from PA4 is not the same as a new one.* One column differs, and it needs a manual fix:
+*1. A database from PA4 is not the same as a new one.* Existing installations need these upgrades; the runner applies them automatically:
 
-| Column | PA4 database after the upgrade | New database | Effect |
+| Column | PA4 database before upgrade | New database | Upgrade |
 | --- | --- | --- | --- |
-| `transcript_segments.text` | `varchar(500)` | `text` | PostgreSQL refuses a spoken line over 500 characters, so it is lost |
+| `transcript_segments.text` | `varchar(500)` | `text` | Alter to `text` so long spoken lines are retained |
 
-Run once on every database made before PA5:
-`ALTER TABLE transcript_segments ALTER COLUMN text TYPE text;`
+`DatabaseUpgradeRunner` widens this column once.
 
 Two effects of the upgrade that are not faults: old rooms have no `original_motion`, so the server reads the motion
 from the topic; and accounts deleted more than 6 days ago are erased, with their debates, at the first start.
 
-One column is too short in every database, old and new: `account_suspensions.reason` is `varchar(255)`, and the API
-accepts 500 characters (N8). Set `length = 500` on the entity and run once:
-`ALTER TABLE account_suspensions ALTER COLUMN reason TYPE varchar(500);`
+`account_suspensions.reason` is widened from `varchar(255)` to `varchar(500)` to match the API's accepted 500-character reason (N8).
 
-*2. Sign-in tokens are stored as they are.* `auth_sessions.current_token` and `previous_token` hold the refresh token's
-secret itself; both written schemas say to store only a SHA-256 hash. Anyone who can read the database can take over a
-session. Store the hash and compare hashes (`AuthService`). People signed in at that moment sign in again.
+*2. Refresh-token storage.* New sessions store SHA-256 digests in `auth_sessions.current_token` and `previous_token`, each `varchar(64)`. The upgrade replaces legacy plaintext values with a fixed digest, clears the previous token and revokes each existing session before narrowing the columns. Users with legacy sessions must sign in again.
 
-*3. The two written schemas do not describe the real tables.* They are the
+*3. Schema documents were out of date.* The database document now identifies the
+physical `authify` schema; architecture section 13.2 is explicitly marked as a
+logical proposal and links to that physical summary. The proposals below remain
+intentionally different and must not be used as deployment DDL. They are the
 [database document](../api/app/core/database_document.md) (Tài, 2026-10-26) and section 13.2 of the
 [architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md), marked "proposed".
 
-| Data | Real table | Database document | Architecture 13.2 |
+| Data | Real table | Database document proposal | Architecture 13.2 proposal |
 | --- | --- | --- | --- |
 | Accounts | `users`: `display_name`, `cefr_level`, `email_verified`, `is_suspended`, `deleted_at`; goals in `user_goals` | `users`: `full_name`, `target_cefr`; no verified, suspended or deleted columns | `users` and a separate `user_profiles` |
 | Roles | `LEARNER`, `ADMIN` | `debater`, `moderator`, `admin` | `LEARNER`, `ADMIN` |
@@ -337,30 +325,28 @@ session. Store the hash and compare hashes (`AuthService`). People signed in at 
 | Seats | `room_participants`: `side` (`FOR`, `AGAINST`), `ready`, `input`; no time of consent | `debate_members`: `PROPOSITION`, `OPPOSITION`, `has_consented` | `debate_participants`: `PRO`, `CON`, `consent_given_at` |
 | Sessions | `debate_sessions`: `analysis_dispatch`, `dispatch_attempts`, `analysis_job`, `retry_at` | none | `debate_sessions` with start, end and `analysis_status` |
 | Transcript | `transcript_segments`: `at_ms`, `source`, `speaker_seq`, `words` as text, `unclear`, `flagged`; no end time | `transcripts`: start and end offsets, `audio_track_id` | start and end times, `words` as JSONB |
-| Reports, claims, scores | **No table.** Redis only, for 7 days (N1) | `debate_reports`, `transcript_feedbacks`, `personalized_drills`, `fact_check_results` | `learning_reports`, `language_feedback`, `argument_feedback`, `detected_claims`, `evidence_sources`, `judge_evaluations`, `consensus_results`, `analysis_jobs` |
+| Reports | `feedback_reports`: one row per room and user, with `job_id`, `status`, JSON body and `created_at` | `debate_reports`, `transcript_feedbacks`, `personalized_drills`, `fact_check_results` | `learning_reports`, `language_feedback`, `argument_feedback`, `detected_claims`, `evidence_sources`, `judge_evaluations`, `consensus_results`, `analysis_jobs` |
+| Audience and extension state | `debate_rooms`: extension requester/status/expiry and audience allowed/code/stopped-by; `room_participants.audience_consent`; `room_listeners`: room/user/joined/active/media-removal state | none | none |
 | Abuse reports | `abuse_reports`: `reported`, `last_seq`, `action`, `decision`, `decided_at` | none | `abuse_reports`: `status`, `handled_by` |
 | Deletion waiting on Redis or LiveKit | `pending_remote_erasure` | none | none |
 | Links between tables | One foreign key only (`user_goals` to `users`); the code does the cleaning up | Foreign keys on every table | Foreign keys on every table |
 
-*4. Columns still to come.* Names are suggestions. "PR #118" is written but not merged; the rest is not built.
+*4. PA5 schema change status.*
 
 | For | Table | Change |
 | --- | --- | --- |
-| N4, PR #118 | `debate_rooms` | add `extension_requested_by`, `extension_status` (16), `extension_expires_at` |
-| N1 | new `feedback_reports` | `room_id`, `user_id`, `body`, `created_at`; one row per person and room |
-| N5 | `debate_rooms` | add `audience_allowed`, `audience_code` (8, unique), `audience_stopped_by` |
-| N5 | `room_participants` | add `audience_consent` (`null` until answered) |
-| N5 | new `room_listeners` | `room_id`, `user_id`, `joined_at`; one row per person and room |
-| N6 | `users` | add `rating` |
-| N6 | `debate_rooms` | add `rated` |
-| N6 | new `rating_changes` | `room_id`, `user_id`, `before`, `after`, `reason`, `created_at`; one row per person and room |
+| N4 | `debate_rooms` | Implemented: `extension_requested_by`, `extension_status` (16), `extension_expires_at` |
+| N1 | `feedback_reports` | Implemented: `room_id`, `user_id`, `job_id`, `status`, `body`, `created_at`; one row per person and room |
+| N5 | `debate_rooms` | Implemented: `audience_allowed`, `audience_code` (8, unique), `audience_stopped_by` |
+| N5 | `room_participants` | Implemented: nullable `audience_consent` |
+| N5 | `room_listeners` | Implemented: `room_id`, `user_id`, `joined_at`, `active`, `media_removal_pending`; unique per room/user |
+| N6 | `users`, `debate_rooms`, `rating_changes` | Not implemented; wait for judge stability check |
 
-N2 and N3 need no database change. New columns on tables that already have rows must allow `null` or have a default;
-PostgreSQL refuses to add a `NOT NULL` column without one.
+N2 and N3 need no database change. PostgreSQL integration coverage verifies that the N7 column upgrades and token revocation are applied once.
 
-**N8. Server faults found by testing.** Seen on the running `pa5` backend or read in its code. The page cannot fix them.
+**N8. Server faults found by testing.** The seven fixes are implemented in `authify`; focused regression coverage is in `AccessControlTests`, `AuthServicePasswordTests` and `PostDebateTests`. The table records the original failure and proposed fix for traceability.
 
-| # | What happens | Where | Suggested fix |
+| # | Original failure | Where | Applied fix |
 | --- | --- | --- | --- |
 | 1 | Two tabs that renew the session at the same moment can both be signed out | `AuthService.refresh` reads the session without a lock | Read it with `PESSIMISTIC_WRITE`, as rooms are |
 | 2 | The person who was reported can delete the debate, and the abuse report goes with it before a moderator decides | `DELETE /debates/{id}`; erasing an account too | Refuse or delay the deletion while a report is open |
@@ -371,6 +357,10 @@ PostgreSQL refuses to add a `NOT NULL` column without one.
 | 7 | A motion with emoji can be refused below 200 characters | Motion length is counted in UTF-16 units | Count code points |
 
 ### Historical frontend questions
+
+These entries preserve the original design discussion. Their "Until then" notes
+are historical snapshots and are superseded by the current status table above.
+They are not a statement that those backend capabilities are still missing.
 
 Original design discussion follows for context. The endpoint tables above describe current behavior.
 

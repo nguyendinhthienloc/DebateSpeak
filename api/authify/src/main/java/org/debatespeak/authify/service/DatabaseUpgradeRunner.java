@@ -39,8 +39,14 @@ public class DatabaseUpgradeRunner implements ApplicationRunner {
 
         jdbc.execute("ALTER TABLE IF EXISTS transcript_segments ALTER COLUMN text TYPE text");
         jdbc.execute("ALTER TABLE IF EXISTS account_suspensions ALTER COLUMN reason TYPE varchar(500)");
-        jdbc.execute("ALTER TABLE IF EXISTS auth_sessions ALTER COLUMN current_token TYPE varchar(64)");
-        jdbc.execute("ALTER TABLE IF EXISTS auth_sessions ALTER COLUMN previous_token TYPE varchar(64)");
+        Boolean sessionsExist = jdbc.queryForObject(
+                "select to_regclass('auth_sessions') is not null", Boolean.class);
+        if (Boolean.TRUE.equals(sessionsExist)) {
+            jdbc.update("update auth_sessions set current_token = ?, previous_token = null, revoked = true",
+                    "0".repeat(64));
+            jdbc.execute("ALTER TABLE auth_sessions ALTER COLUMN current_token TYPE varchar(64)");
+            jdbc.execute("ALTER TABLE auth_sessions ALTER COLUMN previous_token TYPE varchar(64)");
+        }
         Boolean reportsExist = jdbc.queryForObject(
                 "select to_regclass('feedback_reports') is not null", Boolean.class);
         if (Boolean.TRUE.equals(reportsExist)) {
@@ -58,12 +64,6 @@ public class DatabaseUpgradeRunner implements ApplicationRunner {
                     end
                     where status is null
                     """);
-        }
-        Boolean sessionsExist = jdbc.queryForObject(
-                "select to_regclass('auth_sessions') is not null", Boolean.class);
-        if (Boolean.TRUE.equals(sessionsExist)) {
-            jdbc.update("update auth_sessions set current_token = ?, previous_token = null, revoked = true",
-                    "0".repeat(64));
         }
         jdbc.update("""
                 insert into debatespeak_schema_migrations(version) values (?)

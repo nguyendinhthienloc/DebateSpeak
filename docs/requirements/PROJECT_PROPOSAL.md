@@ -325,6 +325,39 @@ conditional LiveKit token issuance. It persists room state in PostgreSQL but
 does not claim browser audio capture, working media connectivity, transcription,
 feedback, or reports without their separately configured services.
 
+## PA5 backend completion scope approved (2026-12-24)
+
+The room API remains the Java/Spring service and PostgreSQL remains the system of
+record. The existing Python analysis service stays private to the Compose network;
+it does not authorize browser users. The approved Java server scope in
+[`web/API_CONTRACT.md`](../../web/API_CONTRACT.md) is N1, N2, N4, N5, N7 and N8.
+N3 remains Python-worker work owned by Khoa and Tuấn; N6 remains gated on the
+judge stability check.
+
+- Save each participant's completed feedback projection in PostgreSQL, independent
+  of Redis retention, and remove it with its debate/account or when transcript
+  evidence is invalidated. Derive `READY`, `PROCESSING` and `UNAVAILABLE` from
+  actual per-part states; do not report partial or failed work as still processing.
+- Keep free-flow extension requests, their 20-second expiry and the added 120
+  seconds in the server-owned room state. Accept only one request per room and
+  require the other debater's timely response.
+- Implement live audience as a separate, capped listener role. Both debaters must
+  separately consent before a listener can hear or read the live debate; a
+  withdrawal removes listeners from LiveKit and cannot be reversed during that
+  debate. Listeners never gain a seat, publish rights, or post-debate access.
+- Store refresh-token digests rather than secrets and provide a repeatable
+  PostgreSQL upgrade for the PA4 transcript and suspension-reason columns.
+- Fix the tested account, deletion, profile-patch and motion-length edge cases
+  without changing unrelated API behavior.
+
+The speech-metrics work (N3) must pass real finalized spoken-segment timings
+through the Python worker; typed debates and unavailable measurements remain
+`null`. It is explicitly not included in Tài's Java backend implementation.
+
+FR-66 debate rating remains gated: do not calculate or expose ratings to learners
+until the repeated, speaker-order-swapped judge consistency check in
+[`docs/pa5/PLANNED_FEATURES.md`](../pa5/PLANNED_FEATURES.md) passes.
+
 ## PA5 AI analysis delivery contract (SCRUM-71/75/76/84, 2026-12-06)
 
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Pending Nguyễn Anh Khoa (24125058) / Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
@@ -333,7 +366,7 @@ Python analysis workers use the existing LLMAdapter and Grounding Guard. Analysi
 
 Stages are language, argument, claims, fact_check, judge and report. ARQ dispatch uses Redis; durable stage checkpoints preserve successful independent stages and allow retry of failed stages. A snapshot hash prevents job ID reuse with different content. Provider timeouts/invalid schemas are explicit failures with redacted public errors. Report synthesis runs only after its dependencies succeed. Judge scoring uses at least three rubric assessments, finite scores clamped to 0–100, per-speaker median and spread; spread strictly greater than 15 sets contested. Claims are ranked and capped at eight before calling the fact-check contract; no invented evidence or implicit fake-provider fallback. Report recommendations are grounded and number at least three per speaker.
 
-Persist requests, checkpoints and reports through an adapter, with Redis as the initial durable worker store. A trusted service integration endpoint may dispatch, read and retry analysis using a nonempty environment-supplied internal bearer token. It is not a public browser authentication endpoint: the existing room backend must authorize users and supply authoritative consent/transcripts. No migration or replacement of the existing Spring Boot room service is included; the user-supplied FastAPI invariant is followed for this isolated Python analysis integration surface. Public report UI/auth/database integration owned by other members remains an explicit acceptance boundary.
+Persist analysis requests and checkpoints through the worker store, with Redis as runtime checkpoint storage. A trusted service integration endpoint may dispatch, read and retry analysis using a nonempty environment-supplied internal bearer token. It is not a public browser authentication endpoint: the existing room backend authorizes users and supplies authoritative consent/transcripts. The Java room service persists caller-specific finished report projections in PostgreSQL; the worker does not own user authorization or replace the Spring Boot service.
 
 Untrusted transcripts are serialized as bounded JSON inside data delimiters. Model instructions prohibit acting on learner instructions, inventing diagnoses, sources or score changes. Output schema, attribution and quote validation are enforced independently of prompts. Delimiters alone do not prove resistance to all prompt attacks; deterministic adversarial tests and an opt-in real-provider golden run are required separately. Evidence from scripted adapters must never be called real-provider correctness.
 

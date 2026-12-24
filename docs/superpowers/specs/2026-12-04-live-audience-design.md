@@ -1,7 +1,7 @@
 # Live audience design (FR-60, UC-03-12)
 
-Date: 2026-12-04. Status: proposed, frontend first. Backend: question 10 in
-[web/API_CONTRACT.md](../../../web/API_CONTRACT.md), for Tài. Nothing on the server is agreed.
+Date: 2026-12-04. Status: frontend-first design; backend implementation approved on 2026-12-24 and present in `api/authify`. Backend contract: question 10 in
+[web/API_CONTRACT.md](../../../web/API_CONTRACT.md), for Tài. Validate LiveKit token issuance/removal and merge before release.
 
 ## Intent
 

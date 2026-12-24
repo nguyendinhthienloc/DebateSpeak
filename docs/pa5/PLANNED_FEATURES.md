@@ -2,14 +2,14 @@
 
 *Performed by: to be recorded | Reviewed by: pending | Edited by: to be recorded*
 
-Date: 2026-12-24. Status: **features 1 to 3 are built in the web app and the mock on `feature/SCRUM-xx-appearance`, and not merged. Features 2 and 3 do nothing on a real server until its part is built.** The server work is in one list: "Backend work needed" in [web/API_CONTRACT.md](../../web/API_CONTRACT.md). Checked on `pa5` at `ea2e66d` by reading the code and by running a typed and a voice debate on the full Docker stack, without AI keys.
+Date: 2026-12-24. Status: **the web app and mock for features 1 to 3 are on `feature/SCRUM-xx-appearance` and are not merged. The Java backend implementations for report persistence, free-flow extension and live audience are in `api/authify`; they are not released until reviewed and merged.** N1, N2, N4, N5, N7 and N8 are Tài's implemented server scope. N3 remains Python-worker work for Khoa/Tuấn. N6 remains blocked on the judge check below. The isolated migration test passes on PostgreSQL 18.6; verify PostgreSQL 16 and configured LiveKit before release. The original `pa5` baseline was checked at `ea2e66d` by reading the code and running a typed and voice debate on the full Docker stack, without AI keys.
 
 | # | Feature | Status | Who it involves |
 |---|---|---|---|
 | 1 | Colour choice and light/dark mode | Built on a branch, not merged | Frontend |
-| 2 | Debate rating (FR-66) | Web app and mock built; no server part; judge check not done | Tài, Tuấn, frontend |
-| 3 | Live audience (FR-60) | Web app and mock built; no server part | Tài, frontend |
-| 4 | Report fixes that the rating depends on | Found, not fixed | Tài, Khoa, Tuấn |
+| 2 | Debate rating (FR-66) | Web app and mock built; server work blocked on judge stability check | Tài, Tuấn, frontend |
+| 3 | Live audience (FR-60) | Web app/mock and Java server implementation built; local Twirp contract/retry tests pass; review, merge and configured LiveKit validation remain | Tài, frontend |
+| 4 | Report and API fixes | Java N1/N2/N4/N5/N7/N8 implemented; Python N3 remains; N6 is gated | Tài, Khoa, Tuấn |
 
 ## 1. Colour choice and light/dark mode
 
@@ -108,7 +108,7 @@ The frontend owner reported the team's full agreement on 2026-12-24. `DESIGN.md`
 
 ## 3. Live audience (FR-60)
 
-**The web app and the mock are built; the server part is not.** The design and the implementation plan, both dated 2026-12-04, are on the same branch:
+**The web app, mock and Java server implementation are built locally; the feature is not released.** The design and implementation plan, both dated 2026-12-04, are:
 
 - `docs/superpowers/specs/2026-12-04-live-audience-design.md`
 - `docs/superpowers/plans/2026-12-04-live-audience.md`
@@ -141,22 +141,21 @@ The pull request closed on 2026-12-24, when the branch it was based on was delet
 
 ### Other limits
 
-Real users cannot use this until Tài builds the server part (N5). FR-60 is a Could item, and audience rooms are deferred in the Vision Document.
+Real users cannot use this until the Java server and web branches are reviewed and merged, and a configured LiveKit service validates listener token issuance and removal (N5). FR-60 is a Could item, and audience rooms remain deferred in the Vision Document.
 
-## 4. Report fixes needed first
+## 4. Report and worker follow-up
 
 | Problem | Effect | Where |
 |---|---|---|
-| Reports are kept only in Redis, for 7 days by default | History can still say "Report ready", but the report opens with every part unavailable | `workers/analysis/lifecycle.py`, `ReportController.java` |
-| Speaking measurements are always sent empty | Speed, fillers and pauses show "Not enough data", and their progress trends never appear | `workers/analysis/projection.py`; the calculation exists in `workers/transcription/metrics.py` |
-| Partial and failed reports count as "in progress" | History never shows that they stopped | `DebateSessionEntity.java` |
+| Worker-cache expiry used to remove finished reports | Reports are now persisted per participant in PostgreSQL; N1/N2 implemented in `authify` | `FeedbackReportStore.java`, `ReportController.java` |
+| Speaking measurements are always sent empty | N3 remains Python-worker work; do not report fabricated timing values | `workers/analysis/projection.py`, `workers/transcription/metrics.py` |
+| Partial and failed reports used to count as "in progress" | Status now reflects per-participant report parts; N2 implemented in `authify` | `FeedbackReportStore.java`, room history |
 
 ## Suggested order
 
-1. Report fixes (section 4).
-2. Review and merge the web branch. Listeners and the rating stay hidden until the server sends them.
-3. The judge check.
-4. The rating's server part, only if the check passes.
-5. The live audience's server part.
+1. Verify the migration on PostgreSQL 16 and review the backend changes.
+2. Merge the reviewed Java and web branches; validate audience tokens/removal against configured LiveKit.
+3. Complete N3 in the Python worker with real spoken word timings.
+4. Run the judge check. Implement N6 only if it passes.
 
 Each feature updates its specs before code and gets its own Jira issue and branch.
