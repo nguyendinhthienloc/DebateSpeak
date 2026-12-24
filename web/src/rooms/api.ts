@@ -14,20 +14,29 @@ export class RoomApiError extends Error {
 }
 
 async function request<T>(path: string, method: string, valid: (value: unknown) => value is T, signal: AbortSignal, body?: object): Promise<T> {
-  const token = await getAccessToken();
+  const token = await getAccessToken().catch(() => { throw new RoomApiError(0); });
   if (!token) throw new RoomApiError(401);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal.addEventListener('abort', cancel, { once: true });
+  if (signal.aborted) cancel();
+  const timeout = window.setTimeout(cancel, 15_000);
   let response: Response;
+  let payload: unknown;
   try {
     response = await fetch(`${baseUrl}${path}`, {
-      method, signal, cache: 'no-store', credentials: 'include',
+      method, signal: controller.signal, cache: 'no-store', credentials: 'include',
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'X-DebateSpeak-Client': 'web', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    payload = await response.json().catch(error => { if (controller.signal.aborted) throw error; return null; });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new RoomApiError(0);
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', cancel);
   }
-  const payload: unknown = await response.json().catch(() => null);
   if (response.status === 401) clearSession(true);
   if (!response.ok) {
     const code = typeof payload === 'object' && payload !== null && typeof (payload as { code?: unknown }).code === 'string'

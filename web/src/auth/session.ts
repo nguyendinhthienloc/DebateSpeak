@@ -7,8 +7,8 @@ interface Session {
   expiresAt: number;
 }
 
-/** `restoring` is true until the startup `/auth/refresh` attempt settles. */
-let snapshot: { session: Session | null; expired: boolean; restoring: boolean } = { session: null, expired: false, restoring: true };
+/** `restoring` is true until the startup `/auth/refresh` attempt settles; `unreachable` while that attempt waits for the server. */
+let snapshot: { session: Session | null; expired: boolean; restoring: boolean; unreachable?: boolean } = { session: null, expired: false, restoring: true };
 let expiryTimer: number | undefined;
 let refresher: (() => Promise<TokenResponse>) | undefined;
 let renewing: Promise<void> | undefined;
@@ -44,16 +44,41 @@ export function setRefresher(next: (() => Promise<TokenResponse>) | undefined) {
   refresher = next;
 }
 
+export const retryMs = 5000;
+
+/** No answer, or a server in trouble: the session itself may still be good. */
+export function isTemporary(error: unknown) {
+  const status = (error as { status?: number } | undefined)?.status;
+  return status === undefined || status >= 500 || status === 408 || status === 429;
+}
+
 /** One refresh at a time: refresh tokens rotate, so a second call would replay a consumed token. */
 function renew() {
-  renewing ??= (refresher ? refresher() : Promise.reject(new Error('no refresher')))
-    .then(setSession, () => clearSession(true))
+  const before = snapshot.session;
+  // Signed out, or signed in again, while the answer was on its way: it is about a session that is gone.
+  const changed = () => snapshot.session?.accessToken !== before?.accessToken;
+  renewing ??= (refresher ? refresher() : Promise.reject({ status: 401 }))
+    .then(response => {
+      if (changed()) return;
+      // The cookie is shared by all tabs, so another tab may have signed in as someone else.
+      if (response.user.id === before?.user.id) setSession(response);
+      else clearSession(true);
+    }, error => {
+      if (changed()) return;
+      if (!isTemporary(error)) { clearSession(true); return; }
+      window.clearTimeout(expiryTimer);
+      expiryTimer = window.setTimeout(() => void renew(), retryMs);
+    })
     .finally(() => { renewing = undefined; });
   return renewing;
 }
 
 export function finishRestoring() {
-  if (snapshot.restoring) publish({ ...snapshot, restoring: false });
+  if (snapshot.restoring) publish({ ...snapshot, restoring: false, unreachable: false });
+}
+
+export function serverUnreachable() {
+  if (snapshot.restoring) publish({ ...snapshot, unreachable: true });
 }
 
 export function hasSession() {
@@ -68,10 +93,12 @@ export function updateSessionUser(user: UserResponse) {
 /**
  * Memory only. Server-side JWT verification is still required.
  * An expired token (the computer slept past the renewal timer) is refreshed before it is returned.
+ * Rejects when that needs a server that cannot be reached: an old token would only bring a 401, which signs out.
  */
 export async function getAccessToken(): Promise<string | null> {
   const session = snapshot.session;
   if (session && session.expiresAt <= Date.now()) await renew();
+  if (snapshot.session && snapshot.session.expiresAt <= Date.now()) throw new Error('The session could not be renewed');
   return snapshot.session?.accessToken ?? null;
 }
 

@@ -133,7 +133,7 @@ test('a level is suggested, and only the learner changes it', async ({ page }) =
   await change.click();
   await expect(page.getByText('B2 · Rating 1204')).toBeVisible();
   await expect(change).toHaveCount(0);
-  expect(patches).toEqual([{ cefr_level: 'B2' }, { cefr_level: 'B2' }]);
+  expect(patches).toEqual([{ cefr_level: 'B2', native_language: profile.native_language }, { cefr_level: 'B2', native_language: profile.native_language }]);
 });
 
 const none = { status: 'UNAVAILABLE' };

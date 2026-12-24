@@ -9,11 +9,11 @@
 /* Equal widths, each choice on one line; a row wraps only when its longest option no longer fits. */
 .create .choices { flex-wrap: wrap; }
 .create .choice { flex: 1 1 0; min-width: max-content; }
-.create .choice span { padding-inline: 4px; white-space: nowrap; }
+.create .choice > span { padding-inline: 4px; white-space: nowrap; }
 /* Four options do not fit a small phone's row, so they pair up two by two. */
 @media (max-width: 379px) {
   .create .choices:has(> :nth-child(4)) .choice { flex-basis: calc(50% - 4px); }
-  .create .choice span { padding-inline: 2px; }
+  .create .choice > span { padding-inline: 2px; }
 }
 .create-kind { display: flex; flex-direction: column; gap: .25rem; }
 /* Wide: the choice rows share the column's spare height, so Create room follows the last one. */
@@ -30,7 +30,7 @@
 .create-pane .topics-link { color: var(--accent); align-self: flex-start; width: auto; padding-inline: 4px; }
 .create-pane h2 { font-size: 1.5rem; font-weight: var(--weight-display); }
 /* The list scrolls inside the pane so it never makes the page taller than the settings. */
-.motion-list { display: flex; flex-direction: column; gap: .625rem; flex: 1 1 0; min-height: 0; margin: 0; padding: 4px; border: 0; overflow-y: auto; scrollbar-color: var(--on-ink) transparent; }
+.motion-list { display: flex; flex-direction: column; gap: .625rem; flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; padding: 4px; overflow-wrap: anywhere; border: 0; overflow-y: auto; scrollbar-color: var(--on-ink) transparent; }
 .motion-option {
   position: relative; display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.125rem; color: var(--ink); cursor: pointer;
   border: var(--edge); border-radius: var(--surface-radius); background: var(--surface);

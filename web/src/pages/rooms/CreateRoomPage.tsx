@@ -80,7 +80,7 @@ export function CreateRoomPage({ setup, onSetup }: { setup: RoomSetup; onSetup: 
     const request = new AbortController();
     controller.current = request;
     createRoom({ topic_id: topic.id, format: formats[format], duration_minutes: parseInt(length, 10), side: sides[side],
-      ...(canRate && { rated: kind === 'Rated' }) }, request.signal).then(
+      ...((canRate || kind === 'Rated') && { rated: kind === 'Rated' }) }, request.signal).then(
       room => { onSetup(defaultSetup); window.location.hash = `/rooms/${room.id}`; },
       failure => {
         if (request.signal.aborted) return;

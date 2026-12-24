@@ -160,6 +160,7 @@ test('a 401 on a signed-in request ends the session', async ({ page }) => {
 });
 
 test('signed-out visitors get a sign-in prompt and no protected request', async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
   const protectedCalls: string[] = [];
   page.on('request', request => { if (request.headers().authorization) protectedCalls.push(request.url()); });
   for (const [route, title] of [['/account/sessions', 'Active sessions'], ['/account/delete', 'Delete account'], ['/admin/users', 'Manage accounts']]) {

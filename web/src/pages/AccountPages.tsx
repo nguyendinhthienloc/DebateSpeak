@@ -280,7 +280,7 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
         <p className="small muted">Level is self-assessed.{rating !== undefined && ' Only you can see your rating. It moves with the AI judges’ scores in rated debates and is not a certificate.'}</p>
         {suggested && <div className="profile-suggestion">
           <p>Your last rated debates reached the scores set for {suggested}. Your level is still your choice.</p>
-          <button type="button" className="action action-secondary profile-edit" disabled={pending} onClick={() => save({ cefr_level: suggested })}>Change my level to {suggested}</button>
+          <button type="button" className="action action-secondary profile-edit" disabled={pending} onClick={() => save({ cefr_level: suggested, native_language: profile.native_language })}>Change my level to {suggested}</button>
           <FormError message={message} />
         </div>}
         <button ref={edit} type="button" className="action action-secondary profile-edit" onClick={open}>Edit profile</button>

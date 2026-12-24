@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { ActionLink, PageHeading } from './components/ui';
-import { clearSession, finishRestoring, hasSession, setRefresher, setSession, useSession } from './auth/session';
+import { clearSession, finishRestoring, hasSession, isTemporary, retryMs, serverUnreachable, setRefresher, setSession, useSession } from './auth/session';
 import { logout, refresh } from './auth/api';
 import type { TokenResponse, UserResponse } from './auth/contracts';
 import { ProfilePage, RegisterPage, SignInPage } from './pages/AccountPages';
@@ -22,15 +22,28 @@ import { TranscriptPage } from './pages/TranscriptPage';
 import { WelcomePage } from './pages/WelcomePage';
 import { AuthStage } from './components/AuthStage';
 import { AppBar } from './components/Headers';
-import { matchDynamicRoute, rememberInvite, routes, takeInvite, useRoute } from './routes';
+import { matchDynamicRoute, rememberPath, routes, takePath, useRoute } from './routes';
 
 // One refresh per page load. Refresh tokens rotate, so a second concurrent call
 // (e.g. React StrictMode re-running effects) would replay a consumed token.
 let restoring: Promise<void> | undefined;
 function restoreOnce() {
-  restoring ??= refresh(new AbortController().signal)
-    .then(response => { if (!hasSession()) setSession(response); }, () => {})
-    .finally(finishRestoring);
+  restoring ??= restore();
+}
+
+/** Only an answer from the server says nobody is signed in. Until one comes, it asks again. */
+async function restore() {
+  while (!hasSession()) {
+    try {
+      const response = await refresh(new AbortController().signal);
+      if (!hasSession()) setSession(response);
+    } catch (error) {
+      if (!isTemporary(error)) break;
+      serverUnreachable();
+      await new Promise(resolve => { window.setTimeout(resolve, retryMs); });
+    }
+  }
+  finishRestoring();
 }
 
 export default function App() {
@@ -46,6 +59,9 @@ export default function App() {
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [notice, setNotice] = useState<string>();
   const { session, expired, restoring } = useSession();
+  const userId = session?.user.id;
+  // The next person to sign in on this tab starts with their own choices.
+  useEffect(() => setSetup(defaultSetup), [userId]);
   const isWelcome = path === '/welcome';
   const isAuth = ['/sign-in', '/register', '/account-created', '/forgot-password', '/reset-password', '/verify-email'].includes(path);
 
@@ -75,14 +91,22 @@ export default function App() {
   const invitePath = dynamic?.kind === 'join' || dynamic?.kind === 'watch' ? `/${dynamic.kind}/${dynamic.code}` : undefined;
   useEffect(() => {
     if (!invitePath || session || restoring) return;
-    rememberInvite(invitePath);
+    rememberPath(invitePath);
     window.location.hash = '/sign-in';
   }, [invitePath, session, restoring]);
+
+  // The same for a room, transcript or report, when the session ran out or the page was opened signed out. Never after
+  // pressing Sign out: the next person must not land on it.
+  const hadSession = useRef(false);
+  useEffect(() => {
+    if (session) hadSession.current = true;
+    else if (dynamic && !restoring && (expired || !hadSession.current)) rememberPath(path);
+  }, [dynamic, path, session, restoring, expired]);
 
   function signedIn(response: TokenResponse) {
     setSession(response);
     setRegisteredUser(undefined);
-    window.location.hash = takeInvite() ?? '/home';
+    window.location.hash = takePath() ?? '/home';
   }
 
   function signOut() {
@@ -127,8 +151,8 @@ export default function App() {
       case '/home': return <RequireSession title="Home"><HomePage onPickTopic={pickTopic} /></RequireSession>;
       case '/rooms/new': return <RequireSession title="Create room"><CreateRoomPage setup={setup} onSetup={setSetup} /></RequireSession>;
       case '/topics': return <RequireSession title="Motions"><TopicsPage onPickTopic={pickTopic} /></RequireSession>;
-      case '/profile':
-      case '/profile/history': return <ProfilePage atHistory={path === '/profile/history'} onSignOut={signOut} />;
+      case '/profile': return restoring && !session ? <RequireSession title="Your profile">{null}</RequireSession> : <ProfilePage atHistory={false} onSignOut={signOut} />;
+      case '/profile/history': return <RequireSession title="Debate history"><ProfilePage atHistory onSignOut={signOut} /></RequireSession>;
       case '/account/appearance': return <RequireSession title="Appearance"><AppearancePage onSignOut={signOut} /></RequireSession>;
       case '/account/sessions': return <RequireSession title="Active sessions"><SessionsPage onSignOut={signOut} /></RequireSession>;
       case '/account/delete': return <RequireSession title="Delete account"><DeleteAccountPage onDeleted={accountDeleted} onSignOut={signOut} /></RequireSession>;

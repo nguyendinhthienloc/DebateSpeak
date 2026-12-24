@@ -13,6 +13,7 @@ import { useTypedTurns } from '../../rooms/useTypedTurns';
 import { AudioPanel, PartnerVolume } from './AudioPanel';
 import { RoomNotice } from './RoomNotice';
 import { Spotlight, StageClock } from './StageParts';
+import { TurnLog } from './TypePanel';
 import './stage.css';
 
 const nothing = () => {};
@@ -44,6 +45,8 @@ export function ListenerView({ room, onStage }: { room: RoomSnapshot; onStage: (
   if (audience.stopped_by) return <RoomNotice title={`${nameOf(audience.stopped_by)} stopped sharing this debate`}>It goes on without listeners.</RoomNotice>;
 
   const countdown = countdownLeft(room, now + offset);
+  const listed = audience.listeners.some(person => person.user_id === session?.user.id);
+  if (room.status !== 'LIVE' && !listed) return <RoomNotice title="This debate no longer takes listeners">Ask the debaters for a new link.</RoomNotice>;
   if (room.status !== 'LIVE' || countdown > 0) {
     return <div className="stack-20">
       <PageHeading title="Waiting for the debate to start">{room.motion}</PageHeading>
@@ -51,7 +54,7 @@ export function ListenerView({ room, onStage }: { room: RoomSnapshot; onStage: (
       <div className="action-bar"><ActionLink to="/home" variant="secondary">Back to home</ActionLink></div>
     </div>;
   }
-  if (!audience.listeners.some(person => person.user_id === session?.user.id)) {
+  if (!listed) {
     return <RoomNotice title={`${room.participants.map(person => person.display_name).join(' and ')} have not agreed to listeners`}>
       Nothing of this debate is shared with you.</RoomNotice>;
   }
@@ -71,13 +74,15 @@ function ListenerStage({ room, now, left, onStage }: { room: RoomSnapshot; now: 
   const [audio, setAudio] = useState<DebateAudio>();
   const [audioOpen, setAudioOpen] = useState(false);
   const [volume, setVolume] = useState(100);
+  const volumeNow = useRef(volume);
+  volumeNow.current = volume;
   const gear = useRef<HTMLButtonElement>(null);
   const speakers = useRef<string[]>([]);
 
   const turn = room.format === 'TIMED_TURNS' ? phaseAt(room.duration_seconds - left) : undefined;
   const holder = turn?.phase.side ? room.participants.find(person => person.side === turn.phase.side)?.display_name ?? turn.phase.side : undefined;
 
-  const { refresh: refreshTurns } = useTypedTurns(room.id, {
+  const { turns, refresh: refreshTurns } = useTypedTurns(room.id, {
     announce: nothing,
     onArrive: typed => setSpot(state => nextSpotlight(state, { type: 'typed', id: typed.user_id, text: typed.text }, Date.now())),
   });
@@ -92,6 +97,7 @@ function ListenerStage({ room, now, left, onStage }: { room: RoomSnapshot; now: 
   useEffect(() => {
     if (bothType) return;
     const instance = createDebateAudio();
+    instance.setPartnerVolume(volumeNow.current / 100);
     const controller = new AbortController();
     let connected = false;
     setAudio(instance);
@@ -132,7 +138,9 @@ function ListenerStage({ room, now, left, onStage }: { room: RoomSnapshot; now: 
     return caption && now - caption.at < captionHoldMs ? caption : undefined;
   };
 
-  return <div className="stage"><div className="stage-col">
+  // Every typed turn stays readable: the spotlight shows only the newest, and only for a moment.
+  const reading = bothType || turns.length > 0;
+  return <div className={`stage${reading ? ' stage-with-panel stage-reading' : ''}`}><div className="stage-col">
     <StageBar className="stage-head"><p className="stage-chip">{bothType ? 'Live · Typed debate' : 'Live'}</p></StageBar>
     <StageClock room={room} left={left} />
     {turn && <p className="turn-line" data-testid="turn-line">{turn.phase.label} · {holder ?? 'Both'} · {turnTime(turn.turnLeft)}</p>}
@@ -157,5 +165,10 @@ function ListenerStage({ room, now, left, onStage }: { room: RoomSnapshot; now: 
         {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
       </AudioPanel>}
     </div>
-  </div></div>;
+  </div>
+  {reading && <section className="type-panel" aria-labelledby="turns-heading">
+    <h2 id="turns-heading">Typed turns</h2>
+    <TurnLog turns={turns} participants={room.participants} />
+  </section>}
+  </div>;
 }

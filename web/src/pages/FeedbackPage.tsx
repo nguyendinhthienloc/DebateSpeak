@@ -46,7 +46,7 @@ function Scores({ scores, children }: { scores: Score[]; children?: ReactNode })
     <p className="small">Scores are one aid to reflection. They do not measure you or certify your English level.{children}</p>
     <dl>{scores.map(item => <div key={item.name}>
       <dt>{kindName(item.name)}</dt>
-      <dd><p><strong>{item.score}</strong> <span className="small">out of 100{item.contested && ' · Contested: treat it with care'}</span></p><p className="small">{item.reason}</p></dd>
+      <dd><p><strong>{Math.round(item.score)}</strong> <span className="small">out of 100{item.contested && ' · Contested: treat it with care'}</span></p><p className="small">{item.reason}</p></dd>
     </div>)}</dl>
   </details>;
 }
@@ -192,7 +192,7 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
     </nav>
     {(shown.unsupported > 0 || shown.flagged > 0) && <div className="feedback-left small" role="status">
       {leftOut(shown.unsupported, 'quote is not in the transcript.', 'quotes are not in the transcript.')}
-      {leftOut(shown.flagged, 'line is marked as wrong. Scores do not change.', 'line is marked as wrong. Scores do not change.')}
+      {leftOut(shown.flagged, 'line is marked as wrong.', 'line is marked as wrong.')}
     </div>}
 
     {rating && <Rating result={rating} />}
@@ -228,7 +228,8 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
     </Part>
     <Part id="transcript" title="Transcript" status="READY">
       {transcriptGaps[transcript.status] && <p className="small">{transcriptGaps[transcript.status]}</p>}
-      <TranscriptLines roomId={roomId} transcript={transcript} onLine={line => { asked.current = false; setJump(undefined); setLine(line); }}
+      <TranscriptLines roomId={roomId} transcript={transcript} onLine={line => { asked.current = false; setJump(undefined); setLine(line); load(); }}
+        flagHint="Marking a line writes this report again without it, for both of you."
         back={jump && { lineId: jump.lineId, go: back }} />
     </Part>
     {history}

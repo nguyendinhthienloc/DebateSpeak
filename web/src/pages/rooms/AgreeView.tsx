@@ -50,7 +50,6 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
   const canBeReady = agreed && (typeInstead || mic.allowed);
 
   function send(action: (signal: AbortSignal) => Promise<RoomSnapshot>, done: (room: RoomSnapshot) => void) {
-    if (pending) return;
     setPending(true);
     setFailed(false);
     const request = new AbortController();
@@ -61,6 +60,7 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
   }
 
   const ready = () => {
+    if (pending) return;
     mic.stop();
     send(signal => setReady(room.id, typeInstead ? 'TYPE' : 'VOICE', signal), next => {
       onMicChoice(typeInstead ? undefined : mic.deviceId);
@@ -68,8 +68,9 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
     });
   };
   const typeNow = () => { mic.stop(); setTypeInstead(true); setNoMic(false); };
-  const notReady = () => send(signal => clearReady(room.id, signal), onChange);
-  const leave = () => { mic.stop(); send(signal => leaveRoom(room.id, signal), onLeft); };
+  const notReady = () => { if (!pending) send(signal => clearReady(room.id, signal), onChange); };
+  // Leaving never waits for a slow answer to Ready.
+  const leave = () => { controller.current?.abort(); mic.stop(); send(signal => leaveRoom(room.id, signal), onLeft); };
 
   return <div className="agree">
     <div className="stack-8">
@@ -89,7 +90,7 @@ export function AgreeView({ room, onChange, onLeft, onMicChoice }: {
           <li>Your microphone opens only when you both press I'm ready.</li>
           <li>What you say is transcribed as you speak. The audio itself is not saved.</li>
           <li>Anything you type is saved in your transcript and analysed by AI.</li>
-          {room.rated !== undefined && <li>{room.rated ? 'This debate is rated. The AI judges’ scores can move your private rating up or down.' : 'This is a practice debate. Your rating does not change.'}</li>}
+          {typeof room.rated === 'boolean' && <li>{room.rated ? 'This debate is rated. The AI judges’ scores can move your private rating up or down.' : 'This is a practice debate. Your rating does not change.'}</li>}
           <li>Either of you can end the debate at any time.</li>
         </ul>
         <label className="agree-check">

@@ -230,3 +230,24 @@ test('at 390 px the listener stage does not scroll sideways', async ({ page }) =
   await page.getByRole('button', { name: 'Audio settings', exact: true }).click();
   await expect(page.getByRole('slider', { name: 'Volume', exact: true })).toBeVisible();
 });
+
+test('a listener who was removed before the start is told', async ({ page }) => {
+  const room = await openListenerRoom(page, { status: 'READY', started_at: null });
+  await expect(heading(page, 'Waiting for the debate to start')).toBeVisible();
+  room.patch({ audience: audience({ code: null }) });
+  await expect(heading(page, 'This debate no longer takes listeners')).toBeVisible({ timeout: 6000 });
+});
+
+for (const width of [390, 1280]) {
+  test(`at ${width} px a listener can read every typed turn, and the dock stays free`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const room = await openListenerRoom(page);
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+    room.addTurn({ seq: 1, user_id: samId, text: 'Buses can replace cars.', at_ms: 5000 });
+    await page.evaluate(() => window.__audio.emit({ type: 'turn', seq: 1 }));
+    await expect(page.getByRole('log', { name: 'Typed turns' })).toContainText('Buses can replace cars.');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Audio settings', exact: true }).click();
+    await expect(page.getByRole('slider', { name: 'Volume', exact: true })).toBeVisible();
+  });
+}

@@ -37,7 +37,7 @@ export function WatchDialog({ code }: { code: string }) {
   useEffect(() => {
     const controller = new AbortController();
     lookupWatch(code, controller.signal).then(preview => {
-      if (preview.room_id) window.location.hash = `/rooms/${preview.room_id}`;
+      if (preview.room_id) window.location.replace(`#/rooms/${preview.room_id}`);
       else setState(preview.state === 'FULL' ? full : preview.state === 'CLOSED' ? closed(preview.debaters) : { kind: 'preview', preview });
     }, reason => { if (!controller.signal.aborted) setState(failure(reason)); });
     return () => controller.abort();
@@ -56,7 +56,7 @@ export function WatchDialog({ code }: { code: string }) {
     const request = new AbortController();
     enter.current = request;
     watchRoom(code, request.signal).then(
-      room => { window.location.hash = `/rooms/${room.id}`; },
+      room => { window.location.replace(`#/rooms/${room.id}`); },
       reason => { if (!request.signal.aborted) { setEntering(false); setState(failure(reason, preview.debaters)); } });
   }
 

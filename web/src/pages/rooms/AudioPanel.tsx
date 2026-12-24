@@ -112,7 +112,8 @@ export function AudioPanel({ audio, publishMic, stopped, muted, turnMuted, onTog
     {/* The same toggle as Mute in the dock, so the two always agree. */}
     {publishMic && <button type="button" className="action action-secondary short-action" aria-pressed={turnMuted ? muted : undefined} onClick={onToggleMute}>
       {turnMuted ? 'Stay muted' : muted ? 'Unmute microphone' : 'Mute microphone'}</button>}
-    {speaker && <DevicePicker label="Speaker" kind="audiooutput" devices={outputs} value={active.audiooutput} onPick={pick} />}
+    {/* Without microphone permission (a listener) the browser names no devices, so there is nothing to pick. */}
+    {speaker && outputs.length > 0 && <DevicePicker label="Speaker" kind="audiooutput" devices={outputs} value={active.audiooutput} onPick={pick} />}
     {children}
     {failed && <p className="small field-error" role="alert">That device could not be used. Pick another one.</p>}
   </section>;

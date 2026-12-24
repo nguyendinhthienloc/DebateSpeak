@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+// Nobody is signed in: without an answer the app keeps asking the server.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
+});
+
 test('password visibility stays inside the input group and keeps the value and label', async ({ page }) => {
   for (const route of ['/sign-in', '/register']) {
     await page.goto(`/#${route}`);
@@ -92,6 +97,8 @@ test('display face loads locally for headings with Vietnamese coverage', async (
   const fonts: string[] = [];
   page.on('request', request => { if (request.resourceType() === 'font') fonts.push(request.url()); });
   await page.goto('/#/profile');
+  // The page takes the place of the session check once the server has answered.
+  await expect(page.getByText('Sample profile', { exact: true })).toBeVisible();
   const h1 = page.locator('h1');
   expect(await h1.evaluate(element => getComputedStyle(element).fontFamily)).toContain('Archivo');
   expect(await h1.evaluate(element => getComputedStyle(element).fontWeight)).toBe('800');

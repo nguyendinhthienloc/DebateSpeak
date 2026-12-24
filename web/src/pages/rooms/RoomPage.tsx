@@ -23,7 +23,7 @@ function Closed({ room, userId }: { room: RoomSnapshot; userId?: string }) {
 /** One page for a room in every state: invite, agree, the live stage, wrap up, or why it closed. */
 export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: boolean) => void }) {
   const { session } = useSession();
-  const { room, error, apply } = useRoom(roomId);
+  const { room, error, apply, refresh } = useRoom(roomId);
   const [firstRoom, setFirstRoom] = useState<RoomSnapshot>();
   if (room && !firstRoom) setFirstRoom(room);
   // Opening the page on a debate already under way means a reload or a return: rejoin muted.
@@ -47,10 +47,11 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
   }
 
   if (left) return <RoomNotice title="You left the room">No audio was shared.</RoomNotice>;
+  // Also for a room already on screen: leaving it in another tab ends access here.
+  if (fatal(error) && room?.status !== 'ENDED' && room?.status !== 'CANCELLED') {
+    return <RoomNotice title="This room is not available">You may not be part of it, or it may no longer exist.</RoomNotice>;
+  }
   if (!room) {
-    if (fatal(error)) {
-      return <RoomNotice title="This room is not available">You may not be part of it, or it may no longer exist.</RoomNotice>;
-    }
     return <p className="small muted" role="status">{error ? 'The room could not be reached. Trying again…' : 'Opening the room…'}</p>;
   }
 
@@ -59,7 +60,7 @@ export function RoomPage({ roomId, onStage }: { roomId: string; onStage: (on: bo
       : room.status === 'CANCELLED' ? <Closed room={room} userId={session?.user.id} />
       : room.status === 'LOBBY' ? <InviteView room={room} onChange={apply} partnerLeft={partnerLeft} />
       : room.status === 'READY' ? <AgreeView room={room} onChange={apply} onLeft={() => setLeft(true)} onMicChoice={setMicId} />
-      : room.status === 'LIVE' ? <LiveStage room={room} onChange={apply} rejoined={rejoined} deviceId={micId} report={report} onReport={setReport} />
+      : room.status === 'LIVE' ? <LiveStage room={room} onChange={apply} onRefresh={refresh} rejoined={rejoined} deviceId={micId} report={report} onReport={setReport} />
       : <WrapUp room={room} userId={session?.user.id} report={report} onReport={setReport} />}
   </div>;
 }

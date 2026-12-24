@@ -149,11 +149,24 @@ function liveKitAudio(): DebateAudio {
       kit = await import('livekit-client');
       if (closed) return;
       room = wire(kit, emit, () => muted, () => volume, deviceId, partnerId);
+      // The browser may hand over the microphone after the debate is over (a late answer to its question). LiveKit would
+      // keep it open for another 15 s while it waits to publish.
+      const me = room.localParticipant;
+      const createTracks = me.createTracks.bind(me);
+      me.createTracks = async options => {
+        const tracks = await createTracks(options);
+        if (!closed) return tracks;
+        tracks.forEach(track => track.stop());
+        throw new Error('The debate is over');
+      };
       await room.connect(url, token);
       if (closed) { await room.disconnect(true); return; }
       publishing = publishMic;
       // Mute may have been pressed while connecting.
-      if (publishMic && !muted) await room.localParticipant.setMicrophoneEnabled(true);
+      if (publishMic && !muted) {
+        // Without a microphone the debater can still hear the partner and type, so the connection stands.
+        try { await me.setMicrophoneEnabled(true); } catch { emit({ type: 'mic', state: 'stopped' }); }
+      }
       const here = partner();
       if (here) emit({ type: 'partner', present: true, muted: !here.isMicrophoneEnabled });
       if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' });

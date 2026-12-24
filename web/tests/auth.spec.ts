@@ -319,6 +319,7 @@ for (const [description, invalidUser] of [
 
 test('expires the memory session and asks the learner to sign in again', async ({ page }) => {
   await page.clock.install();
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
   await page.route('**/auth/login', route => route.fulfill({ status: 200, json: { ...token, expires_in: 2 } }));
   await page.goto('/#/sign-in');
   await fillCredentials(page);

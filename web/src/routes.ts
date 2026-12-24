@@ -42,16 +42,16 @@ export function matchDynamicRoute(path: string): DynamicRoute | undefined {
   return undefined;
 }
 
-// The path of an invite or listener link opened while signed out, kept in memory only so it never reaches storage.
-let pendingInvite: string | undefined;
+// The page to return to after signing in, kept in memory only so an invite never reaches storage.
+let pendingPath: string | undefined;
 
-export function rememberInvite(path: string) {
-  pendingInvite = path;
+export function rememberPath(path: string) {
+  pendingPath = path;
 }
 
-export function takeInvite(): string | undefined {
-  const path = pendingInvite;
-  pendingInvite = undefined;
+export function takePath(): string | undefined {
+  const path = pendingPath;
+  pendingPath = undefined;
   return path;
 }
 

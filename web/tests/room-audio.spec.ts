@@ -153,3 +153,27 @@ test('a mic brought back by Unmute clears the stopped alert', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__lk.mic)).toBe(true);
 });
+
+test('a refused microphone says so, and the partner and the sound still work', async ({ page }) => {
+  await installFakeLiveKit(page);
+  await page.addInitScript(() => { window.__lk.refuseMic = true; });
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Your microphone stopped.');
+  await expect(page.getByText('Audio is not connected.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
+});
+
+test('a microphone granted after leaving is stopped at once', async ({ page }) => {
+  await installFakeLiveKit(page);
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  const outcome = await page.evaluate(async () => {
+    type Me = { createTracks(options: unknown): Promise<unknown> };
+    const me = (window.__lk.rooms[0] as unknown as { localParticipant: Me }).localParticipant;
+    window.location.hash = '/home';
+    await new Promise(resolve => { setTimeout(resolve, 500); });
+    return me.createTracks({ audio: true }).then(() => 'kept', () => window.__lk.tracksStopped);
+  });
+  expect(outcome).toBe(1);
+});

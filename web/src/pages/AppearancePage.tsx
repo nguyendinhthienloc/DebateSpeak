@@ -26,7 +26,7 @@ export function AppearancePage({ onSignOut }: { onSignOut: () => void }) {
       <div className="choices mode-choices">
         {modes.map(item => <label className="choice" key={item}>
           <input type="radio" name="mode" checked={mode === item} onChange={() => setAppearance({ mode: item })} />
-          <span>{mode === item && <Check className="choice-check" size={16} aria-hidden="true" />}{modeNames[item]}</span>
+          <span>{mode === item && <Check className="choice-check" size={16} aria-hidden="true" />}<span>{modeNames[item]}</span></span>
         </label>)}
       </div>
     </fieldset>

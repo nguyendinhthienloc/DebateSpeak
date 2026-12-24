@@ -23,6 +23,8 @@ interface Room {
   turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][]; flagged?: boolean }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
   report?: 'READY' | 'PROCESSING';
+  /** The missing parts were asked for again and nobody has read the report since. */
+  retrying?: boolean;
   rated?: boolean;
   /** What each person's report says about their own rating, by user id. */
   ratings?: Record<string, { status: 'NOT_RATED'; reason: string } | { status: 'RATED'; before: number; after: number; change: number }>;
@@ -428,6 +430,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (room.random_sides) creator.side = Math.random() < 0.5 ? 'FOR' : 'AGAINST';
     room.seats.push({ user_id: me.id, side: creator.side === 'FOR' ? 'AGAINST' : 'FOR', is_creator: false, ready: false, input: null });
     room.status = 'READY';
+    // A listener who takes the seat is a debater from now on.
+    if (room.audience) for (const list of ['listeners', 'admitted'] as const) room.audience[list] = room.audience[list].filter(id => id !== me.id);
     return [200, view(room, me)];
   }
 
@@ -492,7 +496,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       Object.assign(room, { status: 'CANCELLED', end_reason: 'CANCELLED', ended_at: now(), code: null });
     } else {
       room.seats = room.seats.filter(item => item !== seat);
-      delete room.audience?.consent[me.id];
+      // A yes was for this partner. The next one gets a new question.
+      if (room.audience) room.audience.consent = {};
       for (const other of room.seats) { other.ready = false; other.input = null; if (room.random_sides) other.side = null; }
       Object.assign(room, { status: 'LOBBY', expires_at: now() + 30 * 60_000 });
     }
@@ -569,12 +574,18 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (!room.report) return fail(404, 'no_feedback');
     const sample = () => ({ ...sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room)),
       ...(room.ratings?.[me.id] ? { rating: room.ratings[me.id] } : {}) });
-    if (action === '/feedback' && method === 'GET') return [200, sample()];
-    if (action === '/feedback/retry' && method === 'POST') {
-      // The reply says the parts are being written; the next read has them.
-      const before = { ...sample(), can_retry: false, evidence: { status: 'PROCESSING' }, practice: { status: 'PROCESSING' } };
+    const writing = () => ({ ...sample(), can_retry: false, evidence: { status: 'PROCESSING' }, practice: { status: 'PROCESSING' } });
+    if (action === '/feedback' && method === 'GET') {
+      if (!room.retrying) return [200, sample()];
+      const body = writing();
+      room.retrying = false;
       room.report = 'READY';
-      return [202, before];
+      return [200, body];
+    }
+    if (action === '/feedback/retry' && method === 'POST') {
+      // The first read after this still says the parts are being written; the one after has them.
+      room.retrying = true;
+      return [202, writing()];
     }
   }
   if (action === '/turns' && method === 'GET') {

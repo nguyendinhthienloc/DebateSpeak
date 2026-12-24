@@ -33,7 +33,7 @@ export function Choices({ label, options, value, onChange, describe = false, err
     <div className="choices">
       {options.map(option => <label className="choice" key={option}>
         <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
-        <span>{value === option && <Check className="choice-check" size={16} aria-hidden="true" />}{option}</span>
+        <span>{value === option && <Check className="choice-check" size={16} aria-hidden="true" />}<span>{option}</span></span>
       </label>)}
     </div>
     {describe && value && <p className="sr-only">Selected: {value}</p>}

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+// Nobody is signed in: without an answer the app keeps asking the server.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
+});
+
 test('routes survive reload, back/forward and unknown URLs', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Cities should ban private cars from the centre' })).toBeVisible();
