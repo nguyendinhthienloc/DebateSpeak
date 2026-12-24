@@ -73,6 +73,8 @@ Reports combine speaker-linked quotes, language metrics, argument findings, sele
 
 ## Brand Commitments
 
+User-selected on 2026-12-24: people choose the main colour (Blue by default, Red, Yellow or Green) and light or dark mode; see "Appearance" in [DESIGN.md](DESIGN.md). This replaces the single yellow accent below; Yellow stays as one of the choices.
+
 User-selected on 2026-10-29: **Cream & Yellow** (formerly Speak Up). Use soft cream `#F6F5F1`, white surfaces `#FFFFFF`, saturated yellow action/accent `#FFD000`, and ink text/outlines `#1C201E`. Keep one unified yellow family, readable darker secondary actions, and no pastel status panels. The active Figma colour-variable collection is `DebateSpeak / Cream & Yellow`; see [the selected colour system](docs/design/MOTIVATION_PALETTES.md).
 
 Use the established product name **DebateSpeak AI**. Coaching is direct, clinically precise, evidence-grounded, and constructive: no false praise, personal insults, invented errors, or unsupported claims. Pair criticism with specific remediation and communicate uncertainty plainly. This coaching standard does not require hostile onboarding or punitive interface copy.

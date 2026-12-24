@@ -158,6 +158,11 @@ Profile lists debate history (FR-50). New requirements FR-61 to FR-64. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
 
+**Appearance — added 2026-12-24.** Each person can choose the main colour (Blue by
+default, Red, Yellow or Green) and light mode, dark mode or the device's setting.
+The choice stays in the browser (FR-65). Details: "Appearance" in
+[DESIGN.md](../../DESIGN.md).
+
 ### FG-04: Real-Time Audio Communication
 - **Feature Description:** Low-latency, two-way WebRTC voice transport powered by LiveKit Cloud. Features an interactive pre-debate microphone test modal with visual audio meters, mute/unmute toggles, active speaker visualizers, and a 60-second graceful reconnection window if a participant briefly drops off.
 - **Utility:** Allows users across completely different home networks or mobile hotspots to converse with crystal-clear audio without requiring custom firewall or router port forwarding.

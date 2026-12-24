@@ -195,7 +195,7 @@ The browser never receives provider keys or raw job records. Older servers may l
   `Feedback`). `recurring` is `[{"kind","label","room_ids"}]`: a note kind that came back in 2 or more of those reports, most
   frequent first, at most 3. `kind` is a note kind, `label` one plain sentence (no level, grade or score), `room_ids` the
   reports it is in. Fewer than 3 reports is not an error: send what there is, and the page says how many more it needs.
-- No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
+- No server change: appearance (FR-65, kept in the browser), browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
 ### Additional backend routes
@@ -214,6 +214,74 @@ All paths use the same /api/v1 prefix.
 | DELETE /admin/deletion-requests/{id} | Admin completes an existing account deletion, 204 or 409 for active users |
 
 A flag change invalidates prior feedback. A new job excludes flagged speech and requires evidence from both speakers. Remote erasure retries after outages. An accepted retry is rate limited for 30 seconds.
+
+## Backend work needed (not built)
+
+Written 2026-12-24 from reading the backend code. **Nothing here is agreed or running.** This is the one
+list of server work the frontend is waiting for; add new needs here. Reasons and rules:
+[PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md).
+
+| # | Need | For | Status |
+| --- | --- | --- | --- |
+| N1 | Keep finished reports | Tài, Tuấn | Bug |
+| N2 | An honest status for partial and failed reports | Tài | Bug |
+| N3 | Fill in the speaking measurements | Khoa, Tuấn | Gap |
+| N4 | More time in free flow | Tài | Listed above as integrated, but the route does not exist |
+| N5 | Live audience | Tài | Waits for the design to be approved |
+| N6 | Debate rating | Tài, Tuấn | Waits for a team decision; do not start |
+
+**N1. Keep finished reports.** Reports live only in Redis and expire after 7 days
+(`ANALYSIS_RETENTION_SECONDS`), while the database still says `READY`. The learner sees "Report ready",
+then a report with every part unavailable. Save each participant's finished `Feedback` in PostgreSQL and
+serve it from there. Delete it with the debate, the account, or a flag that invalidates the report. No
+change to any shape.
+
+**N2. Partial and failed reports.** `reportStatus()` returns `PROCESSING` for `PARTIAL` and `FAILED`, so
+history says "in progress" for good. Return `READY` when at least one part is ready and none is still being
+written, and `UNAVAILABLE` when none is ready. `can_retry` keeps offering the missing parts. No new values.
+
+**N3. Speaking measurements.** `workers/analysis/projection.py` always sends `null` for every entry in
+`language.metrics`, so the page shows "Not enough data" and `GET /me/progress` never has a trend.
+`compute_speech_metrics` in `workers/transcription/metrics.py` already calculates them. Pass its result
+through for spoken debates; keep `null` where there is no real timing, as in a typed debate.
+
+**N4. More time in free flow.** Build `POST /rooms/{id}/extension` and the snapshot's `extension` field as
+described above and in question 2. Until the field is present, the page does not offer it.
+
+**N5. Live audience (FR-60).** Missing `audience` means the server has none, and the page offers nothing.
+
+| Method and path | Who, when | Body | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `PUT /rooms/{id}/audience` | creator, `LOBBY`/`READY` | `{"allowed":true\|false}` | Snapshot; a new code each time it is turned on | 403, 409 |
+| `PUT /rooms/{id}/audience/consent` | debater; `true` only in `READY`, `false` until `ENDED` | `{"consent":true\|false}` | Snapshot | 403, 409 |
+| `POST /rooms/watch/lookup` | signed in | `{"code"}` | WatchPreview | 404 wrong or expired |
+| `POST /rooms/watch` | signed in | `{"code"}` | listener Snapshot | 404, 409 full, 403 not agreed or stopped |
+
+- Snapshot gains `audience`: `{"allowed","code","cap":5,"consent":{"<user_id>":true|false|null},"stopped_by","listeners":[{"user_id","display_name"}]}`.
+  `code` is for debaters only. Before `LIVE`, `consent` holds only the caller's own answer.
+- A listener's snapshot has `viewer: "LISTENER"`, `code: null` and `consent: {}`.
+- `WatchPreview`: `{"room_id","motion","format","duration_seconds","debaters":[names],"state":"OPEN"|"FULL"|"CLOSED"}`.
+  `room_id` is set only when the caller is a debater there.
+- **At the start,** listeners stay only if both debaters consented. `consent: false` in `LIVE` sets `stopped_by`
+  and removes every listener for the rest of the debate.
+- **Cancelled or expired:** a former listener's `GET /rooms/{id}` returns the `CANCELLED` snapshot with its
+  `end_reason`. Their place and the listener code end.
+- Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,
+  a cancel or an expiry, the last two answer 403.
+- Listener token: `canSubscribe: true`, `canPublish: false`, `canPublishData: false`, `hidden: true`. On stop and on
+  end, remove them from the LiveKit room at once (`RemoveParticipant`).
+- Listeners never count toward seats, history, transcripts or reports.
+
+**N6. Debate rating.** Proposed shapes only, so the work can be sized:
+
+- `POST /rooms` accepts `rated` (default `false`); Snapshot and Preview return it, so the partner sees it before agreeing.
+- `GET /users/me` gains `rating` (number). It is never sent for anyone else.
+- `Feedback` gains `rating`: `{"status":"PROCESSING"}`, `{"status":"NOT_RATED","reason"}` or
+  `{"status":"RATED","before","after","change"}`. `reason` is `PRACTICE`, `TOO_SHORT`, `MODERATED`, `JUDGES_DISAGREE`
+  or `NO_RESULT`.
+- The analysis service returns each speaker's combined score and `contested` flag to the API only. The other person's
+  score never reaches the browser.
+- One stored change per person and room, applied once in one transaction, even when a report is made again.
 
 ### Historical frontend questions
 

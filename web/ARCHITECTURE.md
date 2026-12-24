@@ -17,7 +17,7 @@ writes feedback yet.**
 | Tool | For |
 | --- | --- |
 | Vite 5, React 18, TypeScript | One single-page app, no server rendering |
-| Tailwind 3 and plain CSS files | Cream & Yellow tokens in `src/index.css`, one CSS file per screen group |
+| Tailwind 3 and plain CSS files | Colour tokens (four main colours, light and dark) in `src/index.css`, one CSS file per screen group |
 | `livekit-client` | Real-time audio. Loaded only when a debate starts |
 | `lucide-react`, self-hosted Archivo and Inter | Icons and fonts |
 | Playwright | Browser tests, and the four-person walk on the mock |

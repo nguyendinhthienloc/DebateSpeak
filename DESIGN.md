@@ -1,9 +1,9 @@
 ---
-name: DebateSpeak AI — Cream & Yellow
-description: Cream ground, Ink structure and committed Yellow for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
+name: DebateSpeak AI
+description: Neutral ground, Ink structure and one main colour the person chooses (Blue by default) for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
 colors:
-  primary: "#FFD000"
-  primary-hover: "#E6B900"
+  primary: "#5AA9FF"
+  primary-hover: "#3D94F2"
   background: "#F6F5F1"
   surface: "#FFFFFF"
   ink: "#1C201E"
@@ -11,14 +11,14 @@ colors:
   placeholder: "#707670"
   border: "#7A817A"
   line: "rgb(28 32 30 / .28)"
-  link: "#665000"
+  link: "#0B4F9E"
   success: "#16623D"
   warning: "#815000"
   error: "#A82344"
   disabled: "#DEDFDA"
   contrast-surface: "#1C201E"
   on-ink: "#FFFFFF"
-  focus-on-contrast: "#FFD000"
+  focus-on-contrast: "#5AA9FF"
   stage-floor: "#2A2F2C"
   stage-edge: "#3B413D"
   floor-cream: "#E8E5DC"
@@ -202,7 +202,7 @@ components:
 
 Frontend work is independent of Figma. The current visual authority is this
 file, `web/src/index.css`, `web/src/pages/account.css`, shared components and
-rendered browser checks. Keep Cream & Yellow, Inter, responsive layouts and
+rendered browser checks. Keep the Appearance palette below, Inter, responsive layouts and
 accessible controls. Figma updates require an explicit user request; neither
 Foundations nor Build 1 flow is a dependency, approval gate or sync requirement.
 The older Figma details below are historical design research, not current
@@ -210,6 +210,34 @@ implementation instructions. For account APIs use `docs/api/fg01-auth-contract.m
 Recovery pages reuse account geometry and expose Change password after email
 verification and from Profile. That action requests a separate password-reset
 code; verification alone never grants password-change authorization.
+
+## Appearance — December 24, 2026
+
+Requested by the user. Supersedes every older note that fixes the main colour to Yellow, allows one
+brand hue only, or assumes light mode. Where older text says "Yellow" as the main colour, read "the
+main colour"; "Cream" and "White" are the light-mode page and surface. Requirement: FR-65.
+Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
+
+- **Main colour.** One of four, chosen on Account → Appearance. Only one is on screen at a time.
+
+  | Name | Main | Hover | Links, light mode | Ink on main |
+  |---|---|---|---|---|
+  | Blue (default) | `#5AA9FF` | `#3D94F2` | `#0B4F9E` | 6.7:1 |
+  | Red | `#FF7F73` | `#F2665A` | `#9C2A20` | 6.7:1 |
+  | Yellow | `#FFD000` | `#E6B900` | `#665000` | 11.2:1 |
+  | Green | `#3FCB7E` | `#2FB56C` | `#14603A` | 7.9:1 |
+
+- **Ink on the main colour, always.** Muted text there becomes Ink too: Muted on Blue is only 3.6:1.
+- **Dark mode.** Page `#141816`, surface `#232A26`, text and edges `#F1F3F0`, muted `#BCC4BE`,
+  borders `#8D968F`. Links use the main colour. Dark panes and stages go to `#0C0F0E` and gain a light
+  edge, because their fill alone no longer stands off the page.
+- **Panes and stages are dark in both modes:** the header bar, the motions pane, the report summary,
+  the auth stage, the welcome stage and the live debate. Plates on them follow the mode.
+- **Status colours do not follow the main colour.** Success, Warning and Error keep their own hue and
+  always come with words.
+- **Mode.** Light, Dark or Match my device (default). It follows the device while the page is open.
+- **Tokens.** `--ink` is text and edges and changes with the mode. `--pane` is a dark region and
+  `--on-accent` is text on the main colour or on a white plate; neither may be replaced by `--ink`.
 
 ## SCRUM-xx debate controls — November 29, 2026 (proposed; built items are marked)
 
