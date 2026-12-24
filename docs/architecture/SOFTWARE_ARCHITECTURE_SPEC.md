@@ -1552,3 +1552,10 @@ Add fifteen NEW dated refinements from actual pinned Spec Kit generated baseline
 Unavailable numeric dimensions still cannot cite another speaker or fabricated text: validate every nonempty citation list, even when the score is null. An empty list remains valid for an unavailable dimension. The captured real output exposed this nullable-score attribution gap. Clarify judge instructions to avoid declaring empirical assertions verified/accurate without supplied verification, and to leave unavailable-dimension citations empty. CEFR changes explanation/exercise complexity, not learner ability attribution: advanced learners receive transfer/editing exercises without claims that an isolated error proves a level mismatch.
 
 General practice recommendations with note_id:null are legitimate for error-free speakers. Do not fabricate an error note to satisfy a consumer requiring linked drills. Preserve raw learning-report recommendations and explicitly document the existing frontend handoff limit rather than certifying all UI sections READY.
+
+
+## Transcription control plane (SCRUM-72 / SCRUM-73)
+
+A single Python worker polls the proposed authenticated GET /api/v1/internal/transcription/rooms snapshot every second. Spring owns admission and revocation. It must revoke media access immediately on withdrawal and reject further ingestion. The worker cancels absent or changed sessions and fails closed on an invalid response or one-second timeout. Subscribe only to the two authorized microphone identities. Use persisted per-speaker sequence cursors on restart. See workers/transcription/README.md for the wire contract. This integration depends on SCRUM-73.
+
+The Deepgram adapter opens a separate authenticated WebSocket per allowed microphone and forwards interim and final events concurrently with PCM capture. Preserve wall time by sending silence in place of non-speech. Only finals reach durable ingestion. Cancellation closes the transport without requesting a final flush. Whisper adapters use bounded windows.
