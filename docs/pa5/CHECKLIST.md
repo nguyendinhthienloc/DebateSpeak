@@ -25,5 +25,5 @@ One row per file: file path, owner, completeness (missing / draft / complete).
 | 17 | `docs/pa5/loc/AI_USAGE.md` | Lộc | Draft |
 | 18 | `docs/pa5/triet/AI_USAGE.md` | Triết | Missing |
 | 19 | `docs/pa5/tai/AI_USAGE.md` | Tài | Missing |
-| 20 | `docs/pa5/khoa/AI_USAGE.md` | Khoa | Missing |
+| 20 | `docs/pa5/khoa/AI_USAGE.md` | Khoa | Complete |
 | 21 | `docs/pa5/tuan/AI_USAGE.md` | Tuấn | Missing |

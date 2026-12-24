@@ -16,7 +16,7 @@ Lộc compiled sections 1 to 4 from the repository, CI and Jira after the meetin
 |---|---|---|---|
 | A | Test plan, cases, execution, bugs | Nearly done | 130 cases, 124 run, 119 passed, 5 waiting for human judgement; 5 bugs, 1 open |
 | B | Working Build 4 and live demo | Code merged, demo not ready | CI green on `pa5`; `DEMO_SCRIPT.md` missing; live voice not tried by two people |
-| C | Reflective report | Draft | Four individual reflections missing |
+| C | Reflective report | Draft | Three individual reflections missing |
 | D | Final package | Not started | PDFs, team AI usage report and freeze outstanding |
 
 ## 2. Increment review (Build 4)

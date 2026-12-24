@@ -21,7 +21,7 @@ Jira marks all 23 issues Done. This table follows the repository instead: Done m
 | Lộc | SCRUM-80 | Test plan, 19 test cases, backend access tests | Done | PR #90, #96; 17 of 19 cases run |
 | Lộc | SCRUM-99 | BUG-01 fix | Done | PR #114 |
 | Lộc | SCRUM-85 | Test execution and bug report | In Review | PR #122 |
-| Lộc | SCRUM-87 | Reflective report | In Progress | Four individual reflections missing |
+| Lộc | SCRUM-87 | Reflective report | In Progress | Three individual reflections missing |
 | Lộc | SCRUM-89 | Weekly report and meetings | In Review | PR #122 |
 | Lộc | SCRUM-91 | Freeze and package | To Do | After every checklist row is complete |
 | Triết | SCRUM-78, 79 | Transcript, moderation, report, history and progress UI | Done | PR #102 to #109 |
@@ -54,7 +54,7 @@ Jira marks all 23 issues Done. This table follows the repository instead: Done m
 - **PR #118** (backend contract and debate extension) conflicts with `pa5` in five files, and its backend tests fail. The room-expiry fix on `feature/SCRUM-60-room-expiry` has no pull request yet.
 - **Live voice** has not been tried by two people on LiveKit Cloud with a real speech provider.
 - **Live audience (FR-60)** has a design and a plan only. No code is in the repository.
-- **Missing documents:** demo script, team AI usage report, four individual reflections, members' AI usage files, and the PDFs.
+- **Missing documents:** demo script, team AI usage report, three individual reflections (Triết, Tài, Tuấn), their AI usage files, and the PDFs.
 - **Jira is ahead of the repository:** SCRUM-86, 87, 88, 90 and 91 are marked Done but are not finished.
 
 ## 5. Jira board
