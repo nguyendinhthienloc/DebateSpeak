@@ -68,7 +68,7 @@ These are shortened English translations or explicit paraphrases of recorded req
 
 *Performed by: Trần Lê Anh Tuấn (24125107)*
 
-- [x] I reviewed and accepted the wording of this PA5 AI usage report.
-- [x] I reviewed and accepted my reflection in [TODO.md](TODO.md).
+- [x] I reviewed all AI output listed here and can explain it.
+- [x] This report is complete and accurate.
 
-Owner review recorded: Trần Lê Anh Tuấn (24125107), 2026-12-24, through his explicit confirmation in the working conversation. This records review of these documents, not an independent review of every generated output, the separate semantic acceptance decisions, a Jira transition or publication approval.
+Confirmed by: Trần Lê Anh Tuấn (24125107), 2026-12-24, through his explicit confirmation of both statements in the working conversation. This personal declaration does not replace the separate semantic acceptance decisions or change Jira status.
