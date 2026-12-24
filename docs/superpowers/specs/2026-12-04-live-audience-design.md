@@ -95,6 +95,9 @@ pressure mid-debate). Names come from the server; a listener whose account is go
    Type, End, Concede, Extend, Point of information or Report a problem.
 5. Stopped by a debater, or the room ends: the stage is replaced by **Linh stopped sharing this
    debate** or **The debate has ended**, with Back to home. Nothing after the debate is shown.
+6. The debate never starts: if the creator cancels, the listener sees **This debate was cancelled**.
+   If the room expires, they see **This room expired before the debate started**. Both have Back to
+   home. Their place is removed, polling stops, and no audio was ever connected.
 
 ### What the server must do (question 10)
 
@@ -113,6 +116,9 @@ pressure mid-debate). Names come from the server; a listener whose account is go
 - `POST /rooms/{id}/token` for a listener: `canSubscribe: true`, `canPublish: false`,
   `canPublishData: false`, **`hidden: true`**. Stopping or ending must remove listeners from the
   LiveKit room (`RemoveParticipant`) at once, not wait for the token to expire.
+- Cancel and expiry end every admission and the listener code. A former listener's `GET /rooms/{id}`
+  returns the `CANCELLED` snapshot with `end_reason` `CANCELLED` or `EXPIRED`, so the page can say what
+  happened; `GET /rooms/{id}/turns` and `POST /rooms/{id}/token` return 403.
 - Listeners never count toward the two seats, history, reports or transcripts.
 
 ### Frontend changes in outline
@@ -132,7 +138,7 @@ pressure mid-debate). Names come from the server; a listener whose account is go
 ### Specs to update before code
 
 `SOFTWARE_ARCHITECTURE_SPEC.md` FR-60 note ("frontend built on a branch, backend question 10"),
-`web/API_CONTRACT.md` rows and question 10, `DESIGN.md` (the listening line and the listener
+`docs/requirements/PROJECT_PROPOSAL.md` (AGENTS.md §5.1), `web/API_CONTRACT.md` rows and question 10, `DESIGN.md` (the listening line and the listener
 stage), and the room flow design (screens and Other endings). `docs/pa4/Changes.md` is Tuấn's:
 tell him, do not edit it.
 
@@ -142,6 +148,7 @@ tell him, do not edit it.
   partner chip, drop timer and spotlight ignore the listener.
 - Nobody can listen unless both boxes were ticked; stopping removes the listener's stage within
   one poll (5 s) on the mock, and the line names who stopped it.
+- A listener waiting in a room that is cancelled or expires sees why, and can go back to Home.
 - A server without `audience` shows no switch, no box and no line; `#/watch/...` explains the
   link does not work.
 - All existing tests pass; new tests cover each state above, at 1440 and 390 px.

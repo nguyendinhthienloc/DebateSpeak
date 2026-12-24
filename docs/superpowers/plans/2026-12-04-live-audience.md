@@ -27,7 +27,7 @@
   - Dialog errors: "This listener link no longer works", "5 people are already listening", "Linh and Sam have not agreed to listeners".
   - Waiting text: "Waiting for the debate to start".
   - Listener lines: "Listening · you cannot speak" (voice) and "Reading · you cannot type" (both typing).
-  - Ending text: "Linh stopped sharing this debate" / "The debate has ended", each with Back to home.
+  - Ending text: "Linh stopped sharing this debate" / "The debate has ended" / "This debate was cancelled" / "This room expired before the debate started", each with Back to home.
 - Files are CRLF where they already are; keep line endings when editing.
 - No absolute paths in code or docs (CI greps for them).
 
@@ -46,15 +46,17 @@
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-04-live-audience-design.md` (the "What the server must do" section)
 - Modify: `docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md:300` (FR-60 row)
+- Modify: `docs/requirements/PROJECT_PROPOSAL.md` (audience access; required by AGENTS.md §5.1)
 - Modify: `web/API_CONTRACT.md` ("Called by the web, not on the server yet" table, plus question 10 after question 9 at about line 307)
 - Modify: `DESIGN.md` (a new dated section above "SCRUM-xx debate controls", following that section's style)
 - Modify: `docs/superpowers/specs/2026-11-19-room-flow-design.md` (screens list and the Other endings table)
 
-- [ ] **Step 1: Write three refinements into the design's server section.** Mark each "(builder's call, 2026-12-04)":
+- [ ] **Step 1: Write four refinements into the design's server section.** Mark each "(builder's call, 2026-12-04)":
   - **Preview.** `POST /rooms/watch/lookup {"code"}` returns `{"room_id": string|null, "motion", "format", "duration_seconds", "debaters": [display names], "state": "OPEN"|"FULL"|"CLOSED"}`. It answers 404 for a wrong or expired code only. `room_id` is set when the caller is a debater of that room. This mirrors the seat invite's `/rooms/lookup`, so the dialog can name the debaters, even in its errors.
   - **Consent privacy.** Before `LIVE`, `consent` holds only the caller's own entry. Listeners always get `{}`.
   - **A removed listener's view.** After a stop, a removed listener's `GET /rooms/{id}` still returns the snapshot with `stopped_by` set, so the page can name who stopped it. `GET /turns` and `POST /token` return 403. After `ENDED`, `GET` returns the `ENDED` snapshot.
-- [ ] **Step 2: Update FR-60's row.** Add the note "Frontend built on a branch (feature/SCRUM-xx-live-audience); backend is API_CONTRACT question 10." Leave its priority as C.
+  - **A room that never starts.** When the creator cancels or the room expires, an admitted listener's `GET /rooms/{id}` returns the `CANCELLED` snapshot with `end_reason` `CANCELLED` or `EXPIRED`, not 403. The server ends their admission and the listener code: `GET /turns` and `POST /token` return 403, and `POST /rooms/watch` returns 404.
+- [ ] **Step 2: Update FR-60's row.** Add the note "Frontend built on a branch (feature/SCRUM-xx-live-audience); backend is API_CONTRACT question 10." Leave its priority as C. In `PROJECT_PROPOSAL.md`, say the same in one paragraph: listeners need both debaters' consent, either debater can stop them, and the server part is not built.
 - [ ] **Step 3: Update API_CONTRACT.md.**
   - Add rows to the table:
     - `PUT /rooms/{id}/audience`;
@@ -73,13 +75,13 @@
   - the consent box under the debate consent;
   - the stage line under the motion, with Stop listeners as a text action outside the dock;
   - the listener stage (same Ink stage, no dock actions, a fixed status line).
-- [ ] **Step 5: Update the room flow design.** Add the watch dialog and the listener view to the screens list. Add Other endings rows for "stopped by a debater" and "ended while listening".
+- [ ] **Step 5: Update the room flow design.** Add the watch dialog and the listener view to the screens list. Add Other endings rows for "stopped by a debater", "ended while listening", "cancelled while waiting" and "expired while waiting".
 - [ ] **Step 6: Verify.**
-  - Run `git diff --stat`. Expected: exactly the five files above.
+  - Run `git diff --stat`. Expected: exactly the six files above.
   - Run `grep -rnE "[A-Z]:\\\\|/Users/|/home/" docs/superpowers/plans docs/superpowers/specs web/API_CONTRACT.md DESIGN.md`. Expected: no output.
 - [ ] **Step 7: Commit.**
 ```bash
-git add docs/superpowers/specs/2026-12-04-live-audience-design.md docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md web/API_CONTRACT.md DESIGN.md docs/superpowers/specs/2026-11-19-room-flow-design.md
+git add docs/superpowers/specs/2026-12-04-live-audience-design.md docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md docs/requirements/PROJECT_PROPOSAL.md web/API_CONTRACT.md DESIGN.md docs/superpowers/specs/2026-11-19-room-flow-design.md
 git commit -m "docs: live audience in the spec, API contract question 10 and DESIGN.md (FR-60)"
 ```
 
@@ -310,12 +312,13 @@ test('someone else in the call is never taken for the partner', async ({ page })
 - Consumes: `audienceOf`, `countdownLeft`, `useTypedTurns(room.id, { announce: () => {}, onArrive })`, `createDebateAudio`, `AudioPanel` (`publishMic={false}`), `PartnerVolume`.
 - Produces: `ListenerView({ room }: { room: RoomSnapshot })`. The states come from the snapshot, in this order:
   1. `ENDED` → "The debate has ended".
-  2. `stopped_by` set → `${name} stopped sharing this debate`.
-  3. `LOBBY` or `READY`, or `LIVE` with the countdown running → "Waiting for the debate to start", with "Starting in N" during the countdown.
-  4. `LIVE` and the caller is in `listeners` → `ListenerStage`.
-  5. `LIVE` otherwise → `${a} and ${b} have not agreed to listeners`.
+  2. `CANCELLED` → "This room expired before the debate started" when `end_reason` is `EXPIRED`, otherwise "This debate was cancelled".
+  3. `stopped_by` set → `${name} stopped sharing this debate`.
+  4. `LOBBY` or `READY`, or `LIVE` with the countdown running → "Waiting for the debate to start", with "Starting in N" during the countdown.
+  5. `LIVE` and the caller is in `listeners` → `ListenerStage`.
+  6. `LIVE` otherwise → `${a} and ${b} have not agreed to listeners`.
 
-  States 1, 2 and 5 show a `RoomNotice` with a Back to home action.
+  States 1, 2, 3 and 6 show a `RoomNotice` with a Back to home action. In 1 and 2 the room is over, so polling stops.
 
 - [ ] **Step 1: Write the failing tests** (`openListenerRoom`):
   - `waiting before the start`: `status: 'READY'` gives "Waiting for the debate to start", and no audio connects.
@@ -330,14 +333,16 @@ test('someone else in the call is never taken for the partner', async ({ page })
   - `a typed debate is read, not heard`: with both inputs `TYPE`, the line is "Reading · you cannot type", there is no "Audio settings" button, and audio does not connect.
   - `stopped by a debater`: patch `stopped_by: samId, listeners: []` to show "Sam stopped sharing this debate" within one poll (`timeout: 6000`). Back to home goes to `#/home`, and audio disconnects.
   - `the debate ends`: patch `status: 'ENDED'` to show "The debate has ended".
+  - `cancelled while waiting`: from `READY`, patch `status: 'CANCELLED', end_reason: 'CANCELLED'` to show "This debate was cancelled" within one poll. Back to home goes to `#/home`, no further `GET /rooms/{id}` is sent, and audio never connected.
+  - `expired while waiting`: from `LOBBY`, patch `status: 'CANCELLED', end_reason: 'EXPIRED'` to show "This room expired before the debate started", with the same checks.
   - `not agreed at the start`: `LIVE` with `listeners: []` and no `stopped_by` gives "Linh and Sam have not agreed to listeners".
   - At 390 px, the live listener stage has no horizontal scroll.
-- [ ] **Step 2: Run the tests and check they fail.** Run: `npx playwright test tests/room-watch.spec.ts -g "waiting|read-only|microphone|spotlight|typed|settings|stopped|ends|agreed"`. Expected: FAIL. The listener sees the debater's agree or stage view.
+- [ ] **Step 2: Run the tests and check they fail.** Run: `npx playwright test tests/room-watch.spec.ts -g "waiting|read-only|microphone|spotlight|typed|settings|stopped|ends|cancelled|expired|agreed"`. Expected: FAIL. The listener sees the debater's agree or stage view.
 - [ ] **Step 3: Move `Spotlight` and the clock into `StageParts.tsx`,** then run `npx playwright test tests/room-*.spec.ts`. Expected: all pass, since nothing else changed.
 - [ ] **Step 4: Implement `ListenerView` and `ListenerStage`.**
   - The stage shows the clock, the turn line for timed turns, the motion, the spotlight, the captions toggle in audio settings when `room.captions` is set, and the fixed line.
   - It uses the `stage` layout without `stage-dock` actions, keeping only the gear and the connection text.
-  - It connects once the countdown is 0, with `{ publishMic: false, startMuted: true }`. It disconnects on unmount and when the state leaves 4.
+  - It connects once the countdown is 0, with `{ publishMic: false, startMuted: true }`. It disconnects on unmount and when the state leaves 5.
   - It has no 60-second drop rule, no `endRoom` call and no `announceTurn`.
 - [ ] **Step 5: Run the tests and check they pass.** Run: `npx playwright test tests/room-watch.spec.ts tests/room-*.spec.ts`. Expected: all pass.
 - [ ] **Step 6: Commit.** `feat(web): a read-only stage for listeners (FR-60)`
@@ -375,7 +380,7 @@ test('someone else in the call is never taken for the partner', async ({ page })
   - Add the four endpoints with the design's states and errors. `PUT audience` is creator-only in `LOBBY` or `READY`, and makes a new code with `newCode()` each time it is turned on. `/rooms/watch/lookup` and `/rooms/watch` find a room by `audience.code`.
   - At `LIVE` (the `/ready` handler), listeners are cleared unless both consents are `true`.
   - Listener access is allowed only for `GET ''`, `GET /turns` and `POST /token`. After a stop, `/turns` and `/token` answer 403.
-  - On stop, the relay ends that room's listener streams.
+  - On stop, end, cancel or expiry, the relay ends that room's listener streams. Cancel and expiry also clear `listeners` and the listener code, and a former listener's `GET` returns the `CANCELLED` snapshot.
   - The relay accepts `listen` tokens for current listeners. It copies every debater `level`, `state` and `turn` event to the room's listener streams as `{ ...event, from: me }`.
   - In `mockAudio.ts`, a `listen` token never opens the mic. It keeps a level per `from` id and emits `speakers` for each id above `speech`, with the same fake captions.
 - [ ] **Step 4: Run the walk, then the whole review, and check they pass.**
