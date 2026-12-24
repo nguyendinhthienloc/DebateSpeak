@@ -52,12 +52,17 @@ Two or three prompts that mattered most.
   - The web code written with AI passed its tests but had a fatal fault: with browser translation on, choosing an option blanked the whole app. The bug search on 24 December found it.
   - On a slow connection the room page froze, because each new request cancelled the one before. The same search found it. The earlier tests used fast, fake answers.
   - An empty motion list said "The motions could not be loaded", which was untrue. Writing test case TC-03-01-07 found it.
-- What I did without AI, and why: [Triết: fill in]
+- What I did without AI (some of it before PA5):
+  - Set up the first version of the frontend.
+  - Decided the frontend architecture.
+  - Chose the reference websites for the design.
+  - Wrote some of the implementation plans and documents. The plans and documents that Claude Code wrote are listed in section 1.
+  - Reviewed the frontend visually.
 
 ## 5. Confirmation
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-- [ ] I reviewed all AI output listed here and can explain it.
-- [ ] This report is complete and accurate.
+- [x] I reviewed all AI output listed here and can explain it.
+- [x] This report is complete and accurate.
 
-Confirmed by: [name, date]
+Confirmed by: [Nguyen Bao Minh Triet, 24/12/2026]
