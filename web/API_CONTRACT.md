@@ -229,7 +229,8 @@ list of server work the frontend is waiting for; add new needs here. Reasons and
 | N4 | More time in free flow | Tài | Written in PR #118, which conflicts with `pa5`; not merged |
 | N5 | Live audience | Tài | Web app and mock built (2026-12-24); needs the server |
 | N6 | Debate rating | Tài, Tuấn | Web app and mock built (2026-12-24); needs the server, and the judge check first |
-| N7 | Database differences | Tài | One fix for old databases, one security fix; two written schemas are out of date |
+| N7 | Database differences | Tài | Two columns to widen, one security fix; two written schemas are out of date |
+| N8 | Server faults found by testing | Tài | Bugs; found on the full stack, 2026-12-24 |
 
 **N1. Keep finished reports.** Reports live only in Redis and expire after 7 days
 (`ANALYSIS_RETENTION_SECONDS`), while the database still says `READY`. The learner sees "Report ready",
@@ -273,6 +274,10 @@ It starts from an older `pa5` and conflicts with it in the room code, the specs 
   can say who stopped it. After the end it returns the `ENDED` snapshot, without `has_transcript` or `report_status`.
 - Listener token: `canSubscribe: true`, `canPublish: false`, `canPublishData: false`, `hidden: true`. On stop and on
   end, remove them from the LiveKit room at once (`RemoveParticipant`).
+- **When a debater leaves before the start,** every stored `consent` is cleared: it was given for that pair.
+- A listener who takes the free seat with the debate code stops being a listener.
+- **A listener removed before the start** still gets the snapshot from `GET /rooms/{id}`, without themselves in
+  `listeners`. The page then says that the debate no longer takes listeners.
 - Listeners never count toward seats, history, transcripts or reports.
 
 **N6. Debate rating (FR-66).** The page offers nothing until `GET /users/me` sends `rating`. How the numbers are
@@ -308,6 +313,10 @@ Run once on every database made before PA5:
 
 Two effects of the upgrade that are not faults: old rooms have no `original_motion`, so the server reads the motion
 from the topic; and accounts deleted more than 6 days ago are erased, with their debates, at the first start.
+
+One column is too short in every database, old and new: `account_suspensions.reason` is `varchar(255)`, and the API
+accepts 500 characters (N8). Set `length = 500` on the entity and run once:
+`ALTER TABLE account_suspensions ALTER COLUMN reason TYPE varchar(500);`
 
 *2. Sign-in tokens are stored as they are.* `auth_sessions.current_token` and `previous_token` hold the refresh token's
 secret itself; both written schemas say to store only a SHA-256 hash. Anyone who can read the database can take over a
@@ -348,6 +357,18 @@ session. Store the hash and compare hashes (`AuthService`). People signed in at 
 
 N2 and N3 need no database change. New columns on tables that already have rows must allow `null` or have a default;
 PostgreSQL refuses to add a `NOT NULL` column without one.
+
+**N8. Server faults found by testing.** Seen on the running `pa5` backend or read in its code. The page cannot fix them.
+
+| # | What happens | Where | Suggested fix |
+| --- | --- | --- | --- |
+| 1 | Two tabs that renew the session at the same moment can both be signed out | `AuthService.refresh` reads the session without a lock | Read it with `PESSIMISTIC_WRITE`, as rooms are |
+| 2 | The person who was reported can delete the debate, and the abuse report goes with it before a moderator decides | `DELETE /debates/{id}`; erasing an account too | Refuse or delay the deletion while a report is open |
+| 3 | A password over 72 bytes answers 500, though 128 characters are allowed. Vietnamese letters take 2 or 3 bytes each | BCrypt, on register and on reset | Check the bytes and answer 422, or hash the password with SHA-256 first |
+| 4 | A suspension reason of 256 to 500 characters answers 500, and the person is not suspended | `account_suspensions.reason` | See N7 |
+| 5 | `PATCH /users/me` with only `cefr_level` erases `native_language` | `AuthService`, profile update | Leave fields that are not sent alone. Until then the page sends both |
+| 6 | A stolen refresh token is refused, but the session is not revoked: the exception rolls the change back | `AuthService.refresh`, "reuse detected" | `noRollbackFor = ResponseStatusException.class`. Do it after 1, or 1 gets worse |
+| 7 | A motion with emoji can be refused below 200 characters | Motion length is counted in UTF-16 units | Count code points |
 
 ### Historical frontend questions
 

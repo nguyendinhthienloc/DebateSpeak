@@ -101,7 +101,7 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 | 20 | Look under the list of parts | "1 item was left out because its quote is not in the transcript." The sample has an invented quote on purpose |
 | 21 | **Show scores** under Summary | Closed until you open it; a reason for each, no total, nothing about Sam |
 | 22 | A note: **See it in the transcript**, then **Back to the note** | To the line and back |
-| 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says scores do not change. Sam's lines have no such button |
+| 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says first that the report is written again for both of you. Sam's lines have no such button |
 
 ### F. The account pages (profile relayout)
 

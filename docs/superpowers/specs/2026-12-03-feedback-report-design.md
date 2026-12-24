@@ -39,7 +39,8 @@ filled in. `Check again` re-reads; `Try the missing parts again` shows only when
 5. **No finding is not praise:** "No notes that a quote could back up. That does not mean there were no mistakes."
 6. **No number is not zero:** "Not enough data".
 7. **A wrong line.** On your own spoken lines: **Not what I said**. Items that quote the line disappear at once and the
-   page says why. Scores do not change, and the page says that too. It can be undone. Only for the speaker: nobody
+   page says why. The server then writes the report again without the line, for both
+   people, so the scores can change; the page says so before the press. It can be undone. Only for the speaker: nobody
    can take back the partner's words.
 8. A quote jumps to its line; the line has a way back.
 
