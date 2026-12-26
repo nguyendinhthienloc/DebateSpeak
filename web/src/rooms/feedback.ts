@@ -18,6 +18,8 @@ export interface Claim {
   /** FG-08 may give confidence as a word, or none. */
   assessments: { by: 'EVALUATOR' | 'SKEPTIC'; verdict: Verdict; confidence?: number | 'LOW' | 'MEDIUM' | 'HIGH'; reason: string }[];
   sources: { title: string; publisher?: string; url: string; snippet: string }[];
+  /** `false`: the search or the evaluation failed, so there is no verdict. */
+  checked?: boolean;
 }
 export interface Drill { id: string; title: string; task: string; note_id: string }
 export interface Feedback {
@@ -41,6 +43,7 @@ const isScore: Check = value => texts(value, 'name', 'reason') && typeof value.s
 const isPoint: Check = value => texts(value, 'id', 'comment') && isQuote(value.quote) && ['ANSWERED', 'CONCEDED', 'NO_ANSWER'].includes(value.outcome as string)
   && (value.answer === null || isQuote(value.answer));
 const isClaim: Check = value => texts(value, 'id', 'claim') && isQuote(value.quote) && verdicts.includes(value.verdict) && typeof value.contested === 'boolean'
+  && (value.checked === undefined || typeof value.checked === 'boolean')
   && list(value.assessments, item => texts(item, 'by', 'reason') && verdicts.includes(item.verdict)
     && (item.confidence === undefined || typeof item.confidence === 'number' || ['LOW', 'MEDIUM', 'HIGH'].includes(item.confidence as string)))
   && list(value.sources, item => texts(item, 'title', 'url', 'snippet') && (item.publisher === undefined || typeof item.publisher === 'string'));

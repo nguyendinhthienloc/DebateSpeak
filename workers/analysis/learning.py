@@ -33,6 +33,8 @@ async def synthesize_report(
             "each recommendation. Do not manufacture errors to fill a quota; when no error is established, "
             "recommend concrete practice anchored to what was actually said. Preserve uncertainty, "
             "contested scores, unavailable stages and demo markers. Do not invent sources or verdicts. "
+            "A fact_check result whose reason is 'search unavailable' or 'evaluator unavailable' was "
+            "not checked: never call that claim unsupported, unverifiable or wrong. "
             "Set key_issues to an empty list: the application derives them solely from accepted coaching."
             " Each practice recommendation must set note_id to the id of an accepted feedback item "
             "for that same speaker whenever it addresses that note. If there are no evidenced notes, "

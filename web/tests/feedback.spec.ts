@@ -171,6 +171,16 @@ test('verdicts are words; disagreement shows both checkers; no source means insu
   await expect(claims.nth(3).getByRole('link')).toHaveCount(0);
 });
 
+test('a claim whose check failed says so, next to a finished verdict', async ({ page }) => {
+  const [claim] = feedback.evidence.claims;
+  await open(page, { evidence: { status: 'READY', claims: [claim, { ...claim, id: 'c2', verdict: 'NOT_VERIFIABLE', assessments: [], sources: [], checked: false }] } });
+  const claims = part(page, 'Evidence').getByRole('article');
+  await expect(claims.nth(0)).toContainText('Supported');
+  await expect(claims.nth(1)).toContainText('Not checked');
+  await expect(claims.nth(1)).not.toContainText('Not verifiable');
+  await expect(claims.nth(1)).not.toContainText('No sources were found.');
+});
+
 test('a claim as the fact-check stage writes it: confidence as a word or not at all, no publisher, no snippet', async ({ page }) => {
   // FG-08 gives no number for confidence (Python stage) or LOW/MEDIUM/HIGH (Java endpoint), and no publisher.
   const [claim] = feedback.evidence.claims;
