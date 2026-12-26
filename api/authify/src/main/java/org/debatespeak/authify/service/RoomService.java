@@ -732,11 +732,15 @@ public class RoomService {
                         .toList()
         );
         String reportStatus = null;
+        Boolean reportCanRetry = null;
         if ("ENDED".equals(r.getStatus()) && viewerId != null && !"LISTENER".equals(viewer)) {
-            reportStatus = sessions.findByRoomId(r.getId())
-                    .map(session -> feedbackReports.status(
-                            r.getId(), viewerId, session.getAnalysisDispatch()))
+            var session = sessions.findByRoomId(r.getId());
+            reportStatus = session
+                    .map(s -> feedbackReports.status(r.getId(), viewerId, s.getAnalysisDispatch()))
                     .orElse("UNAVAILABLE");
+            reportCanRetry = session
+                    .map(s -> feedbackReports.canRetry(r.getId(), viewerId, s.getAnalysisDispatch()))
+                    .orElse(false);
         }
         return new RoomResponses.Snapshot(
                 r.getId(),
@@ -755,6 +759,7 @@ public class RoomService {
                 !"LISTENER".equals(viewer) && "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
                 captions,
                 reportStatus,
+                reportCanRetry,
                 !"LISTENER".equals(viewer) && Set.of("LIVE", "ENDED").contains(r.getStatus()),
                 extensionSnapshot(r, now),
                 audience,

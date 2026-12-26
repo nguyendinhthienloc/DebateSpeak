@@ -485,6 +485,18 @@ async def test_one_failed_search_keeps_the_other_verdict_and_the_report(monkeypa
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["queued", "running"])
+async def test_a_failed_check_is_not_final_while_another_try_is_coming(
+    monkeypatch, state
+):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    record["status"] = state
+    assert project_feedback(record, "a")["evidence"] == {"status": "PROCESSING"}
+
+
+@pytest.mark.asyncio
 async def test_every_search_failing_still_blocks_evidence_and_report(monkeypatch):
     from workers.analysis.projection import project_feedback
 

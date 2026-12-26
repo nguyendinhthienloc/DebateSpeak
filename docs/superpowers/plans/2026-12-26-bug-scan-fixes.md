@@ -21,7 +21,9 @@
 - Web tests: from `web`, `npx playwright test <file>`. **Stop the demo's web container first.** Playwright reuses whatever answers on port 5173, so it would test the old build.
 - Before each pull request: the whole suite of every part it touches, `npm run lint` and `npm run build` in `web`, and `ruff check .`
 
-## Status, 26 December 2026
+## Status, 27 December 2026
+
+Tasks 1 to 10 are done, each round with one independent review. The branches are one stack, each built on the one before: `account-limits`, `live-audio`, `report-saving` (Tasks 6 and 7), `account-locks` (8 and 9), `ai-results` (10 and the fixes from the second review). This replaces the order in the table below.
 
 Tasks 1 to 5 are done on `feature/SCRUM-xx-account-limits` (Task 1) and `feature/SCRUM-xx-live-audio` (Tasks 2 to 5, built on the first). One independent review found five more faults; they are fixed on the second branch. Task 4 still needs the check with two real people and the real speech service.
 
@@ -33,6 +35,20 @@ Small points left from the review:
 - Update the API before the speech worker: a new worker with an old API transcribes nothing. The worker README should say so.
 - Spec 008 says a line is tried three times. A 4xx answer is not tried again.
 - `process_live` is long. Split it when it is next changed.
+
+The second review found three more faults, now fixed: a report was saved as final while a failed fact check was still being tried again; "Try the missing parts again" could stay on the page after nothing was left to try; and the wrap-up offered a report that could never be made.
+
+Changes from the plan: Redis saves a snapshot every 10 seconds, because append-only files came up empty on existing data. Task 6 Step 10 still waits for a backup and the user's agreement. The API sends `report_can_retry`, and "Check the report" follows it instead of `has_transcript`.
+
+Small points left from the second review:
+
+- Rebuild `analysis-service` and `analysis-worker` together. The old service cannot read the new worker's `assessed_by`. The README should say so.
+- Learners who lost a report to `execution_conflict` before Task 6 still cannot ask for it again.
+- A retry in the same moment as `reconcile` can be marked finished too early. `finish` could also compare `retry_at`.
+- An empty `JWT_SECRET=` hides a filled `APP_JWT_SECRET` outside Docker.
+- `workers/analysis/README.md` still says in three places that a changed version needs a new job. The accounts guide names `APP_JWT_EXPIRATION_SECONDS`, but the code reads `ACCESS_TOKEN_EXPIRE_SECONDS`.
+- After a crash of Redis within 10 seconds of a deletion, the deleted transcript can be back in Redis for up to 7 days. The app cannot show it.
+- `./mvnw test` with the demo running changes the demo's database, because `AuthifyApplicationTests` uses port 5432. Set `DATABASE_URL` to another database first.
 
 ## Branches and order
 
@@ -273,8 +289,8 @@ Uses decision 2.
 **Interfaces:**
 - Produces: `FeedbackReportStore.read(UUID roomId, UUID userId)` and `status(UUID roomId, UUID userId, String dispatch)`, both without the job id. `saveIfFinished(...)` keeps its signature, becomes `@Transactional`, and returns whether the stored report has a ready part.
 
-- [ ] **Step 1: Update the two documents:** after a code or model change, a retry runs every part again. The last good report is shown until a better one is saved. An expired job can be sent again.
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Update the two documents:** after a code or model change, a retry runs every part again. The last good report is shown until a better one is saved. An expired job can be sent again.
+- [x] **Step 2: Write the failing tests.**
 
 ```java
 @Test void aFailedRetryKeepsTheSavedReport()              // READY saved, retry gives UNAVAILABLE: still READY
@@ -287,15 +303,15 @@ Uses decision 2.
 
   In Python, replace `test_mixed_execution_fingerprint_never_reuses_old_checkpoints_or_calls_provider` with `test_a_retry_after_a_code_change_runs_every_stage_again`: status `completed`, fingerprint `new`, and every stage called once by the new pipeline.
 
-- [ ] **Step 3: Run them.** Expected: fail.
-- [ ] **Step 4: `saveIfFinished`.** Lock the session with `findLockedByRoomId`. Save nothing if it is gone or its `jobId()` differs. Replace a saved report only when the new one has at least as many ready parts.
-- [ ] **Step 5: `reconcile`.** Catch `RuntimeException` for each session and go on. Stop the round after 3 failures in a row, so a dead service is not asked for every debate.
-- [ ] **Step 6: `project`.** `EXPIRED` gives `can_retry: true`. `retry()` already sends a new job on 404 or 410.
-- [ ] **Step 7: `pipeline.run`.** When the fingerprint differs, reset `stages` to a fresh set and continue with the new fingerprint, instead of saving `execution_conflict`. Completed jobs still return early.
-- [ ] **Step 8: Redis.** Add `command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]` to `redis` in `docker-compose.yml`. On a computer that already has data, run `redis-cli config set appendonly yes` in the running container **first**, wait until `redis-cli info persistence` shows `aof_rewrite_in_progress:0`, then recreate it. Try this on a copy of the volume.
-- [ ] **Step 9: Run both suites.** Expected: pass.
+- [x] **Step 3: Run them.** Expected: fail.
+- [x] **Step 4: `saveIfFinished`.** Lock the session with `findLockedByRoomId`. Save nothing if it is gone or its `jobId()` differs. Replace a saved report only when the new one has at least as many ready parts.
+- [x] **Step 5: `reconcile`.** Catch `RuntimeException` for each session and go on. Stop the round after 3 failures in a row, so a dead service is not asked for every debate.
+- [x] **Step 6: `project`.** `EXPIRED` gives `can_retry: true`. `retry()` already sends a new job on 404 or 410.
+- [x] **Step 7: `pipeline.run`.** When the fingerprint differs, reset `stages` to a fresh set and continue with the new fingerprint, instead of saving `execution_conflict`. Completed jobs still return early.
+- [x] **Step 8: Redis.** Add `command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]` to `redis` in `docker-compose.yml`. On a computer that already has data, run `redis-cli config set appendonly yes` in the running container **first**, wait until `redis-cli info persistence` shows `aof_rewrite_in_progress:0`, then recreate it. Try this on a copy of the volume.
+- [x] **Step 9: Run both suites.** Expected: pass.
 - [ ] **Step 10: Clean old data once,** after a backup and with the user's agreement. Look at the rows with `SELECT` before deleting: `DELETE FROM feedback_reports f WHERE NOT EXISTS (SELECT 1 FROM debate_rooms r WHERE r.id = f.room_id);`
-- [ ] **Step 11: Commit** `fix(report): never replace a good report with a worse one`
+- [x] **Step 11: Commit** `fix(report): never replace a good report with a worse one`
 
 ---
 
@@ -308,7 +324,7 @@ Uses decision 2.
 **Interfaces:**
 - Produces: column `debate_sessions.next_attempt_at` (nullable); `void DebateSessionEntity.scheduleNextAttempt(Instant now)`. The wait is `min(5 × 2^(attempts − 1), 300)` seconds. After 12 attempts, about 35 minutes, the state is `FAILED`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```java
 @Test void anAnalysisOutageOfAMinuteDoesNotLoseTheReport()   // 5 refused sends: still PENDING; then 202: ACCEPTED
@@ -321,11 +337,11 @@ test('the wrap-up page shows the report when it becomes ready')            // PR
 test('a voice transcript says some words may be missing')
 ```
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: API.** The pending query takes only sessions whose `next_attempt_at` is null or past. `updateDispatch` also saves `next_attempt_at`. `invalidate` clears it.
-- [ ] **Step 4: Web.** In both pages, show "Check the report" when the status is `UNAVAILABLE` and `has_transcript` is true. In `useRoom`, poll an `ENDED` room every 10 seconds while `report_status` is `PROCESSING`. The `PARTIAL` text becomes "Some words may be missing."
-- [ ] **Step 5: Run the four test files.** Expected: pass.
-- [ ] **Step 6: Commit** `fix(report): retry for longer and keep the report reachable`
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: API.** The pending query takes only sessions whose `next_attempt_at` is null or past. `updateDispatch` also saves `next_attempt_at`. `invalidate` clears it.
+- [x] **Step 4: Web.** In both pages, show "Check the report" when the status is `UNAVAILABLE` and `has_transcript` is true. In `useRoom`, poll an `ENDED` room every 10 seconds while `report_status` is `PROCESSING`. The `PARTIAL` text becomes "Some words may be missing."
+- [x] **Step 5: Run the four test files.** Expected: pass.
+- [x] **Step 6: Commit** `fix(report): retry for longer and keep the report reachable`
 
 ---
 
@@ -338,7 +354,7 @@ test('a voice transcript says some words may be missing')
 **Interfaces:**
 - Produces: `Optional<UserEntity> findLockedById(UUID id)` and `findLockedByEmailAndDeletedAtIsNull(String email)`, both `PESSIMISTIC_WRITE`; column `users.password_reset_at` (nullable); `Instant JwtService.extractIssuedAt(String token)`.
 
-- [ ] **Step 1: Write the failing tests.** Pass a copy loaded before the change, so no threads are needed:
+- [x] **Step 1: Write the failing tests.** Pass a copy loaded before the change, so no threads are needed:
 
 ```java
 @Test void anOldProfileCopyCannotUndoASuspension() {
@@ -354,13 +370,13 @@ test('a voice transcript says some words may be missing')
 
   In `AccessControlTests.refreshTokenReuseCommitsSessionRevocation`, change 11 seconds to 31, and add a test that a reuse after 20 seconds still works.
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Load the row again, locked,** at the start of `login`, `verifyEmail`, `resetPassword`, `updateProfile`, `deleteAccount`, `suspendUser` and `reactivateUser`, and change that copy only. `updateProfile` answers 401 if the row is suspended or deleted. Update the mocks in `AuthServicePasswordTests`.
-- [ ] **Step 4: Old tokens.** `resetPassword` sets `password_reset_at`. `requireCurrentUser` refuses tokens issued before it, compared in whole seconds.
-- [ ] **Step 5: Registration.** Use `saveAndFlush`, turn `DataIntegrityViolationException` into 409 "Email already registered", and send the code only after that.
-- [ ] **Step 6: Refresh.** Raise the reuse window from 10 to 30 seconds. The browser waits 15 seconds and tries again after 5. A stolen token can also be reused for 20 seconds longer; write that trade-off in the contract.
-- [ ] **Step 7: Run the whole backend suite.** Expected: pass.
-- [ ] **Step 8: Commit** `fix(auth): lock the user row for account changes`
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: Load the row again, locked,** at the start of `login`, `verifyEmail`, `resetPassword`, `updateProfile`, `deleteAccount`, `suspendUser` and `reactivateUser`, and change that copy only. `updateProfile` answers 401 if the row is suspended or deleted. Update the mocks in `AuthServicePasswordTests`.
+- [x] **Step 4: Old tokens.** `resetPassword` sets `password_reset_at`. `requireCurrentUser` refuses tokens issued before it, compared in whole seconds.
+- [x] **Step 5: Registration.** Use `saveAndFlush`, turn `DataIntegrityViolationException` into 409 "Email already registered", and send the code only after that.
+- [x] **Step 6: Refresh.** Raise the reuse window from 10 to 30 seconds. The browser waits 15 seconds and tries again after 5. A stolen token can also be reused for 20 seconds longer; write that trade-off in the contract.
+- [x] **Step 7: Run the whole backend suite.** Expected: pass.
+- [x] **Step 8: Commit** `fix(auth): lock the user row for account changes`
 
 ---
 
@@ -370,7 +386,7 @@ test('a voice transcript says some words may be missing')
 - Modify: `service/JwtService.java`, `docs/api/fg01-accounts-guide.md`, `web/DEV_GUIDE.md`
 - Test: create `api/authify/src/test/java/org/debatespeak/authify/JwtServiceTests.java`
 
-- [ ] **Step 1: Write the failing test.**
+- [x] **Step 1: Write the failing test.**
 
 ```java
 @Test void aMissingSecretStopsTheStart() {
@@ -379,10 +395,10 @@ test('a voice transcript says some words may be missing')
 }
 ```
 
-- [ ] **Step 2: Run it.** Expected: a different error, about key length.
-- [ ] **Step 3: Implement.** Read `${JWT_SECRET:${APP_JWT_SECRET:}}` with no default, and refuse a value under 32 bytes with a clear message.
-- [ ] **Step 4: Run the whole backend suite.** A test class that relied on the default sets its own secret.
-- [ ] **Step 5: Commit** `fix(auth): refuse to start without a signing key`
+- [x] **Step 2: Run it.** Expected: a different error, about key length.
+- [x] **Step 3: Implement.** Read `${JWT_SECRET:${APP_JWT_SECRET:}}` with no default, and refuse a value under 32 bytes with a clear message.
+- [x] **Step 4: Run the whole backend suite.** A test class that relied on the default sets its own secret.
+- [x] **Step 5: Commit** `fix(auth): refuse to start without a signing key`
 
 ---
 
@@ -395,8 +411,8 @@ test('a voice transcript says some words may be missing')
 **Interfaces:**
 - Produces: `DimensionConsensus.assessed_by: int = 0`. The default keeps old saved records valid.
 
-- [ ] **Step 1: Update spec 012:** a score is the median of the judges who gave one, and needs at least 2 of 3. The Summary text shows whenever it exists.
-- [ ] **Step 2: Write the failing tests.** Replace `test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians`:
+- [x] **Step 1: Update spec 012:** a score is the median of the judges who gave one, and needs at least 2 of 3. The Summary text shows whenever it exists.
+- [x] **Step 2: Write the failing tests.** Replace `test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians`:
 
 ```python
 def test_a_score_needs_two_of_three_judges():
@@ -412,10 +428,10 @@ async def test_the_summary_survives_a_missing_argument_score():
 test('the summary says when some scores are missing')  // 5 of 6 scores: "Some scores are missing because there was too little evidence."
 ```
 
-- [ ] **Step 3: Run them.** Expected: fail.
-- [ ] **Step 4: Implement.** `reason` is the text of the one judge whose score is closest to the median (the first one if two are equal), followed by "Scored by 2 of 3 judges." when one is missing. This also ends the joined, conflicting reasons in AI-7.
-- [ ] **Step 5: Run both files.** Expected: pass.
-- [ ] **Step 6: Commit** `fix(judge): keep a score when two judges agree to give one`
+- [x] **Step 3: Run them.** Expected: fail.
+- [x] **Step 4: Implement.** `reason` is the text of the one judge whose score is closest to the median (the first one if two are equal), followed by "Scored by 2 of 3 judges." when one is missing. This also ends the joined, conflicting reasons in AI-7.
+- [x] **Step 5: Run both files.** Expected: pass.
+- [x] **Step 6: Commit** `fix(judge): keep a score when two judges agree to give one`
 
 ---
 

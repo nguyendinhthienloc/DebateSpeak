@@ -116,6 +116,7 @@ class PostDebateTests {
     static volatile String partStatus = "READY";
     /** Parts that differ from `partStatus`. */
     static volatile Map<String,String> parts = Map.of();
+    static volatile boolean canRetry = true;
     static volatile UUID brokenJob;
     static volatile int sendStatus = 202;
     static volatile int retryStatus = 202;
@@ -139,7 +140,7 @@ class PostDebateTests {
                         data.put(key,Map.of("status",parts.getOrDefault(key,partStatus)));
                     data.put("motion",exchange.getRequestURI().getQuery());
                     data.put("private_record","hidden");
-                    data.put("can_retry",true);
+                    data.put("can_retry",canRetry);
                     var bytes = new ObjectMapper().writeValueAsBytes(data);
                     exchange.sendResponseHeaders(200,bytes.length);
                     exchange.getResponseBody().write(bytes);
@@ -240,6 +241,7 @@ class PostDebateTests {
     @AfterEach void resetAnalysis() {
         partStatus = "READY";
         parts = Map.of();
+        canRetry = true;
         brokenJob = null;
         sendStatus = 202;
         retryStatus = 202;
@@ -318,6 +320,53 @@ class PostDebateTests {
         assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("READY");
         assertThat(part(a,"summary")).isEqualTo("READY");
         assertThat(service.get(b,id).reportStatus()).isEqualTo("READY");
+    }
+
+    @Test void aKeptReportOffersNoRetryWhenTheJobHasNothingLeftToTry() throws Exception {
+        savedWithoutPractice();
+        retry();
+        parts = Map.of("practice","UNAVAILABLE","evidence","UNAVAILABLE");
+        canRetry = false;
+        dispatch.reconcile();
+        var kept = mapper.readTree(call("/rooms/"+id+"/feedback",token(a),null,200));
+        assertThat(kept.get("evidence").get("status").asString()).isEqualTo("READY");
+        assertThat(kept.get("can_retry").asBoolean()).isFalse();
+    }
+
+    /** What the history row and the wrap-up are told. */
+    boolean offersRetry() throws Exception {
+        var row = mapper.readTree(call("/me/debates",token(a),null,200)).get("debates").get(0);
+        assertThat(row.get("room_id").asString()).isEqualTo(id.toString());
+        assertThat(row.get("report_status").asString()).isEqualTo("UNAVAILABLE");
+        boolean offered = row.get("report_can_retry").asBoolean();
+        var room = mapper.readTree(call("/rooms/"+id,token(a),null,200));
+        assertThat(room.get("report_can_retry").asBoolean()).isEqualTo(offered);
+        assertThat(mapper.readTree(call("/rooms/"+id+"/feedback",token(a),null,200)).get("can_retry").asBoolean()).isEqualTo(offered);
+        return offered;
+    }
+
+    @Test void aDebateThatCanHaveNoReportOffersNoRetry() throws Exception {
+        ready("TYPE");
+        service.turn(a,id,new RoomRequests.Turn("Only one person spoke"));
+        service.end(a,id,new RoomRequests.End("MANUAL"));
+        dispatch.sendPending();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("INELIGIBLE");
+        assertThat(offersRetry()).isFalse();
+    }
+
+    @Test void aReportThatFailedOffersARetry() throws Exception {
+        sendStatus = 422;
+        finishedDebate();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("FAILED");
+        assertThat(offersRetry()).isTrue();
+        sendStatus = 202;
+        retryStatus = 404;
+        retry();
+        dispatch.sendPending();
+        partStatus = "UNAVAILABLE"; // The new run made nothing and has nothing left to try.
+        canRetry = false;
+        dispatch.reconcile();
+        assertThat(offersRetry()).isFalse();
     }
 
     DebateSessionEntity session() { return sessions.findByRoomId(id).orElseThrow(); }

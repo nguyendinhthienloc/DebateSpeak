@@ -222,6 +222,12 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
                 result["practice"] = {"status": "READY", "drills": drills}
 
     if (
+        record["status"] in {"queued", "running"}
+        and stages["fact_check"]["status"] == "partial"
+    ):
+        # Another try is coming. READY here would make the API save this as final.
+        result["evidence"] = {"status": "PROCESSING"}
+    elif (
         dependency_ready("fact_check", stages["fact_check"])
         and stages["claims"]["status"] == "succeeded"
     ):

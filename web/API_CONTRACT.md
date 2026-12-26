@@ -153,7 +153,7 @@ The browser never receives provider keys or raw job records. Older servers may l
   existing suspension and also ends the room if it is `LIVE`. Both must stop the audio on the server
   (delete the LiveKit room). `reason` is 1 to 500 characters and is kept with the admin who decided.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
-  `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
+  `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`), `report_can_retry`. No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
   first, 20 per page, `page` from 1; `next_page` is a number or `null`.
 - `AdminTopic`: a Topic plus `is_active`, `version` (number, rises with every save) and `vocabulary`: up to 10
@@ -171,8 +171,8 @@ The browser never receives provider keys or raw job records. Older servers may l
   `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
   Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
 - An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
-  report when it is `READY` or `PROCESSING`, and link to it as "Check the report" when it is `UNAVAILABLE` but the debate has
-  a transcript and no moderator ended it, because the learner can ask for it again there. The wrap-up asks again every
+  report when it is `READY` or `PROCESSING`. When it is `UNAVAILABLE` and `report_can_retry` is `true`, in the snapshot and
+  in the row, they link to it as "Check the report", because the learner can ask for it again there. The wrap-up asks again every
   10 seconds while it is `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
   When the analysis service cannot be reached, the API tries again for about half an hour before it gives up.
 - `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or

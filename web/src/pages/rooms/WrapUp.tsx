@@ -40,7 +40,7 @@ export function WrapUp({ room, userId, report, onReport }: {
         {partner && <div><dt>Partner</dt><dd>You debated {partner.display_name}{partner.side ? ` (${partner.side === 'FOR' ? 'For' : 'Against'})` : ''}.</dd></div>}
         {duration && <div><dt>Length</dt><dd>{duration}</dd></div>}
       </dl>
-      <p className="wrap-report">{toReport === 'retry' ? 'There is no feedback report for this debate yet.' : room.report_status ? reportLines[room.report_status] : 'Feedback report: coming in a later release'}</p>
+      <p className="wrap-report">{toReport === 'retry' ? 'Your feedback report could not be made. You can ask for it again.' : room.report_status ? reportLines[room.report_status] : 'Feedback report: coming in a later release'}</p>
       <div className="dock-actions">
         {toReport && <a className="action stage-primary wrap-transcript" href={`#/feedback/${room.id}`}>{toReport === 'open' ? 'Open the report' : 'Check the report'}</a>}
         {room.has_transcript && <a className="action stage-quiet wrap-transcript" href={`#/transcripts/${room.id}`}>Read the transcript</a>}

@@ -52,16 +52,26 @@ public class FeedbackReportStore {
         var session = sessions.findLockedByRoomId(roomId);
         if (session.isEmpty() || !jobId.equals(session.get().jobId())) return false;
         long ready = readyParts(body);
-        if (read(roomId, userId).filter(saved -> readyParts(saved) > ready).isPresent()) return true;
+        var existing = reports.findByRoomIdAndUserId(roomId, userId);
+        if (existing.isPresent()) {
+            Map<String, Object> saved = json.readValue(existing.get().getBody(), Map.class);
+            if (readyParts(saved) > ready) {
+                if (!Boolean.TRUE.equals(body.get("can_retry"))) { // Nothing is left to try, so do not offer it.
+                    saved.put("can_retry", false);
+                    existing.get().setBody(json.writeValueAsString(saved));
+                    reports.save(existing.get());
+                }
+                return true;
+            }
+        }
 
-        FeedbackReportEntity report = reports.findByRoomIdAndUserId(roomId, userId)
-                .orElseGet(() -> {
-                    FeedbackReportEntity created = new FeedbackReportEntity();
-                    created.setId(UUID.randomUUID());
-                    created.setRoomId(roomId);
-                    created.setUserId(userId);
-                    return created;
-                });
+        FeedbackReportEntity report = existing.orElseGet(() -> {
+            FeedbackReportEntity created = new FeedbackReportEntity();
+            created.setId(UUID.randomUUID());
+            created.setRoomId(roomId);
+            created.setUserId(userId);
+            return created;
+        });
         report.setJobId(jobId);
         report.setStatus(ready > 0 ? "READY" : "UNAVAILABLE");
         report.setBody(json.writeValueAsString(body));
@@ -78,6 +88,13 @@ public class FeedbackReportStore {
                 .filter("READY"::equals).isPresent();
         if (ready) return "READY";
         return "PENDING".equals(dispatch) || "ACCEPTED".equals(dispatch) ? "PROCESSING" : "UNAVAILABLE";
+    }
+
+    /** Whether the learner can ask for this report again. It is the same answer as `can_retry` on the report page. */
+    public boolean canRetry(UUID roomId, UUID userId, String dispatch) {
+        if ("PENDING".equals(dispatch) || "ACCEPTED".equals(dispatch)) return false;
+        return read(roomId, userId).map(saved -> Boolean.TRUE.equals(saved.get("can_retry")))
+                .orElse("FAILED".equals(dispatch) || "PARTIAL".equals(dispatch) || "EXPIRED".equals(dispatch));
     }
 
     public static String status(Map<String, Object> body) {

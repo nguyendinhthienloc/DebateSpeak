@@ -82,8 +82,7 @@ public class ReportController {
             state = "EXPIRED";
             session.setAnalysisDispatch(state);
         }
-        return pending(room,false,
-                "FAILED".equals(state) || "PARTIAL".equals(state) || "EXPIRED".equals(state));
+        return pending(room,false,feedbackReports.canRetry(room.getId(), user, state));
     }
 
     /** While a job runs, the saved ready parts stay readable. Parts of two runs are never mixed. */
@@ -176,9 +175,13 @@ public class ReportController {
             row.put("ended_at",r.getEndedAt());
             row.put("end_reason",r.getEndReason());
             row.put("has_transcript",lines.existsByRoomId(r.getId()));
-            row.put("report_status",sessions.findByRoomId(r.getId())
-                    .map(session -> feedbackReports.status(r.getId(), user, session.getAnalysisDispatch()))
+            var session = sessions.findByRoomId(r.getId());
+            row.put("report_status",session
+                    .map(s -> feedbackReports.status(r.getId(), user, s.getAnalysisDispatch()))
                     .orElse("UNAVAILABLE"));
+            row.put("report_can_retry",session
+                    .map(s -> feedbackReports.canRetry(r.getId(), user, s.getAnalysisDispatch()))
+                    .orElse(false));
             rows.add(row);
         }
         var result = new LinkedHashMap<String,Object>();
