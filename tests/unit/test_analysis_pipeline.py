@@ -5,11 +5,14 @@ import json
 from collections import Counter
 
 import pytest
+from arq import Retry
 from pydantic import ValidationError
 
 from workers.analysis.models import AnalysisRequest
 from workers.analysis.pipeline import STAGES, AnalysisPipeline
+from workers.analysis.projection import project_feedback
 from workers.analysis.store import MemoryStore
+from workers.analysis.worker import analyze_debate
 
 
 def request_data():
@@ -107,6 +110,31 @@ async def test_failed_stage_preserves_independent_success_and_retry_only_failed_
         }
     )
     assert second["stages"]["language"]["error"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "job_try, status, part",
+    [(1, "queued", "PROCESSING"), (3, "partial", "UNAVAILABLE")],
+)
+async def test_report_is_not_finished_while_an_automatic_retry_is_waiting(
+    job_try, status, part
+):
+    pipeline = FaultInjectedPipeline(failures={"judge": 1})
+    await pipeline.submit("waiting-job", valid_request())
+    try:
+        await analyze_debate({"pipeline": pipeline, "job_try": job_try}, "waiting-job")
+        retried = False
+    except Retry:
+        retried = True
+    record = await pipeline.store.get("waiting-job")
+    assert retried == (job_try == 1)
+    assert record["status"] == status
+    for name in ("language", "argument"):  # Fake outputs are not real coach reports.
+        record["stages"][name]["status"] = "failed"
+    record["stages"]["fact_check"]["status"] = "failed"
+    record["stages"]["judge"]["status"] = "failed"
+    assert project_feedback(record, "learner-a")["summary"] == {"status": part}
 
 
 @pytest.mark.asyncio
