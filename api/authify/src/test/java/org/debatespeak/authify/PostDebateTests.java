@@ -114,6 +114,9 @@ class PostDebateTests {
     static final com.sun.net.httpserver.HttpServer server;
     static volatile boolean feedbackUnavailable;
     static volatile String partStatus = "READY";
+    /** Parts that differ from `partStatus`. */
+    static volatile Map<String,String> parts = Map.of();
+    static volatile UUID brokenJob;
     static volatile int retryStatus = 202;
     static final AtomicInteger retries = new AtomicInteger();
     static {
@@ -125,12 +128,14 @@ class PostDebateTests {
                     exchange.sendResponseHeaders(422,-1);
                 } else if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
                     exchange.sendResponseHeaders(401,-1);
+                } else if (exchange.getRequestURI().getPath().contains("/" + brokenJob + "/")) {
+                    exchange.sendResponseHeaders(500,-1);
                 } else if (exchange.getRequestMethod().equals("GET") && feedbackUnavailable) {
                     exchange.sendResponseHeaders(404,-1);
                 } else if (exchange.getRequestMethod().equals("GET")) {
                     var data = new HashMap<String,Object>();
                     for (String key : List.of("summary","language","argument","practice","evidence"))
-                        data.put(key,Map.of("status",partStatus));
+                        data.put(key,Map.of("status",parts.getOrDefault(key,partStatus)));
                     data.put("motion",exchange.getRequestURI().getQuery());
                     data.put("private_record","hidden");
                     data.put("can_retry",true);
@@ -233,6 +238,8 @@ class PostDebateTests {
 
     @AfterEach void resetAnalysis() {
         partStatus = "READY";
+        parts = Map.of();
+        brokenJob = null;
         retryStatus = 202;
         feedbackUnavailable = false;
     }
@@ -273,14 +280,131 @@ class PostDebateTests {
         assertThat(sessions.findByRoomId(id).orElseThrow().jobId()).isNotEqualTo(failed.jobId());
     }
 
-    @Test void retriedReportShowsAsBeingWrittenAndTheSavedOneIsTheFallback() throws Exception {
+    /** A finished debate whose saved reports miss only the practice part. */
+    void savedWithoutPractice() {
+        parts = Map.of("practice","UNAVAILABLE");
         finishedDebate();
         dispatch.reconcile();
-        call("/rooms/"+id+"/feedback/retry",token(a),Map.of(),200);
+        parts = Map.of();
+    }
+
+    String part(UserEntity viewer, String name) throws Exception {
+        return mapper.readTree(call("/rooms/"+id+"/feedback",token(viewer),null,200)).get(name).get("status").asString();
+    }
+
+    void retry() throws Exception { call("/rooms/"+id+"/feedback/retry",token(a),Map.of(),200); }
+
+    @Autowired FeedbackReportStore store;
+
+    @Test void retriedReportShowsAsBeingWrittenAndTheSavedOneIsTheFallback() throws Exception {
+        savedWithoutPractice();
+        retry();
         partStatus = "PROCESSING";
-        assertThat(call("/rooms/"+id+"/feedback",token(a),null,200)).contains("PROCESSING");
+        assertThat(part(a,"practice")).isEqualTo("PROCESSING");
+        assertThat(part(a,"summary")).isEqualTo("READY");
         feedbackUnavailable = true;
-        assertThat(call("/rooms/"+id+"/feedback",token(a),null,200)).contains("READY");
+        assertThat(part(a,"practice")).isEqualTo("UNAVAILABLE");
+        assertThat(part(a,"summary")).isEqualTo("READY");
+    }
+
+    @Test void aFailedRetryKeepsTheSavedReport() throws Exception {
+        savedWithoutPractice();
+        retry();
+        partStatus = "UNAVAILABLE";
+        assertThat(part(a,"summary")).isEqualTo("READY");
+        dispatch.reconcile();
+        assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("READY");
+        assertThat(part(a,"summary")).isEqualTo("READY");
+        assertThat(service.get(b,id).reportStatus()).isEqualTo("READY");
+    }
+
+    @Test void aBetterReportReplacesTheSavedOne() throws Exception {
+        savedWithoutPractice();
+        retry();
+        dispatch.reconcile();
+        assertThat(part(a,"practice")).isEqualTo("READY");
+    }
+
+    @Test void thePartnerKeepsTheirReportWhenAJobIsSentAgain() throws Exception {
+        savedWithoutPractice();
+        retryStatus = 404;
+        retry();
+        assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("PENDING");
+        assertThat(part(b,"summary")).isEqualTo("READY");
+        assertThat(part(b,"practice")).isEqualTo("PROCESSING");
+        dispatch.sendPending();
+        partStatus = "UNAVAILABLE";
+        dispatch.reconcile();
+        assertThat(part(b,"summary")).isEqualTo("READY");
+        assertThat(service.get(b,id).reportStatus()).isEqualTo("READY");
+    }
+
+    @Test void aRetryAfterAnEmptyReportShowsAsBeingWritten() throws Exception {
+        partStatus = "UNAVAILABLE";
+        finishedDebate();
+        dispatch.reconcile();
+        retryStatus = 404;
+        retry();
+        assertThat(service.get(b,id).reportStatus()).isEqualTo("PROCESSING");
+    }
+
+    @Test void anExpiredJobCanBeSentAgain() throws Exception {
+        finishedDebate();
+        feedbackUnavailable = true;
+        dispatch.reconcile();
+        assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("EXPIRED");
+        assertThat(call("/rooms/"+id+"/feedback",token(a),null,200)).contains("\"can_retry\":true");
+        retryStatus = 404;
+        retry();
+        assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("PENDING");
+    }
+
+    @Test void oneBrokenJobDoesNotStopTheOthers() {
+        finishedDebate();
+        start();
+        finishedDebate();
+        brokenJob = sessions.findByAnalysisDispatch("ACCEPTED").get(0).jobId();
+        dispatch.reconcile();
+        assertThat(sessions.findByAnalysisDispatch("ACCEPTED")).extracting(DebateSessionEntity::jobId).containsExactly(brokenJob);
+        brokenJob = null;
+        dispatch.reconcile();
+    }
+
+    Map<String,Object> finishedReport() {
+        var body = new HashMap<String,Object>();
+        for (String key : List.of("summary","language","argument","practice","evidence")) body.put(key,Map.of("status","READY"));
+        return body;
+    }
+
+    @Test void aDeletedDebateGetsNoReport() {
+        finishedDebate();
+        var job = sessions.findByRoomId(id).orElseThrow().jobId();
+        privacy.delete(id,a.getId(),false);
+        assertThat(store.saveIfFinished(id,a.getId(),job,finishedReport())).isFalse();
+        assertThat(reportRows.findByRoomIdAndUserId(id,a.getId())).isEmpty();
+    }
+
+    @Test void aReportFromBeforeAMarkedLineIsNotSaved() throws Exception {
+        finishedDebate();
+        var job = sessions.findByRoomId(id).orElseThrow().jobId();
+        var line = lines.findByRoomIdOrderByAtMsAscSeqAsc(id).stream().filter(l -> l.getUserId().equals(a.getId())).findFirst().orElseThrow();
+        line.setSource("SPOKEN");
+        lines.save(line);
+        change("PUT","/rooms/"+id+"/transcript/"+line.getId()+"/flag",a,Map.of(),200);
+        assertThat(store.saveIfFinished(id,a.getId(),job,finishedReport())).isFalse();
+        assertThat(reportRows.findByRoomIdAndUserId(id,a.getId())).isEmpty();
+    }
+
+    @Test void savesAtTheSameMomentGiveOneReport() throws Exception {
+        finishedDebate();
+        var job = sessions.findByRoomId(id).orElseThrow().jobId();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        try {
+            java.util.concurrent.Callable<Boolean> save = () -> store.saveIfFinished(id,a.getId(),job,finishedReport());
+            for (var saved : pool.invokeAll(Collections.nCopies(6,save))) assertThat(saved.get()).isTrue();
+        } finally {
+            pool.shutdown();
+        }
     }
 
     @Autowired AuthService accounts;

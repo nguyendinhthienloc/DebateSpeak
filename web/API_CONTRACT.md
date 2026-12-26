@@ -233,7 +233,7 @@ Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, 
 | N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
 | N9 | Faults in the N1, N2 and N5 code | Tài, Triết | Fixed 2026-12-26 with tests; 6 also needs the analysis service to report a waiting retry as `PROCESSING` (SCRUM-75) |
 
-**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
+**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged. A later run replaces it only when the new report has at least as many ready parts. While a retry runs, the saved ready parts stay readable and the other parts are `PROCESSING`. A job that has expired can be retried; it is then sent again as a new job.
 
 **N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. It is `PROCESSING` while any part is still being written, `READY` when at least one part is ready and none is processing, and `UNAVAILABLE` when none is ready. `can_retry` remains unchanged.
 

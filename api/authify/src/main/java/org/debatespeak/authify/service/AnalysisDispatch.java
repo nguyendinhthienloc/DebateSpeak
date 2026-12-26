@@ -80,7 +80,10 @@ public class AnalysisDispatch {
     @Scheduled(fixedDelay=15000, initialDelay=15000)
     public void reconcile() {
         if (!remote.enabled()) return;
-        for (var session : sessions.findByAnalysisDispatch("ACCEPTED")) {
+        var running = new ArrayList<>(sessions.findByAnalysisDispatch("ACCEPTED"));
+        Collections.shuffle(running); // Jobs that keep failing must not always come first.
+        int failures = 0;
+        for (var session : running) {
             var seats = participants.findByRoomIdOrderByCreatorDesc(session.getRoomId());
             if (seats.size()!=2) continue;
             try {
@@ -105,8 +108,9 @@ public class AnalysisDispatch {
                 } else if (!processing) {
                     sessions.finish(session.getId(),session.jobId(),"FAILED");
                 }
-            } catch (org.debatespeak.authify.exception.ApiException offline) {
-                return;
+                failures = 0;
+            } catch (RuntimeException failure) {
+                if (++failures == 3) return; // The service itself is probably down.
             }
         }
     }

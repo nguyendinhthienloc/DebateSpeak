@@ -735,7 +735,7 @@ public class RoomService {
         if ("ENDED".equals(r.getStatus()) && viewerId != null && !"LISTENER".equals(viewer)) {
             reportStatus = sessions.findByRoomId(r.getId())
                     .map(session -> feedbackReports.status(
-                            r.getId(), viewerId, session.jobId(), session.getAnalysisDispatch()))
+                            r.getId(), viewerId, session.getAnalysisDispatch()))
                     .orElse("UNAVAILABLE");
         }
         return new RoomResponses.Snapshot(

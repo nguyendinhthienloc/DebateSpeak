@@ -158,11 +158,9 @@ class AnalysisPipeline:
                 and record["execution"]["fingerprint"]
                 != current_identity["fingerprint"]
             ):
-                record.update(
-                    status="execution_conflict", error="execution_fingerprint_conflict"
-                )
-                await self._save(record)
-                return record
+                # The code or the model changed: old parts do not fit the new ones.
+                for stage in record["stages"].values():
+                    stage.update(status="pending", output=None, error=None)
             record["execution"] = current_identity
             record["demo"] = record["demo"] or self.demo
             record["status"] = "running"

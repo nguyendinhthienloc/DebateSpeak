@@ -14,6 +14,7 @@ from arq.connections import ArqRedis
 from tests.unit.test_analysis_pipeline import FaultInjectedPipeline, valid_request
 from workers.analysis.lifecycle import RuntimeSettings, execution_identity
 from workers.analysis.models import CoachDraft
+from workers.analysis.pipeline import STAGES
 from workers.analysis.service import create_app
 from workers.analysis.store import (
     JobCancelledError,
@@ -141,7 +142,7 @@ async def test_http_cancel_delete_retry_and_resubmission_lifecycle():
 
 
 @pytest.mark.asyncio
-async def test_mixed_execution_fingerprint_never_reuses_old_checkpoints_or_calls_provider():
+async def test_a_retry_after_a_code_change_runs_every_stage_again():
     store = MemoryStore()
     first = FaultInjectedPipeline(
         store=store,
@@ -155,14 +156,11 @@ async def test_mixed_execution_fingerprint_never_reuses_old_checkpoints_or_calls
         store=store, identity={"fingerprint": "new", "provenance": {"model": "new"}}
     )
     result = await replacement.run("pinned", retry=True)
-    assert result["status"] == "execution_conflict"
-    assert result["error"] == "execution_fingerprint_conflict"
-    assert result["stages"] == partial["stages"]
-    assert result["execution"]["fingerprint"] == "old"
-    assert not replacement.calls
-    assert (await analyze_debate({"pipeline": replacement}, "pinned"))[
-        "status"
-    ] == "execution_conflict"
+    assert result["status"] == "completed"
+    assert result["execution"]["fingerprint"] == "new"
+    assert replacement.calls == dict.fromkeys(STAGES, 1)
+    # The usage audit counts attempts, so the count goes on.
+    assert result["stages"]["argument"]["attempts"] == 2
 
 
 def test_execution_identity_tracks_model_and_source_revision_but_never_credentials():

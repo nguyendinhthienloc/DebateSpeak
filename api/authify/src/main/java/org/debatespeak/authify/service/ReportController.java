@@ -59,7 +59,8 @@ public class ReportController {
 
     private Map<String,Object> project(RoomEntity room, DebateSessionEntity session, UUID user) {
         String state = session.getAnalysisDispatch();
-        var saved = feedbackReports.read(room.getId(), user, session.jobId());
+        var saved = feedbackReports.read(room.getId(), user);
+        if ("PENDING".equals(state)) return rewriting(saved, pending(room,true,false));
         // While a job runs, a saved report is from before a retry.
         if (saved.isPresent() && !"ACCEPTED".equals(state)) return saved.get();
         if ("ACCEPTED".equals(state) || "PARTIAL".equals(state) || "READY".equals(state)) {
@@ -71,17 +72,28 @@ public class ReportController {
                 throw offline;
             }
             if (!data.isEmpty()) {
-                feedbackReports.saveIfFinished(room.getId(), user, session.jobId(), data);
                 // The session is shared: AnalysisDispatch.reconcile closes it after saving both reports.
                 session.setAnalysisDispatch("ACCEPTED");
-                return data;
+                if ("PROCESSING".equals(FeedbackReportStore.status(data))) return rewriting(saved, data);
+                feedbackReports.saveIfFinished(room.getId(), user, session.jobId(), data);
+                return feedbackReports.read(room.getId(), user).orElse(data);
             }
             if (saved.isPresent()) return saved.get();
             state = "EXPIRED";
             session.setAnalysisDispatch(state);
         }
-        return pending(room,"PENDING".equals(state),
-                "FAILED".equals(state) || "PARTIAL".equals(state));
+        return pending(room,false,
+                "FAILED".equals(state) || "PARTIAL".equals(state) || "EXPIRED".equals(state));
+    }
+
+    /** While a job runs, the saved ready parts stay readable. Parts of two runs are never mixed. */
+    private Map<String,Object> rewriting(Optional<Map<String,Object>> saved, Map<String,Object> running) {
+        if (saved.isEmpty() || !"READY".equals(FeedbackReportStore.status(saved.get()))) return running;
+        var result = new LinkedHashMap<>(saved.get());
+        for (String part : FeedbackReportStore.PARTS)
+            if (!FeedbackReportStore.isReady(result,part)) result.put(part,Map.of("status","PROCESSING"));
+        result.put("can_retry",false);
+        return result;
     }
 
     @Transactional
@@ -165,7 +177,7 @@ public class ReportController {
             row.put("end_reason",r.getEndReason());
             row.put("has_transcript",lines.existsByRoomId(r.getId()));
             row.put("report_status",sessions.findByRoomId(r.getId())
-                    .map(session -> feedbackReports.status(r.getId(), user, session.jobId(), session.getAnalysisDispatch()))
+                    .map(session -> feedbackReports.status(r.getId(), user, session.getAnalysisDispatch()))
                     .orElse("UNAVAILABLE"));
             rows.add(row);
         }
@@ -186,7 +198,7 @@ public class ReportController {
         var kinds = new LinkedHashMap<String,Set<UUID>>();
         for (var room : rooms.ready(user,PageRequest.of(0,5))) {
             var session = sessions.findByRoomId(room.getId()).orElseThrow();
-            var data = feedbackReports.read(room.getId(), user, session.jobId())
+            var data = feedbackReports.read(room.getId(), user)
                     .orElseGet(() -> remote.feedback(session.jobId(),user));
             if (data.isEmpty() || !sessions.findByRoomId(room.getId()).map(s -> s.jobId().equals(session.jobId())).orElse(false)) continue;
             var language = (Map<?,?>)data.get("language");
