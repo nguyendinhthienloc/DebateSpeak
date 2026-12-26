@@ -1,0 +1,167 @@
+Nguyễn Bảo Minh Triết (24125047) | Frontend & WebRTC/Audio Lead
+DebateSpeak | 2026-12-24 | 160 commits by Git author, including merges
+Local snapshot of branches, remote-tracking branches and tags. Stashes excluded.
+git log --branches --remotes --tags --date-order --format=%H%x09%aI%x09%an%x09%s
+Authors: anh10-1611, Triet Nguyen
+
+Commit	Author date	Git author	Subject
+65efcae6d2096e2ce000d2d80c91209008c20f36	2026-12-03T22:47:21+07:00	anh10-1611	feat(web): live captions and the transcript page
+6a9812ca5c1010d5ea2f552e884261eb8802e30d	2026-12-14T15:15:56+07:00	anh10-1611	docs(api): one backend contract for accounts, rooms and pending calls
+7fcd0a9894adce7b820e73f8f1add3399384cb5d	2026-12-04T20:27:57+07:00	Triet Nguyen	Merge pull request #90 from nguyendinhthienloc/feature/SCRUM-80-test-plan
+df16c9cd081d6472e554ab052737402d41fcac66	2026-12-04T20:16:49+07:00	anh10-1611	docs: live audience implementation plan (FR-60)
+dbcae2d5d688f0ed4c91ea9f51ba2cc672d312e1	2026-12-04T19:55:54+07:00	anh10-1611	docs: live audience design (FR-60): listener link, consent from both debaters, stop at any time
+6a28127c4e69924099ee293c32cd5945fca40d5d	2026-12-04T19:47:59+07:00	anh10-1611	docs(pa5): frontend test cases for UC-03-01 and the report flows, with refinement log and first run (SCRUM-81)
+fd52a62027a6faa0dbbf0b8ad375a6e01f5fe8ef	2026-12-04T19:40:13+07:00	anh10-1611	test(mock): one debate from signing in to its report; a finished typed debate gets the sample report
+dda9ff45211a884229b422dde19bf2a8b7f99146	2026-12-04T19:40:12+07:00	anh10-1611	fix(web): Create room says when there is no motion, and shows a lost answer as unconfirmed (UC-03-01 E1, E4)
+03566363fb98624a5600cb3c42b575a8a1348d42	2026-12-04T19:40:00+07:00	anh10-1611	docs: AI handoff for Khoa, Tuấn, Lộc and Tài; question 9 on the two fact-check shapes; guides brought up to pa5
+6a7866ddde43af02b3bbdf7ebb284c60008f4b5f	2026-12-04T19:37:29+07:00	anh10-1611	feat(web): evidence cards take FG-08's claims as they are: confidence as a word or none, no publisher, no snippet
+35eb0b138df89c4ba418d02dfff4717435c149a2	2026-12-04T19:35:19+07:00	anh10-1611	feat(web): example AI answers and a checker that runs the page's own code on the backend's answers
+c75f7239f8e3d57e93726de0fd58297ddd5339fd	2026-12-04T19:23:27+07:00	anh10-1611	test(mock): give the two-rooms walk 90 s, and read Sam's caption, not whichever is first
+58d0b167ed73b0e1b9a008d7d205fa4d550e70ad	2026-12-04T10:20:49+07:00	anh10-1611	docs: progress trends design, GET /me/progress and question 8 for the backend
+6a915911f29ec06414a5bc26c14f28df00829630	2026-12-04T10:20:48+07:00	anh10-1611	feat(web): Your progress on Debate history, after 3 feedback reports (FR-51)
+e2f89a87923b1b81ba091cdabeafe60bb268de2b	2026-12-04T08:36:03+07:00	anh10-1611	style(web): fainter example text in fields, so it never looks like a saved answer
+3c778f04a18e91c4b3fa55bf1478f76ba3b38711	2026-12-04T08:27:35+07:00	anh10-1611	docs: profile relayout in DESIGN.md, the plan and the review script
+327a2bc19f5568dad60740a42c177c3b7943e877	2026-12-04T08:27:35+07:00	anh10-1611	feat(web): account menu on the left, Debate history as its own page, profile on a card with Edit profile
+548bfe3cfc942f1a0c93fb153a1baaa63e7ef8e4	2026-12-03T23:53:34+07:00	anh10-1611	docs: feedback report built in the frontend; seventh question for the backend
+6288a6d12636ea8d144171277a96aa231bbe58c1	2026-12-03T23:53:34+07:00	anh10-1611	feat(web): feedback report page, and marking a wrong transcript line
+61f148fcae6657b1df1ac881d3bc6e2e7fb2671c	2026-12-03T23:53:34+07:00	anh10-1611	fix(mock): listen long enough to catch the fake microphone's beeps
+604c2f47b8d89a2345887ea7415c214c90354f4f	2026-12-03T23:53:34+07:00	anh10-1611	test(web): measure the password field in one frame, not during the entrance
+738440ffa30f4dbd2eda386a6aa4faebfb5f45cd	2026-12-03T23:04:58+07:00	anh10-1611	docs(web): how the web app and its audio work, and how to review it
+702a890ca67d64f9244c38c0f9e038a0c9e04189	2026-12-03T23:04:58+07:00	anh10-1611	test(web): review script and a folder of pictures of every screen
+c1d86e979abb9c4f1e3ef8d8c1a54687916173a3	2026-12-03T23:04:58+07:00	anh10-1611	fix(web): motion levels and transcript downloads keep one row on a phone
+33cf1e5764279fe8cbd4adc9f7c095a69fc3847e	2026-12-03T22:47:21+07:00	anh10-1611	docs: captions and transcript built in the frontend; sixth question for the backend
+0b683c573ed3296c96e76b230af13d0623561153	2026-12-03T22:47:21+07:00	anh10-1611	fix(web): a slow poll never steps the debate clock back over a turn change
+62b4d5b04a05980fe7f019ed3bb99e78653f503c	2026-12-03T22:47:21+07:00	anh10-1611	feat(web): live captions and the transcript page
+63b3bfb42ba09ed532f8e1473c5653ca058ffae3	2026-12-03T22:21:39+07:00	anh10-1611	docs: motions built in the frontend; fifth question for the backend
+87796d00d3d9abfe415fde18854b84666c787f6d	2026-12-03T22:21:39+07:00	anh10-1611	feat(web): browse and filter motions, and the moderator's motion list
+5eb59df31527fe2280e41bf7e3199bb729ff63b8	2026-12-03T22:07:17+07:00	anh10-1611	docs: reports built in the frontend; fourth question for the backend
+74f97763911beb4d622e8c149bf120d5c3f3f655	2026-12-03T22:07:17+07:00	anh10-1611	feat(web): report a problem and the moderator queue
+be25ef589354326f989f45c1c803ef65835fca56	2026-12-03T21:39:49+07:00	anh10-1611	docs: debate history built in the frontend; third question for the backend
+e5cc2a94b27716dd94cc5d34f0f46efa7f21f32b	2026-12-03T21:39:49+07:00	anh10-1611	feat(web): debate history on Profile and Home
+dbc6a783c51f436a85c679d073ae85a95495553a	2026-12-03T21:22:48+07:00	anh10-1611	docs: Extend time built in the frontend; second question for the backend
+cfd97bb78ad9794caac5b40709039addeffca8df	2026-12-03T21:22:47+07:00	anh10-1611	fix(web): dock buttons never break inside a word on small phones
+3c1d43540966c6d49f639fe24bef38a889dded24	2026-12-03T21:21:56+07:00	anh10-1611	feat(web): ask for 2 more minutes in free flow
+88f23f9dbbbe77cd393ad7cffd96f474699776c0	2026-12-03T10:08:34+07:00	anh10-1611	docs: Concede built in the frontend; question for the backend
+11b75f5cc42067780124dabba04ab13b409a5121	2026-12-03T10:08:34+07:00	anh10-1611	feat(web): Concede the motion
+8d6d220c90048bea8b9bc284aeaeb7da469e04ed	2026-12-03T09:45:40+07:00	anh10-1611	feat(web): Stay muted toggle while the turn mutes you
+9fe2528ae181da75d81b65948038c1a3d951ae59	2026-12-03T09:28:42+07:00	anh10-1611	docs: mark step 4 as built
+75fdef4247f164cb881425316856b8ae9d034a71	2026-12-03T09:28:42+07:00	anh10-1611	feat(web): mock LiveKit stand-in and a timed-turns voice walk
+aa750ab7b8583a700a512d99d26765f82671cf5d	2026-12-03T09:28:42+07:00	anh10-1611	fix(web): stage names who has the floor; turn label fits phones
+22ef633c8ca33ddad23e2fbfa1a0787d48e3ec8a	2026-12-03T09:18:51+07:00	anh10-1611	feat(web): Point of information in timed turns
+3756234f38d12d4c18da084bab33ba6b9a3c5be6	2026-12-03T09:08:54+07:00	anh10-1611	feat(web): soft turn mute in timed turns
+95c41474f78e4cc2cc2f1fd7da1a52ce05d8adde	2026-12-03T09:08:53+07:00	anh10-1611	docs: settle open cases of turn mute and Point of information
+70344ccd28f2698b0c09813a7494007c1d134992	2026-12-02T22:57:43+07:00	anh10-1611	docs: mark steps 2 and 3 as built
+9045af1b04f716735e833a3eaf57b833f48f082a	2026-12-02T22:57:43+07:00	anh10-1611	feat(web): one layout and links pane for all account pages
+968d7985db6c5ec567a2c02bfec6e9e711e79104	2026-12-02T22:57:43+07:00	anh10-1611	fix(web): line up Cancel room and Back to home
+eb250f09bb2db85b4b14f5886bea79e817533425	2026-12-02T22:57:43+07:00	anh10-1611	feat(web): mock API with four accounts, sessions, deletion and admin
+2c4f2247e7779a4ac141d1c6820e142d09fa3815	2026-12-02T22:49:27+07:00	anh10-1611	fix(web): room screens use their space, equal choices, ready hint by the button
+b2e6f79666b5a487015558abbc8cd8da4e272c69	2026-12-02T22:44:28+07:00	anh10-1611	docs: correct unsupported claims in the audit and debate controls docs
+9bbc594841e6a71ee3e8079009b738ece949f61a	2026-11-29T11:58:51+07:00	anh10-1611	docs: mark the speaking level mark and step 1 as built
+5ae998417ca347cbee276cc43920934723313580	2026-11-29T11:58:42+07:00	anh10-1611	fix(web): phone stage fits one screen with a one-row dock
+9453daaec3623b2fe7ae55aceae73f0b41c6a365	2026-11-29T11:53:16+07:00	anh10-1611	feat(web): speaking level mark on the partner chip, Mute and the spotlight
+9eb93df5b0d18a6cbc60dbc103c7a73f83a1f7d9	2026-11-29T11:47:43+07:00	anh10-1611	feat(web): empty spotlight at stage scale
+f3e6542c0ed4c053df77cf18cc6ae91354e5bfe8	2026-11-29T11:46:29+07:00	anh10-1611	fix(web): End debate as an outline; stage notes clear 3:1
+ef0da26d300f9489c872a58dd6ca0652e11737ba	2026-11-29T11:43:58+07:00	anh10-1611	fix(web): one audio state on the stage, none in a typed debate
+88f77604d5a623cd427f7b8743cd302b28297b85	2026-11-29T11:41:44+07:00	anh10-1611	docs: build order for audit fixes and debate controls
+339b5b34185fb532f5c222c38976393278faff06	2026-11-29T11:36:34+07:00	anh10-1611	docs: specify debate controls (turn mute, POI, extend, concede, history)
+c94ae7598a94712104bfeadbda9d4652013a9489	2026-11-29T11:36:34+07:00	anh10-1611	docs: frontend audit and FG-01 to FG-10 UI plan
+48562d6ecf817496e699b3e80991b88bb6783cb9	2026-11-28T19:29:35+07:00	anh10-1611	docs: note typist-to-voice switch as a follow-up
+b3c4fff44720931e9bbf42dc963c4bc8ff35c9f5	2026-11-28T19:26:28+07:00	anh10-1611	feat(web): mute toggle in audio settings
+d69da343786b73b42e0f0e681a4f8bcbd4e81b0c	2026-11-28T19:21:57+07:00	anh10-1611	docs: update specs, Changes.md and PDFs for live audio settings
+fd3a6b3198f2858ae0cbf8404716cf7795399bce	2026-11-28T19:17:33+07:00	anh10-1611	fix(web): clear the mic-stopped alert when Unmute brings the mic back
+d42d9143dc687f8020bd056ac11d84be166d7aef	2026-11-28T19:14:44+07:00	anh10-1611	docs: lighter mic test and live audio settings
+cde97b82b9ebe385d4d36bf524908911d9eb732d	2026-11-28T19:13:13+07:00	anh10-1611	feat(web): partner volume slider in audio settings
+af3b60e5ca010feaf93a2db2ba031feebacf898d	2026-11-28T19:06:16+07:00	anh10-1611	feat(web): live mic meter in audio settings
+0b2be5fe0f1832f8d2276c9c3a551044bc076fdd	2026-11-28T19:01:55+07:00	anh10-1611	feat(web): offer typing when no microphone is left
+707ab8bb37448f6548b9364a9fd45e6e10af1d6b	2026-11-28T18:58:21+07:00	anh10-1611	feat(web): say when the microphone stops during a debate
+f77cd6f819bd1d0fa3b496c4b58ef699634c9f35	2026-11-28T18:54:58+07:00	anh10-1611	feat(web): audio settings gear on the live stage
+6243829976098d540470627bbb4ab8f7d4f7823a	2026-11-28T18:47:51+07:00	anh10-1611	feat(web): lighter mic test, no-mic notice, lobby mic used in the debate
+1bf45f1fdefa9c19520ec9b2f34c9fbfc660d319	2026-11-28T18:43:24+07:00	anh10-1611	docs: design and plan for live audio settings
+68a773e2b8195fa70233bedce8b04a1666f13ee6	2026-11-28T16:01:07+07:00	Triet Nguyen	Merge pull request #81 from nguyendinhthienloc/feature/SCRUM-64-audio-stt-pipeline
+e2c60c997b9e33df12a626c79f4b238abf1e303c	2026-11-28T14:38:16+07:00	anh10-1611	fix(web): show the partner as live once their mic is published
+7436ac8d6c9a4af69450af2e716349dfb4464a21	2026-11-28T14:38:16+07:00	anh10-1611	fix(web): centre the profile and fit sign-up on short screens
+15368f16ba57845e0d0a87895ff11ba32b6cf43d	2026-11-28T14:38:16+07:00	anh10-1611	fix(web): make the mic test less sensitive
+a930ed44b2ad5730d8c20f3675ba320a5b19ed23	2026-11-27T10:37:20+07:00	anh10-1611	fix(web): renew the access token before it expires
+9cb05d272b710480583d73f3123811b841ded033	2026-11-27T10:02:23+07:00	anh10-1611	fix(web): lock voice or type choice once Ready is sent
+0bfbfee22917e5241549751f73db75f5ca861691	2026-11-26T23:25:41+07:00	anh10-1611	docs(web): guide covers the live stage and what this branch adds
+66478833993f91d709ad84f72ef810b5c7782472	2026-11-26T23:22:02+07:00	anh10-1611	docs(web): developer guide for the mock API, mic check and typed turns
+185d8583a9748ade9659567536fd495216f74b4d	2026-11-26T23:22:02+07:00	anh10-1611	chore(web): dev mock API for two-account room testing, with typed turns
+e6d0df4f900c9d21765e252623eadc95b9a0b1df	2026-11-23T09:26:22+07:00	anh10-1611	docs(web): room API contract for the backend
+e7fd27cdfcbf42c399dba6697cf4a19d709b5b67	2026-11-23T09:24:35+07:00	anh10-1611	docs: move the auth API docs to docs/api
+9a058abfa608d341b584d1eec35f607c38068fd1	2026-11-22T19:11:42+07:00	anh10-1611	docs(web): typed turns are built
+2207fac92430bdd4590a736e384a7b9768340e7c	2026-11-22T19:10:16+07:00	anh10-1611	feat(web): type instead of speaking
+4ff2dc2f1c7a771b5a2440e48b839a56f7357581	2026-11-23T13:48:33+07:00	anh10-1611	fix(web): keep mute while audio connects; offer retry when LiveKit drops
+edecb14ff4681e57b7e5354b9550b96b7def4bb7	2026-11-22T19:13:28+07:00	anh10-1611	style(web): plain borders for stage notes
+2b7b16df2e62d759b1f70b5448a93f729e9d5592	2026-11-22T19:11:41+07:00	anh10-1611	docs(web): token and end are built
+0c28ee849a2fb75f62648414c714663ebcb76e28	2026-11-22T19:00:40+07:00	anh10-1611	feat(web): wrap up on the stage
+9f73294f6f751239c42bbaf8680ddd6070cd5f19	2026-11-22T18:57:25+07:00	anh10-1611	feat(web): live debate stage
+71dead4a8bcd3914b8a997738d1cce73ce8b47aa	2026-11-21T11:19:00+07:00	anh10-1611	docs(web): room endpoints waiting on the backend
+c2b376022b537fe08f932eba98e9cfc9d18bd6d4	2026-11-21T10:43:52+07:00	anh10-1611	feat(web): debate clock and spotlight rules
+11313282ce0b5b33861c29bb07a48d2c6956ee18	2026-11-20T21:29:44+07:00	anh10-1611	feat(web): consent and mic check
+7106bdb2840c3bac145b3188faea749adefd50e7	2026-11-20T21:06:55+07:00	anh10-1611	feat(web): invite and join
+f2a879643fc9f44353128df98372986a061f01ee	2026-11-19T20:40:37+07:00	anh10-1611	feat(web): create room screen
+4c35f404493d4b6bab8b7447348959b1aabcb5b4	2026-11-19T17:57:51+07:00	anh10-1611	feat(web): room client and page shell
+1ea13af88acbf8a0906fe58f17e11b174dc6282f	2026-11-19T17:37:22+07:00	anh10-1611	feat(web): route parameters and two header styles
+7cbed65892cca71a960e1444c49964938612612f	2026-11-19T16:59:44+07:00	anh10-1611	docs: stage and header rules for rooms
+fd0e9c33966e0694639946f170035b78dca1b877	2026-11-19T16:57:56+07:00	anh10-1611	docs: room flow branch map for frontend tickets
+9d43bbd53d27a8dd3fff048e221eb055da5f08fc	2026-11-19T10:47:03+07:00	anh10-1611	feat: room view plan
+51dffa725d2f42a21e7a4ba7fceb443b460d14ca	2026-11-17T19:46:42+07:00	anh10-1611	feat: user account flow
+7a06aa3d202cdd56d0c0ee29bbb613ee4c796208	2026-11-17T14:22:32+07:00	anh10-1611	feat: web landing page
+a9149715f0cb0fd2d7eaf66159b5d151bb7befc2	2026-11-17T11:49:53+07:00	anh10-1611	revision #1
+3403367e7b6eabce227b18fc55f240efebf71066	2026-11-17T09:56:28+07:00	anh10-1611	fix(web): door heading scale and current-page underline on phones
+dd9a56fda632a8651929958f01196247306f7c61	2026-11-17T09:54:31+07:00	anh10-1611	fix(web): keep header links on one row on phones
+575217e61ac82b85dd24b7b9dd3ae689d1fbfb44	2026-11-17T09:52:23+07:00	anh10-1611	fix(web): review fixes for focus rings, narrow text, header and main menu
+1ef7db9a63081265442442ff15cebd98cd76a65c	2026-11-17T09:39:15+07:00	anh10-1611	fix(web): UI refresh polish
+9142638e70e1b399b582eda46273cf964b31780b	2026-11-17T09:34:40+07:00	anh10-1611	feat(web): main menu at #/home
+4164fa3b991ba01f8ab32052cc714c62f4026ad5	2026-11-17T09:29:45+07:00	anh10-1611	feat(web): bolder room headings and lobby motion
+7638ec0c553138a13c03d4a266e9cba15c24a790	2026-11-17T09:26:28+07:00	anh10-1611	feat(web): shorten page descriptions
+bd92ff22785009cb9d5fd2e3284daf65718eb20e	2026-11-17T09:24:16+07:00	anh10-1611	feat(web): split registration into two steps
+47a673ea0d218517059168ad03f901c186fc6573	2026-11-17T09:17:40+07:00	anh10-1611	test(web): measure password field after entrance motion
+46a160e0cacfeedc18c2107eaea5bc4989f87525	2026-11-17T09:16:31+07:00	anh10-1611	feat(web): motion tokens and page enter
+e36d439c505f6034fba51dd81f2c95bba2fe9c9d	2026-11-17T09:05:48+07:00	anh10-1611	feat(web): Archivo display type and weight scale
+53080836cb2aa32ce23b7e5cc0a510066592c158	2026-11-17T09:03:52+07:00	anh10-1611	chore: screen capture script and baseline findings
+7616248674c9a999300ec594bd12c3b681affe0f	2026-11-17T09:02:47+07:00	anh10-1611	docs: spec UI refresh (type, motion, register steps)
+4bd520134e794ab5d1398fbd27206c83597df157	2026-11-17T08:26:32+07:00	Triet Nguyen	Merge pull request #68 from nguyendinhthienloc/docs/remove-ui-prototype
+d0c4e6d893ffb9cd86a9c3c79e7856e83d8504ed	2026-11-15T00:18:09+07:00	anh10-1611	docs(pa3): remove the Part D clickable prototype; keep its screenshots
+28e45acfa4af29c19427ac0b291b383137d8b9ec	2026-11-14T23:42:53+07:00	Triet Nguyen	Merge pull request #67 from nguyendinhthienloc/pa3
+88369c6afb8464ce93b168335d346c49159f7562	2026-11-14T23:42:16+07:00	Triet Nguyen	Merge pull request #66 from nguyendinhthienloc/feature/pa3-fg01-source
+fafc174bb9f10bbdf5a1a0cbd309594d01e274af	2026-11-14T23:40:58+07:00	anh10-1611	Revert PRODUCT.md edit (outside submission docs)
+8877781f1c19912fb9a2e8760d1b7897c0bdbb04	2026-11-14T23:40:46+07:00	anh10-1611	docs: fix stale Java version and SCRUM-24 status
+428164f7f11a9f8fbb9e8a464b556399d16fcd3f	2026-11-14T23:34:46+07:00	anh10-1611	docs(pa3): package runnable FG-01 source in prototypes
+0385143cfc69890bb68fac46e543d577f2f05426	2026-11-14T23:27:47+07:00	Triet Nguyen	Merge pull request #65 from nguyendinhthienloc/feature/account-recovery-speckit
+5f43a50863f69c591fc98396598e9ac408fd8cbf	2026-11-14T23:26:49+07:00	anh10-1611	docs: update FG-01 demo video link
+fbf35f10d71a48158d12931ca2e31a72c5225bce	2026-11-14T23:19:31+07:00	anh10-1611	Merge backend-tai: FG-01 Spring Boot API
+8f94b269037fb466a0ab6a473b4f001675980f3c	2026-11-14T23:14:46+07:00	anh10-1611	docs: link FG-01 demo video
+ac39da45ca3362c5b6e31249725c26932f3d774d	2026-11-14T23:08:20+07:00	anh10-1611	docs: record verified FG-01 end-to-end run with Tai's backend
+6ada758911af0a9b41d8b0386e039e79f3bbd9e2	2026-11-14T22:53:10+07:00	anh10-1611	docs: align use-case model with FG-01 build; fix PDF table overflow
+1893fa8eeb75524bca9d38696d4524d90c99b9ea	2026-11-14T22:37:25+07:00	anh10-1611	docs: Part E is FG-01; add specs/002; align stack, status and attribution
+074c8206b151a19e2aab3d78c239199db3f7f04c	2026-11-14T22:16:31+07:00	anh10-1611	Merge branch 'pa3' into feature/account-recovery-speckit
+0ee2e278a3632e1bf221d641b9c22e160d0ce203	2026-11-14T22:14:36+07:00	Triet Nguyen	Merge pull request #64 from nguyendinhthienloc/origin/feature/SCRUM-35-revise-vision-document
+4c60df26fc8fc22e6321a10289eee7292184cf37	2026-11-14T21:14:20+07:00	anh10-1611	feat: admin disconnect bug fix
+ed51a88d77fe57d169bfe08ba9507d5002bfc455	2026-11-14T21:02:17+07:00	anh10-1611	Merge origin/pa3 into feature/account-recovery-speckit
+9e1b42681cc49188f58e4a5b1eb7a82fcb78daaf	2026-11-14T19:28:46+07:00	Triet Nguyen	Merge pull request #63 from nguyendinhthienloc/docs/agents-sprint-rules
+ec5fafff817494875d4fa53b799e1f0c6be33d22	2026-11-14T19:15:42+07:00	anh10-1611	update: docs, screen, api-ready
+36ccf62aa9f80d04d568831eeb4f933109ce5193	2026-11-14T18:53:51+07:00	anh10-1611	feat: udpate doc, fix bug in changing password
+c1a395e75d42c930ef3d091cedb08420f5b6e11b	2026-11-14T17:01:41+07:00	anh10-1611	update: document
+38bad6e94d7ff4b2de5ac18fed24a7982076183a	2026-11-14T16:35:35+07:00	anh10-1611	feature: forgot password and email verify screen
+15282a51a93917a8e0bc377d4cbf363c1dd099e0	2026-11-14T13:42:23+07:00	Triet Nguyen	Merge branch 'pa3' into origin/feature/SCRUM-35-revise-vision-document
+c55fea85c1dc96a71853a7b36e8462db27cf3edb	2026-11-14T11:10:42+07:00	Triet Nguyen	Merge pull request #27 from nguyendinhthienloc/origin/feature/SCRUM-35-revise-vision-document
+3e8ec8b1a5af3e0525a5d12166db8c1d1776b7ad	2026-11-14T10:08:52+07:00	Triet Nguyen	Merge pull request #25 from nguyendinhthienloc/feature/SCRUM-40-pa3-checklist
+da9b69df4a01ceee9c33139a77c27721f4932a1f	2026-11-14T10:06:54+07:00	anh10-1611	update: document update, feature pdf
+f6ed236c22c0760a6521a4b990c9a98e044eba27	2026-11-13T13:43:24+07:00	anh10-1611	document: resubmit documents added
+018284317264746616e7d5e324c66b0a3ef36ab1	2026-11-12T22:58:09+07:00	anh10-1611	update: clearer API message
+3e23f6231f564bca4a3dd84a2b008c9205770ad0	2026-11-12T22:02:50+07:00	anh10-1611	Merge branch 'feature/UI-scaffold' of https://github.com/nguyendinhthienloc/DebateSpeak into feature/UI-scaffold
+4907857c7d4bbf0fb013f23227c2f8093b0a7a4b	2026-11-12T22:02:45+07:00	anh10-1611	feat: UI revise
+376b974ebd5d087527a335321d33b51cb23f2fbb	2026-11-10T21:37:13+07:00	Triet Nguyen	Merge pull request #20 from nguyendinhthienloc/feature/SCRUM-51-ui-setup-motion
+59790f162c418809a993788c8532afcf9d43a118	2026-11-10T21:36:40+07:00	Triet Nguyen	Merge pull request #21 from nguyendinhthienloc/feature/SCRUM-40-weekly-report
+4572287d876644a72d90647b36fde4b65393349f	2026-11-06T11:07:30+07:00	anh10-1611	task: added UI task
+0e4f529edb8c6999c2c0a4f72aa0db66c1a6a9b5	2026-11-06T09:27:08+07:00	anh10-1611	feat: UI scaffolding
+ca133b126fa1c9f00691964448589fc989e8725a	2026-11-06T06:46:07+07:00	anh10-1611	docs: design documentation
+749b27be87df38c0a362a22b512ea030086491d6	2026-10-31T05:50:26+07:00	Triet Nguyen	Merge pull request #13 from nguyendinhthienloc/feature/T2.4-weekly-report
+ce334c76a71a1c6469a568e2dc2e18327b78e45a	2026-10-29T10:02:11+07:00	anh10-1611	update: visual update for training evidence, spelling error
+1b1cea0c19ee068e9a237a168c65b1e2c9eb0726	2026-10-29T09:59:36+07:00	anh10-1611	feat: specKit training log
+dd4851e592e499823c65d71589a7afaad9d39bef	2026-10-29T08:33:06+07:00	Triet Nguyen	Merge pull request #9 from nguyendinhthienloc/feature/T2.4-weekly-report
+4bdb6fd1b8255eaa8a6040f20a9959b868a89ba2	2026-10-29T08:32:13+07:00	anh10-1611	feat: initial design proposal
+1868dce0a1c00b4e0d5aebd4e561c2106b25a1f5	2026-10-29T08:31:46+07:00	anh10-1611	feat: vision document build
+5a0d9e821290cc28b4838a2bb7d6f31fb4bb53af	2026-10-25T12:49:59+07:00	anh10-1611	docs: vision document
+6764c49e46bb420c7210eb3d6965bd4274e34983	2026-10-13T17:50:55+07:00	Triet Nguyen	feat: early preparation

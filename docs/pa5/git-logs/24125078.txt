@@ -1,0 +1,14 @@
+Nguyễn Hồng Tấn Tài (24125078) | Backend & Real-Time Media Lead
+DebateSpeak | 2026-12-24 | 7 commits by Git author, including merges
+Local snapshot of branches, remote-tracking branches and tags. Stashes excluded.
+git log --branches --remotes --tags --date-order --format=%H%x09%aI%x09%an%x09%s
+Authors: Nguyễn Hồng Tấn Tài
+
+Commit	Author date	Git author	Subject
+fa5455d39acb508a2c8d2b8a2414f1f5c49213e2	2026-12-24T10:11:14+07:00	Nguyễn Hồng Tấn Tài	backend fill endpoint
+c9f24fb4867cfac6e760e4e6e62bae1af8164c2f	2026-12-19T17:39:21+07:00	Nguyễn Hồng Tấn Tài	fix(SCRUM-60): persist expired room state
+e9601d9352969e729d3dea7ff12bb96afa363fd4	2026-11-28T10:53:07+07:00	Nguyễn Hồng Tấn Tài	room api
+3f5e8f1b798b55770e38eed0413761ccf186c924	2026-11-14T22:55:47+07:00	Nguyễn Hồng Tấn Tài	backend new
+9b762353ee6492cd3a1ce87a3631284b9d94aedc	2026-11-14T20:45:05+07:00	Nguyễn Hồng Tấn Tài	authentication fix bug
+3f585e0d48fc6602b00c8c7a0d627cc0ffeab517	2026-11-14T16:35:56+07:00	Nguyễn Hồng Tấn Tài	authentication backend
+84aad76bbeb9b5fa3486d2ec2359e0671734b540	2026-10-26T19:02:12+07:00	Nguyễn Hồng Tấn Tài	setup backend + database document
