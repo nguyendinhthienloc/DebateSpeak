@@ -251,7 +251,8 @@ class PostDebateTests {
         assertThat(offersRetry()).isTrue();
         retryStatus = 404;
         retry();
-        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
+        dispatch.sendPending();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("ACCEPTED");
     }
 
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
