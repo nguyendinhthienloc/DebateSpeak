@@ -640,6 +640,7 @@ public class RoomService {
         for (RoomListenerEntity listener : listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId())) {
             listener.setActive(false);
             listener.setMediaRemovalPending(removeMedia && mediaConfigured);
+            if (removeMedia && mediaConfigured) listener.setRemovedAt(Instant.now());
             listeners.save(listener);
             if (removeMedia && mediaConfigured) {
                 if (removeLiveKitListener(room.getId(), listener.getUserId())) {
@@ -660,6 +661,19 @@ public class RoomService {
             if (removeLiveKitListener(listener.getRoomId(), listener.getUserId())) {
                 listener.setMediaRemovalPending(false);
                 listeners.save(listener);
+            }
+        }
+    }
+
+    /** Removal does not cancel a LiveKit token, so keep a removed listener out until every token has expired. */
+    @Scheduled(fixedDelay = 5000)
+    @Transactional
+    public void recheckRemovedListeners() {
+        Instant since = Instant.now().minusSeconds(LISTENER_TOKEN_LIFETIME_SECONDS);
+        for (RoomListenerEntity listener
+                : listeners.findByActiveFalseAndMediaRemovalPendingFalseAndRemovedAtAfter(since)) {
+            if (rooms.findById(listener.getRoomId()).filter(room -> "LIVE".equals(room.getStatus())).isPresent()) {
+                removeLiveKitListener(listener.getRoomId(), listener.getUserId());
             }
         }
     }
@@ -726,7 +740,7 @@ public class RoomService {
         }
         return new RoomResponses.Snapshot(
                 r.getId(),
-                r.getCode(),
+                "LISTENER".equals(viewer) ? null : r.getCode(),
                 r.getStatus(),
                 r.getOriginalMotion() == null ? topic(r).getMotion() : r.getOriginalMotion(),
                 r.getFormat(),
@@ -875,6 +889,9 @@ public class RoomService {
         }
     }
 
+    // LiveKit gives connected people refreshed tokens that last about 10 minutes.
+    private static final long LISTENER_TOKEN_LIFETIME_SECONDS = 600;
+
     @Value("${LIVEKIT_ADMIN_URL:${app.livekit.url:}}")
     private String mediaAdminUrl;
 
@@ -890,7 +907,7 @@ public class RoomService {
             String token = sign(Map.of(
                     "iss", liveKitKey,
                     "exp", Instant.now().plusSeconds(60).getEpochSecond(),
-                    "video", Map.of("roomAdmin", true)
+                    "video", Map.of("roomAdmin", true, "room", roomId.toString())
             ));
             var request = java.net.http.HttpRequest.newBuilder(
                             java.net.URI.create(url + "/twirp/livekit.RoomService/RemoveParticipant"))

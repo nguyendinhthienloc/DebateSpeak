@@ -60,19 +60,27 @@ public class ReportController {
     private Map<String,Object> project(RoomEntity room, DebateSessionEntity session, UUID user) {
         String state = session.getAnalysisDispatch();
         var saved = feedbackReports.read(room.getId(), user, session.jobId());
-        if (saved.isPresent()) return saved.get();
+        // While a job runs, a saved report is from before a retry.
+        if (saved.isPresent() && !"ACCEPTED".equals(state)) return saved.get();
         if ("ACCEPTED".equals(state) || "PARTIAL".equals(state) || "READY".equals(state)) {
-            var data = remote.feedback(session.jobId(),user);
-            if (data.isEmpty()) session.setAnalysisDispatch("EXPIRED");
-            else {
-                boolean ready = feedbackReports.saveIfFinished(room.getId(), user, session.jobId(), data);
-                String status = FeedbackReportStore.status(data);
-                if ("PROCESSING".equals(status)) session.setAnalysisDispatch("ACCEPTED");
-                else session.setAnalysisDispatch(ready ? "READY" : "FAILED");
+            Map<String,Object> data;
+            try {
+                data = remote.feedback(session.jobId(),user);
+            } catch (ApiException offline) {
+                if (saved.isPresent()) return saved.get();
+                throw offline;
+            }
+            if (!data.isEmpty()) {
+                feedbackReports.saveIfFinished(room.getId(), user, session.jobId(), data);
+                // The session is shared: AnalysisDispatch.reconcile closes it after saving both reports.
+                session.setAnalysisDispatch("ACCEPTED");
                 return data;
             }
+            if (saved.isPresent()) return saved.get();
+            state = "EXPIRED";
+            session.setAnalysisDispatch(state);
         }
-        return pending(room,Set.of("PENDING","ACCEPTED").contains(state),
+        return pending(room,"PENDING".equals(state),
                 "FAILED".equals(state) || "PARTIAL".equals(state));
     }
 
@@ -94,11 +102,8 @@ public class ReportController {
             throw new ApiException(HttpStatus.CONFLICT,"retry_denied","Retry unavailable");
         if (!session.allowRetry(Instant.now()))
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,"slow_down","Try again later");
-        if ("FAILED".equals(session.getAnalysisDispatch())) session.setAnalysisDispatch("PENDING");
-        else {
-            remote.retry(session.jobId());
-            session.setAnalysisDispatch("ACCEPTED");
-        }
+        if (remote.retry(session.jobId())) session.setAnalysisDispatch("ACCEPTED");
+        else session.invalidate(true); // The service has no such job: send the debate as a new one.
         return pending(room,true,false);
     }
 

@@ -230,7 +230,7 @@ Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, 
 | N6 | Debate rating | Tài, Tuấn | Blocked on the judge stability check; not implemented |
 | N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; verify target PostgreSQL 16 before release |
 | N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
-| N9 | Faults in the N1, N2 and N5 code | Tài | Open; 1 to 4 before the merge |
+| N9 | Faults in the N1, N2 and N5 code | Tài, Triết | Fixed 2026-12-26 with tests; 6 also needs the analysis service to report a waiting retry as `PROCESSING` (SCRUM-75) |
 
 **N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
 
@@ -340,7 +340,7 @@ intentionally different and must not be used as deployment DDL. They are the
 | N1 | `feedback_reports` | Implemented: `room_id`, `user_id`, `job_id`, `status`, `body`, `created_at`; one row per person and room |
 | N5 | `debate_rooms` | Implemented: `audience_allowed`, `audience_code` (8, unique), `audience_stopped_by` |
 | N5 | `room_participants` | Implemented: nullable `audience_consent` |
-| N5 | `room_listeners` | Implemented: `room_id`, `user_id`, `joined_at`, `active`, `media_removal_pending`; unique per room/user |
+| N5 | `room_listeners` | Implemented: `room_id`, `user_id`, `joined_at`, `active`, `media_removal_pending`, nullable `removed_at`; unique per room/user |
 | N6 | `users`, `debate_rooms`, `rating_changes` | Not implemented; wait for judge stability check |
 
 N2 and N3 need no database change. PostgreSQL integration coverage verifies that the N7 column upgrades and token revocation are applied once.
@@ -358,7 +358,9 @@ N2 and N3 need no database change. PostgreSQL integration coverage verifies that
 | 7 | A motion with emoji can be refused below 200 characters | Motion length is counted in UTF-16 units | Count code points |
 
 **N9. Faults in the N1, N2 and N5 code.** Found 2026-12-24 by running `b5c184f` on PostgreSQL 16 with a real LiveKit
-server and a stand-in analysis service. The existing backend tests pass and do not catch these.
+server and a stand-in analysis service. All seven were fixed on 2026-12-26, each with a test in `PostDebateTests`.
+For 7, the API removes a stopped listener again every 5 seconds for 10 minutes, while the debate is live, so someone
+who reconnects with an old token can hear at most a few seconds.
 
 | # | What happens | Where | Suggested fix |
 | --- | --- | --- | --- |

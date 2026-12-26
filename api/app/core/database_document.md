@@ -34,7 +34,7 @@ columns; `DatabaseUpgradeRunner` performs the PostgreSQL upgrades listed here.
 | `topics` | Text ID, motion, category, CEFR level, active flag, revision and vocabulary |
 | `debate_rooms` | Room code/state/format/duration, original motion and end metadata; N4 extension requester/status/expiry; N5 audience enabled/code/stopped-by |
 | `room_participants` | Debater side/readiness/input and nullable `audience_consent` |
-| `room_listeners` | Unique room/user pair, join time, active state and pending LiveKit-removal state |
+| `room_listeners` | Unique room/user pair, join time, active state, pending LiveKit-removal state and nullable `removed_at` |
 | `debate_sessions` | One analysis dispatch/session per room, with retry and dispatch state |
 | `transcript_segments` | Speaker/source/timing and text; `text` is PostgreSQL `text`, not `varchar(500)` |
 | `feedback_reports` | One finished report per room/user with job ID, status, JSON body and creation time |
