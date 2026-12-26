@@ -106,6 +106,49 @@ public class RoomController {
         return rooms.end(current(header), id, request);
     }
 
+    @PostMapping("/rooms/{id}/extension")
+    public RoomResponses.Snapshot extension(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @PathVariable UUID id,
+            @RequestBody RoomRequests.Extension request
+    ) {
+        return rooms.extension(current(header), id, request);
+    }
+
+    @PutMapping("/rooms/{id}/audience")
+    public RoomResponses.Snapshot audience(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @PathVariable UUID id,
+            @RequestBody RoomRequests.Audience request
+    ) {
+        return rooms.audience(current(header), id, request);
+    }
+
+    @PutMapping("/rooms/{id}/audience/consent")
+    public RoomResponses.Snapshot audienceConsent(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @PathVariable UUID id,
+            @RequestBody RoomRequests.AudienceConsent request
+    ) {
+        return rooms.audienceConsent(current(header), id, request);
+    }
+
+    @PostMapping("/rooms/watch/lookup")
+    public RoomResponses.WatchPreview watchLookup(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @RequestBody RoomRequests.Code request
+    ) {
+        return rooms.watchLookup(current(header), request == null ? null : request.code());
+    }
+
+    @PostMapping("/rooms/watch")
+    public RoomResponses.Snapshot watch(
+            @RequestHeader(value = "Authorization", required = false) String header,
+            @RequestBody RoomRequests.Code request
+    ) {
+        return rooms.watch(current(header), request == null ? null : request.code());
+    }
+
     @PostMapping("/rooms/{id}/token")
     public RoomResponses.LiveKit token(
             @RequestHeader(value = "Authorization", required = false) String header,

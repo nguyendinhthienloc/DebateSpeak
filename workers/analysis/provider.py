@@ -178,5 +178,6 @@ def from_env(*, client: httpx.AsyncClient | None = None) -> HTTPJSONAdapter:
         model=model,
         base_url=os.environ.get("LLM_BASE_URL", "").strip() or default_url,
         client=client,
+        timeout=50.0,  # below the 60 s stage limit; long judge answers need over 30 s
         thinking_mode=os.environ.get("LLM_THINKING_MODE", "").strip().lower() or None,
     )

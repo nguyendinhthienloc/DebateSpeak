@@ -57,10 +57,10 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
 
     def status(name):
         stage = stages[name]
-        if stage["status"] in {"pending", "running"} and record["status"] in {
-            "queued",
-            "running",
-        }:
+        waiting = {"pending", "running", "blocked"}
+        if record["status"] == "queued":
+            waiting = waiting | {"failed", "partial"}  # A retry will run them again.
+        if stage["status"] in waiting and record["status"] in {"queued", "running"}:
             return {"status": "PROCESSING"}
         return {"status": "UNAVAILABLE"}
 

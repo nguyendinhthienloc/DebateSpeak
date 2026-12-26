@@ -30,12 +30,12 @@ function DevicePicker({ label, kind, devices, value, onPick }: {
   </div>;
 }
 
-/** The partner's loudness, 0 to 100 in steps of 5. */
-export function PartnerVolume({ name, value, onChange }: { name: string; value: number; onChange: (value: number) => void }) {
+/** The loudness of the other voices, 0 to 100 in steps of 5. */
+export function PartnerVolume({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   const field = useId();
   return <div className="field">
     <div className="volume-label">
-      <label htmlFor={field}>{name}&apos;s volume</label>
+      <label htmlFor={field}>{label}</label>
       <span className="small">{value}%</span>
     </div>
     <input id={field} className="volume-range" type="range" min={0} max={100} step={5} value={value}
@@ -112,7 +112,8 @@ export function AudioPanel({ audio, publishMic, stopped, muted, turnMuted, onTog
     {/* The same toggle as Mute in the dock, so the two always agree. */}
     {publishMic && <button type="button" className="action action-secondary short-action" aria-pressed={turnMuted ? muted : undefined} onClick={onToggleMute}>
       {turnMuted ? 'Stay muted' : muted ? 'Unmute microphone' : 'Mute microphone'}</button>}
-    {speaker && <DevicePicker label="Speaker" kind="audiooutput" devices={outputs} value={active.audiooutput} onPick={pick} />}
+    {/* Without microphone permission (a listener) the browser names no devices, so there is nothing to pick. */}
+    {speaker && outputs.length > 0 && <DevicePicker label="Speaker" kind="audiooutput" devices={outputs} value={active.audiooutput} onPick={pick} />}
     {children}
     {failed && <p className="small field-error" role="alert">That device could not be used. Pick another one.</p>}
   </section>;

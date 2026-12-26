@@ -30,6 +30,23 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
+def lost_all_items(payload):
+    """True when rejections left a speaker with no accepted note or point.
+
+    An empty section would wrongly read as "nothing found" for that speaker.
+    """
+    if payload.get("rejected_count", 0) <= 0:
+        return False
+    rejections = payload.get("rejections") or []
+    if len(rejections) != payload["rejected_count"]:
+        return True  # Unknown whose items were rejected.
+    accepted = {("feedback", i["speaker_id"]) for i in payload.get("feedback", [])}
+    accepted |= {("point", i["speaker_id"]) for i in payload.get("points", [])}
+    return any(
+        (r["component"], r["expected_speaker_id"]) not in accepted for r in rejections
+    )
+
+
 def validate_job_id(job_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", job_id):
         raise ValueError("job_id must be 1–100 letters, digits, hyphens or underscores")
@@ -196,7 +213,7 @@ class AnalysisPipeline:
                         if payload.get("demo") is True:
                             record["demo"] = True
                         partial = (
-                            payload.get("rejected_count", 0) > 0
+                            lost_all_items(payload)
                             or payload.get("truncated_count", 0) > 0
                             or payload.get("available") is False
                         )

@@ -2,22 +2,29 @@ package org.debatespeak.authify;
 
 import java.net.URI;
 import java.net.http.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import com.sun.net.httpserver.HttpServer;
 import org.debatespeak.authify.dto.*;
 import org.debatespeak.authify.entity.*;
+import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.repository.*;
 import org.debatespeak.authify.service.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.*;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
         "server.address=127.0.0.1",
@@ -53,6 +60,8 @@ class PostDebateTests {
     @Autowired RoomRepository rooms;
     @Autowired DebateSessionRepository sessions;
     @Autowired TranscriptSegmentRepository lines;
+    @Autowired FeedbackReportRepository reportRows;
+    @Autowired RoomListenerRepository listenerRows;
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Value("${local.server.port}") int port;
@@ -103,6 +112,7 @@ class PostDebateTests {
     }
 
     static final com.sun.net.httpserver.HttpServer server;
+    static volatile boolean feedbackUnavailable;
     static {
         try {
             server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
@@ -112,6 +122,8 @@ class PostDebateTests {
                     exchange.sendResponseHeaders(422,-1);
                 } else if (!("Bearer "+KEY).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
                     exchange.sendResponseHeaders(401,-1);
+                } else if (exchange.getRequestMethod().equals("GET") && feedbackUnavailable) {
+                    exchange.sendResponseHeaders(404,-1);
                 } else if (exchange.getRequestMethod().equals("GET")) {
                     var data = new HashMap<String,Object>();
                     for (String key : List.of("summary","language","argument","practice","evidence"))
@@ -146,8 +158,13 @@ class PostDebateTests {
     @Autowired DebatePrivacy privacy;
     @Autowired PurgeRepository purges;
 
-    @AfterEach void drain() {
-        privacy.cleanup();
+    @AfterEach void drain() throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        do {
+            privacy.cleanup();
+            if (purges.findAll().isEmpty()) return;
+            Thread.sleep(25);
+        } while (System.nanoTime() < deadline);
         assertThat(purges.findAll()).isEmpty();
     }
 
@@ -184,12 +201,74 @@ class PostDebateTests {
         assertThat(call("/debates/"+id+"/report",token(b),null,200)).contains(b.getId().toString());
         assertThat(call("/me/debates",token(b),null,200)).contains("READY",id.toString());
         assertThat(call("/me/progress",token(a),null,200)).contains(id.toString());
+        assertThat(reportRows.findByRoomIdAndUserId(id, a.getId()).orElseThrow().getStatus()).isEqualTo("READY");
+        assertThat(reportRows.findByRoomIdAndUserId(id, b.getId()).orElseThrow().getStatus()).isEqualTo("READY");
+        feedbackUnavailable = true;
+        try {
+            assertThat(call(path+"/feedback",token(a),null,200)).contains("READY",a.getId().toString());
+        } finally {
+            feedbackUnavailable = false;
+        }
         assertThat(call(path+"/transcript/export",token(a),null,200)).contains("First statement");
         call(path+"/feedback/retry",token(a),Map.of(),200);
         call(path+"/feedback/retry",token(a),Map.of(),429);
         change("DELETE","/debates/"+id,other,null,403);
         change("DELETE","/debates/"+id,a,null,204);
         assertThat(lines.existsByRoomId(id)||sessions.existsByRoomId(id)||rooms.existsById(id)).isFalse();
+    }
+
+    @Test void freeFlowExtensionRequiresPartnerAndCanOnlyBeRequestedOnce() throws Exception {
+        ready("TYPE");
+        int originalDuration = rooms.findById(id).orElseThrow().getDurationSeconds();
+        String path = "/rooms/" + id + "/extension";
+
+        var pending = mapper.readTree(call(path, token(a), Map.of("action", "REQUEST"), 200));
+        assertThat(pending.path("extension").path("status").asString()).isEqualTo("PENDING");
+        assertThat(pending.path("extension").path("requested_by").asString()).isEqualTo(a.getId().toString());
+
+        call(path, token(a), Map.of("action", "ACCEPT"), 409);
+        var accepted = mapper.readTree(call(path, token(b), Map.of("action", "ACCEPT"), 200));
+        assertThat(accepted.path("extension").path("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(rooms.findById(id).orElseThrow().getDurationSeconds()).isEqualTo(originalDuration + 120);
+        call(path, token(a), Map.of("action", "REQUEST"), 409);
+    }
+
+    @Test void freeFlowExtensionIsUnavailableDuringStartCountdown() throws Exception {
+        ready("TYPE");
+        RoomEntity room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(Instant.now().plusSeconds(3));
+        rooms.saveAndFlush(room);
+
+        call("/rooms/" + id + "/extension", token(a), Map.of("action", "REQUEST"), 409);
+        assertThat(rooms.findById(id).orElseThrow().getExtensionStatus()).isNull();
+    }
+
+    @Test void freeFlowExtensionRejectsLateAcceptanceAndAnotherRequest() throws Exception {
+        ready("TYPE");
+        int originalDuration = rooms.findById(id).orElseThrow().getDurationSeconds();
+        String path = "/rooms/" + id + "/extension";
+        call(path, token(a), Map.of("action", "REQUEST"), 200);
+
+        RoomEntity room = rooms.findById(id).orElseThrow();
+        room.setExtensionExpiresAt(Instant.now().minusSeconds(1));
+        rooms.saveAndFlush(room);
+
+        call(path, token(b), Map.of("action", "ACCEPT"), 409);
+        call(path, token(a), Map.of("action", "REQUEST"), 409);
+        assertThat(rooms.findById(id).orElseThrow().getDurationSeconds()).isEqualTo(originalDuration);
+    }
+
+    @Test void decliningFreeFlowExtensionConsumesTheOneRequest() throws Exception {
+        ready("TYPE");
+        int originalDuration = rooms.findById(id).orElseThrow().getDurationSeconds();
+        String path = "/rooms/" + id + "/extension";
+
+        call(path, token(a), Map.of("action", "REQUEST"), 200);
+        var declined = mapper.readTree(call(path, token(b), Map.of("action", "DECLINE"), 200));
+
+        assertThat(declined.path("extension").path("status").asString()).isEqualTo("DECLINED");
+        assertThat(rooms.findById(id).orElseThrow().getDurationSeconds()).isEqualTo(originalDuration);
+        call(path, token(b), Map.of("action", "REQUEST"), 409);
     }
 
     @Test void moderation() throws Exception {
@@ -215,6 +294,201 @@ class PostDebateTests {
         var patch = Map.of("version",row.get("version").asLong(),"is_active",false);
         change("PATCH",url,admin,patch,200);
         change("PATCH",url,admin,patch,409);
+
+        String emojiMotion = "😀".repeat(150);
+        String created = call("/topics",token(admin),Map.of(
+                "motion",emojiMotion,"category","Technology","cefr_level","B1"),201);
+        assertThat(mapper.readTree(created).get("motion").asString()).isEqualTo(emojiMotion);
+        call("/topics",token(admin),Map.of(
+                "motion","😀".repeat(201),"category","Technology","cefr_level","B1"),422);
+    }
+
+    @Test void audienceRequiresBothConsentsAndCanBeStopped() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        assertThat(service.get(a, id).audience().consent()).containsOnlyKeys(a.getId().toString());
+
+        UserEntity listener = learner("listener");
+        var waiting = service.watch(listener, code);
+        assertThat(waiting.viewer()).isEqualTo("LISTENER");
+        assertThat(waiting.audience().code()).isNull();
+        assertThat(waiting.audience().consent()).isEmpty();
+
+        service.audienceConsent(a, id, new RoomRequests.AudienceConsent(true));
+        service.audienceConsent(b, id, new RoomRequests.AudienceConsent(true));
+        var live = service.ready(b, id, new RoomRequests.Ready(true, "VOICE"));
+        assertThat(live.status()).isEqualTo("LIVE");
+        assertThat(service.get(listener, id).audience().listeners())
+                .extracting(RoomResponses.Listener::userId).containsExactly(listener.getId());
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("LiveKit is not configured");
+
+        var stopped = service.audienceConsent(a, id, new RoomRequests.AudienceConsent(false));
+        assertThat(stopped.audience().stoppedBy()).isEqualTo(a.getId());
+        assertThat(stopped.audience().listeners()).isEmpty();
+        var formerListener = service.get(listener, id);
+        assertThat(formerListener.viewer()).isEqualTo("LISTENER");
+        assertThat(formerListener.hasTranscript()).isFalse();
+        assertThat(formerListener.reportStatus()).isNull();
+        assertThat(formerListener.audience().consent()).isEmpty();
+        assertThat(service.watchLookup(listener, code).state()).isEqualTo("CLOSED");
+        assertThatThrownBy(() -> service.watch(listener, code))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class);
+
+        service.end(a, id, new RoomRequests.End("MANUAL"));
+        var ended = service.get(listener, id);
+        assertThat(ended.status()).isEqualTo("ENDED");
+        assertThat(ended.hasTranscript()).isFalse();
+        assertThat(ended.reportStatus()).isNull();
+    }
+
+    @Test void listenerTokenIsReadOnlyAndLiveKitRemovalRetriesAfterFailure() throws Exception {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        UserEntity listener = learner("listener");
+        service.watch(listener, code);
+        service.audienceConsent(a, id, new RoomRequests.AudienceConsent(true));
+        service.audienceConsent(b, id, new RoomRequests.AudienceConsent(true));
+        ready("VOICE");
+
+        AtomicInteger attempts = new AtomicInteger();
+        var removals = new CopyOnWriteArrayList<String>();
+        HttpServer mediaServer = HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        mediaServer.createContext("/twirp/livekit.RoomService/RemoveParticipant", exchange -> {
+            String authorization = exchange.getRequestHeaders().getFirst("Authorization");
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            removals.add(authorization + "\n" + body);
+            int status = attempts.incrementAndGet() == 1 ? 503 : 200;
+            exchange.sendResponseHeaders(status, -1);
+            exchange.close();
+        });
+        mediaServer.start();
+
+        String oldUrl = (String) ReflectionTestUtils.getField(service, "liveKitUrl");
+        String oldKey = (String) ReflectionTestUtils.getField(service, "liveKitKey");
+        String oldSecret = (String) ReflectionTestUtils.getField(service, "liveKitSecret");
+        String oldAdminUrl = (String) ReflectionTestUtils.getField(service, "mediaAdminUrl");
+        String mediaUrl = "http://127.0.0.1:" + mediaServer.getAddress().getPort();
+        try {
+            ReflectionTestUtils.setField(service, "liveKitUrl", "ws://127.0.0.1:" + mediaServer.getAddress().getPort());
+            ReflectionTestUtils.setField(service, "liveKitKey", "test-key");
+            ReflectionTestUtils.setField(service, "liveKitSecret", "test-secret");
+            ReflectionTestUtils.setField(service, "mediaAdminUrl", mediaUrl);
+
+            var issued = service.token(listener, id);
+            String[] tokenParts = issued.token().split("\\.");
+            var claims = mapper.readTree(Base64.getUrlDecoder().decode(tokenParts[1]));
+            var video = claims.path("video");
+            assertThat(video.path("canSubscribe").asBoolean()).isTrue();
+            assertThat(video.path("canPublish").asBoolean()).isFalse();
+            assertThat(video.path("canPublishData").asBoolean()).isFalse();
+            assertThat(video.path("hidden").asBoolean()).isTrue();
+
+            assertThatThrownBy(() -> service.audienceConsent(a, id, new RoomRequests.AudienceConsent(false)))
+                    .isInstanceOf(ApiException.class)
+                    .hasMessage("Audience media removal is pending");
+            var pending = listenerRows.findByRoomIdAndUserId(id, listener.getId()).orElseThrow();
+            assertThat(pending.isActive()).isFalse();
+            assertThat(pending.isMediaRemovalPending()).isTrue();
+
+            service.reconcileAudienceRemovals();
+            var removed = listenerRows.findByRoomIdAndUserId(id, listener.getId()).orElseThrow();
+            assertThat(removed.isMediaRemovalPending()).isFalse();
+            assertThat(attempts.get()).isEqualTo(2);
+            assertThat(removals).allSatisfy(request -> {
+                assertThat(request).startsWith("Bearer ");
+                assertThat(request).contains(id.toString(), listener.getId().toString());
+            });
+        } finally {
+            ReflectionTestUtils.setField(service, "liveKitUrl", oldUrl);
+            ReflectionTestUtils.setField(service, "liveKitKey", oldKey);
+            ReflectionTestUtils.setField(service, "liveKitSecret", oldSecret);
+            ReflectionTestUtils.setField(service, "mediaAdminUrl", oldAdminUrl);
+            mediaServer.stop(0);
+        }
+    }
+
+    @Test void listenerWithoutDualConsentIsRemovedWhenDebateStarts() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        UserEntity listener = learner("listener");
+        service.watch(listener, code);
+
+        ready("TYPE");
+
+        var waiting = service.get(listener, id);
+        assertThat(waiting.status()).isEqualTo("LIVE");
+        assertThat(waiting.viewer()).isEqualTo("LISTENER");
+        assertThat(waiting.audience().listeners()).isEmpty();
+        assertThat(waiting.audience().consent()).isEmpty();
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.token(listener, id))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void listenerKeepsCancelledSnapshotButCannotReadTurns() {
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        UserEntity listener = learner("listener");
+        service.watch(listener, code);
+
+        service.cancel(a, id);
+
+        var cancelled = service.get(listener, id);
+        assertThat(cancelled.status()).isEqualTo("CANCELLED");
+        assertThat(cancelled.endReason()).isEqualTo("CANCELLED");
+        assertThat(cancelled.audience().listeners()).isEmpty();
+        assertThatThrownBy(() -> service.turns(listener, id, 0))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.watch(listener, code))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void audienceHasSeparateCreatorControlledCodeAndFiveListenerCap() {
+        assertThatThrownBy(() -> service.audience(b, id, new RoomRequests.Audience(true)))
+                .isInstanceOf(ApiException.class);
+        String code = service.audience(a, id, new RoomRequests.Audience(true)).audience().code();
+        assertThat(code).isNotEqualTo(rooms.findById(id).orElseThrow().getCode());
+
+        for (int index = 0; index < 5; index++) {
+            UserEntity listener = learner("listener-" + index);
+            service.watch(listener, code);
+        }
+        UserEntity nextListener = learner("listener-next");
+        assertThat(service.watchLookup(nextListener, code).state()).isEqualTo("FULL");
+        assertThatThrownBy(() -> service.watch(nextListener, code))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test void openAbuseReportBlocksDebateAndAccountDeletionUntilResolved() throws Exception {
+        ready("TYPE");
+        service.end(a,id,new RoomRequests.End("MANUAL"));
+        String report = change("POST","/rooms/"+id+"/reports",a,
+                Map.of("reason","OTHER","note","pending review"),200);
+        String reportId = mapper.readTree(report).get("id").asString();
+
+        change("DELETE","/debates/"+id,b,null,409);
+        String password = UUID.randomUUID().toString();
+        b.setPasswordHash(encoder.encode(password));
+        users.save(b);
+        change("DELETE","/users/me",b,Map.of("password",password),409);
+        assertThat(users.findById(b.getId()).orElseThrow().getDeletedAt()).isNull();
+
+        a.setDeletedAt(Instant.now().minusSeconds(8L * 24 * 60 * 60));
+        users.save(a);
+        privacy.retention();
+        assertThat(users.existsById(a.getId())).isTrue();
+        assertThat(rooms.existsById(id)).isTrue();
+
+        var admin = learner("moderator");
+        admin.setRole("ADMIN");
+        users.save(admin);
+        change("POST","/admin/reports/"+reportId+"/resolve",admin,
+                Map.of("action","DISMISS","reason","Reviewed"),200);
+        change("DELETE","/debates/"+id,b,null,204);
+        assertThat(rooms.existsById(id)).isFalse();
     }
 
     @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;

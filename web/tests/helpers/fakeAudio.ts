@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-type Connect = { url: string; token: string; publishMic: boolean; startMuted: boolean; deviceId?: string };
+type Connect = { url: string; token: string; publishMic: boolean; startMuted: boolean; deviceId?: string; partnerId?: string };
 type Kind = 'audioinput' | 'audiooutput';
 type Device = { id: string; label: string };
 

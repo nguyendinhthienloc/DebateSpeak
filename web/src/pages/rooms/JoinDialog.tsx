@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionLink } from '../../components/ui';
 import { joinRoom, lookupRoom, RoomApiError } from '../../rooms/api';
-import type { RoomPreview } from '../../rooms/contracts';
+import { lengthLine, type RoomPreview } from '../../rooms/contracts';
 import './rooms.css';
 
 type State =
@@ -17,9 +17,9 @@ function failure(reason: unknown): State {
 }
 
 function terms(preview: RoomPreview) {
-  const length = preview.format === 'TIMED_TURNS' ? 'Timed turns · about 7 min' : `Free flow · ${Math.round(preview.duration_seconds / 60)} min`;
   const sides = preview.stance_mode === 'CREATOR_PICKS' ? `${preview.creator_name} picked a side. You take the other.` : 'Sides are assigned at random.';
-  return [length, sides];
+  const rating = preview.rated ? 'Rated: the AI judges’ scores move your private ratings.' : 'Practice: your ratings do not change.';
+  return [lengthLine(preview), sides, ...(typeof preview.rated === 'boolean' ? [rating] : [])];
 }
 
 /** The invite, shown as a modal over Home. Closing it in any way returns to `#/home`. */
@@ -37,7 +37,8 @@ export function JoinDialog({ code }: { code: string }) {
   useEffect(() => {
     const controller = new AbortController();
     lookupRoom(code, controller.signal).then(preview => {
-      if (preview.room_id) window.location.hash = `/rooms/${preview.room_id}`;
+      // Replaced, so Back leaves the room instead of opening the invite again.
+      if (preview.room_id) window.location.replace(`#/rooms/${preview.room_id}`);
       else setState({ kind: 'preview', preview });
     }, reason => { if (!controller.signal.aborted) setState(failure(reason)); });
     return () => controller.abort();
@@ -56,7 +57,7 @@ export function JoinDialog({ code }: { code: string }) {
     const request = new AbortController();
     join.current = request;
     joinRoom(code, request.signal).then(
-      room => { window.location.hash = `/rooms/${room.id}`; },
+      room => { window.location.replace(`#/rooms/${room.id}`); },
       reason => { if (!request.signal.aborted) { setJoining(false); setState(failure(reason)); } });
   }
 

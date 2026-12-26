@@ -44,7 +44,7 @@ public class ModerationController {
         return new ApiException(HttpStatus.CONFLICT,"changed","Refresh before trying again");
     }
     private String required(String value,int max) {
-        if (value==null || value.isBlank() || value.length()>max) throw invalid();
+        if (value==null || value.isBlank() || value.codePointCount(0,value.length())>max) throw invalid();
         return value.strip();
     }
 

@@ -39,7 +39,15 @@ export function AdminTopicsPage({ onSignOut }: { onSignOut: () => void }) {
   }
 
   function offer(topic: AdminTopic, is_active: boolean) {
-    void change.run(signal => updateTopic(topic.id, { is_active, version: topic.version }, signal), () => back(is_active ? 'Motion is on offer again.' : 'Motion retired.'));
+    void change.run(async signal => {
+      try {
+        return await updateTopic(topic.id, { is_active, version: topic.version }, signal);
+      } catch (error) {
+        // Someone else changed it: the list here is old, so load it again.
+        if (error instanceof AuthApiError && error.status === 409) { setRetiring(undefined); setReload(value => value + 1); throw new AuthApiError('Someone else changed this motion first. The list is up to date now. Try again.'); }
+        throw error;
+      }
+    }, () => back(is_active ? 'Motion is on offer again.' : 'Motion retired.'));
   }
 
   const sorted = topics && [...topics].sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.motion.localeCompare(b.motion));

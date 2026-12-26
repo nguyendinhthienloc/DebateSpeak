@@ -28,6 +28,8 @@ Open `web/ui-review/index.html`. Every screen is there twice, desktop (1440px) a
 | `7-accounts` | Profile card, edit form and Debate history; sessions, admin, delete |
 | `8-feedback` | History links, report with missing parts, full report, scores open, a line marked as wrong |
 | `9-sign-in-to-report` | Wrap-up of a new typed debate with its report link, and that report |
+| `10-listeners` | Offering a listener link, the listener's dialog and stage, and being stopped |
+| `11-rating` | Choosing Rated, what the partner is told, the report line, Profile, a suggested level |
 
 The folder is not committed. Each run replaces it, so **copy it first if you want to
 compare before and after**.
@@ -99,7 +101,7 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
 | 20 | Look under the list of parts | "1 item was left out because its quote is not in the transcript." The sample has an invented quote on purpose |
 | 21 | **Show scores** under Summary | Closed until you open it; a reason for each, no total, nothing about Sam |
 | 22 | A note: **See it in the transcript**, then **Back to the note** | To the line and back |
-| 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says scores do not change. Sam's lines have no such button |
+| 23 | Transcript: **Not what I said** on your first line, then **Undo** | Its notes go and come back; the page says first that the report is written again for both of you. Sam's lines have no such button |
 
 ### F. The account pages (profile relayout)
 
@@ -149,6 +151,7 @@ request each, into `pa5`, from the top. Compare each branch with the one before 
 | 12 | `progress-trends` | `src/rooms/progress.ts` |
 | 13 | `ai-handoff` | [AI_HANDOFF.md](AI_HANDOFF.md), `scripts/check-contract.mjs` |
 | 14 | `SCRUM-81-frontend-test-cases` (not `SCRUM-xx`) | `src/pages/rooms/CreateRoomPage.tsx`, then `docs/pa5/test_cases/triet_frontend_flows.md` |
+| 15 | `appearance` | `src/appearance.ts`; `src/pages/rooms/ListenerView.tsx`; `src/rooms/rating.ts` |
 
 ```powershell
 git diff feature/SCRUM-xx-topics...feature/SCRUM-xx-transcript

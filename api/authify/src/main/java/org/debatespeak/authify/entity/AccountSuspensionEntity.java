@@ -17,7 +17,7 @@ public class AccountSuspensionEntity {
     @Column(name = "admin_id", nullable = false)
     private UUID adminId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String reason;
 
     @Column(name = "created_at", nullable = false)

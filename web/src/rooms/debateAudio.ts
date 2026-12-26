@@ -21,13 +21,20 @@ export type AudioEvent =
 export type DeviceKind = 'audioinput' | 'audiooutput';
 export interface AudioDevice { id: string; label: string }
 
+/** How the call is doing, with the words people see. */
+export type Connection = 'connecting' | 'good' | 'poor' | 'lost';
+export const connectionText: Record<Connection, string> = {
+  connecting: 'Connecting audio…', good: 'Connected', poor: 'Weak connection', lost: 'Connection lost. Reconnecting…',
+};
+
 /** Whether this browser can send the partner's voice to a chosen speaker (not Safari). */
 export function canChooseSpeaker(): boolean {
   return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 }
 
 export interface DebateAudio {
-  connect(options: { url: string; token: string; publishMic: boolean; startMuted: boolean; deviceId?: string }): Promise<void>;
+  /** `partnerId` is the other debater. Without it (a listener) nobody is the partner and no `partner` events come. */
+  connect(options: { url: string; token: string; publishMic: boolean; startMuted: boolean; deviceId?: string; partnerId?: string }): Promise<void>;
   setMuted(muted: boolean): Promise<void>;
   resumePlayback(): Promise<void>;
   announceTurn(seq: number): Promise<void>;
@@ -41,7 +48,7 @@ export interface DebateAudio {
   switchDevice(kind: DeviceKind, id: string): Promise<void>;
   /** The published microphone track, for a level meter. Never stop it. */
   micTrack(): MediaStreamTrack | undefined;
-  /** The partner's loudness, 0 to 1. Kept for this debate and applied again when they rejoin. */
+  /** The loudness of everyone else in the call, 0 to 1. Kept for this debate and applied again when they rejoin. */
   setPartnerVolume(volume: number): void;
   /** How loud the partner is right now, 0 to 1, from LiveKit's speaker levels. 0 before they connect. */
   partnerLevel(): number;
@@ -51,7 +58,7 @@ export interface DebateAudio {
 type LiveKit = typeof import('livekit-client');
 
 /** Wires a LiveKit room to the stage's events. Loaded on demand so LiveKit stays out of the main bundle. */
-function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => boolean, volume: () => number, deviceId?: string): Room {
+function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => boolean, volume: () => number, deviceId?: string, partnerId?: string): Room {
   const { ConnectionQuality, Room: LiveKitRoom, RoomEvent, Track } = kit;
   const qualities: Partial<Record<string, 'good' | 'poor' | 'lost'>> = {
     [ConnectionQuality.Excellent]: 'good',
@@ -61,9 +68,10 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
   };
   // The lobby's mic is a default, not a connect option: off-turn the mic first opens minutes later.
   const room = new LiveKitRoom({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId && { deviceId }) } });
-  const partner = (): Participant | undefined => [...room.remoteParticipants.values()][0];
-  const partnerState = (present = Boolean(partner())) =>
-    emit({ type: 'partner', present, muted: present ? !partner()?.isMicrophoneEnabled : false });
+  // Someone else in the call, such as a listener, must never be taken for the partner.
+  const partnerState = (person: Participant, present = true) => {
+    if (person.identity === partnerId) emit({ type: 'partner', present, muted: present && !person.isMicrophoneEnabled });
+  };
 
   room
     .on(RoomEvent.ActiveSpeakersChanged, speakers => emit({ type: 'speakers', ids: speakers.map(speaker => speaker.identity) }))
@@ -74,21 +82,21 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
     .on(RoomEvent.Reconnecting, () => emit({ type: 'connection', quality: 'poor' }))
     .on(RoomEvent.Reconnected, () => emit({ type: 'connection', quality: 'good' }))
     .on(RoomEvent.Disconnected, () => emit({ type: 'dropped' }))
-    .on(RoomEvent.ParticipantConnected, () => partnerState(true))
-    .on(RoomEvent.ParticipantDisconnected, () => partnerState(false))
+    .on(RoomEvent.ParticipantConnected, person => partnerState(person))
+    .on(RoomEvent.ParticipantDisconnected, person => partnerState(person, false))
     // LiveKit reports our own mic here too, including when it mutes a track whose device went away.
     .on(RoomEvent.TrackMuted, (publication, participant) => {
-      if (!participant.isLocal) partnerState();
+      if (!participant.isLocal) partnerState(participant);
       else if (publication.source === Track.Source.Microphone && !userMuted()) emit({ type: 'mic', state: 'stopped' });
     })
     .on(RoomEvent.TrackUnmuted, (publication, participant) => {
-      if (!participant.isLocal) partnerState();
+      if (!participant.isLocal) partnerState(participant);
       else if (publication.source === Track.Source.Microphone) emit({ type: 'mic', state: 'live' });
     })
     .on(RoomEvent.MediaDevicesError, (_error, kind) => { if (kind === 'audioinput') emit({ type: 'mic', state: 'stopped' }); })
     // A partner who joins before publishing their mic only becomes unmuted here; mute events need a published track.
-    .on(RoomEvent.TrackPublished, () => partnerState())
-    .on(RoomEvent.TrackUnpublished, () => partnerState())
+    .on(RoomEvent.TrackPublished, (_publication, person) => partnerState(person))
+    .on(RoomEvent.TrackUnpublished, (_publication, person) => partnerState(person))
     .on(RoomEvent.AudioPlaybackStatusChanged, () => { if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' }); })
     .on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
       if (topic !== 'turn' && topic !== 'poi' && topic !== 'caption') return;
@@ -128,22 +136,39 @@ function liveKitAudio(): DebateAudio {
   let muted = false;
   let volume = 1;
   let closed = false;
+  let partnerIs: string | undefined;
+  const partner = () => [...room?.remoteParticipants.values() ?? []].find(person => person.identity === partnerIs);
   // After our own disconnect, LiveKit's events are not news.
   const emit = (event: AudioEvent) => { if (!closed) listeners.forEach(listener => listener(event)); };
   const micTrack = () => (kit ? room?.localParticipant.getTrackPublication(kit.Track.Source.Microphone)?.track?.mediaStreamTrack : undefined);
 
   return {
-    async connect({ url, token, publishMic, startMuted, deviceId }) {
+    async connect({ url, token, publishMic, startMuted, deviceId, partnerId }) {
       muted = startMuted;
+      partnerIs = partnerId;
       kit = await import('livekit-client');
       if (closed) return;
-      room = wire(kit, emit, () => muted, () => volume, deviceId);
+      room = wire(kit, emit, () => muted, () => volume, deviceId, partnerId);
+      // The browser may hand over the microphone after the debate is over (a late answer to its question). LiveKit would
+      // keep it open for another 15 s while it waits to publish.
+      const me = room.localParticipant;
+      const createTracks = me.createTracks.bind(me);
+      me.createTracks = async options => {
+        const tracks = await createTracks(options);
+        if (!closed) return tracks;
+        tracks.forEach(track => track.stop());
+        throw new Error('The debate is over');
+      };
       await room.connect(url, token);
       if (closed) { await room.disconnect(true); return; }
       publishing = publishMic;
       // Mute may have been pressed while connecting.
-      if (publishMic && !muted) await room.localParticipant.setMicrophoneEnabled(true);
-      if (room.remoteParticipants.size > 0) emit({ type: 'partner', present: true, muted: ![...room.remoteParticipants.values()][0].isMicrophoneEnabled });
+      if (publishMic && !muted) {
+        // Without a microphone the debater can still hear the partner and type, so the connection stands.
+        try { await me.setMicrophoneEnabled(true); } catch { emit({ type: 'mic', state: 'stopped' }); }
+      }
+      const here = partner();
+      if (here) emit({ type: 'partner', present: true, muted: !here.isMicrophoneEnabled });
       if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' });
     },
     async setMuted(next) {
@@ -180,7 +205,7 @@ function liveKitAudio(): DebateAudio {
       room?.remoteParticipants.forEach(participant => participant.setVolume(next));
     },
     partnerLevel() {
-      return room ? [...room.remoteParticipants.values()][0]?.audioLevel ?? 0 : 0;
+      return partner()?.audioLevel ?? 0;
     },
     activeDevice(kind) {
       // The live track knows the real input, even after LiveKit fell back to another one.

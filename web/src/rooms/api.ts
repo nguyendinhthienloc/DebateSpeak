@@ -1,7 +1,7 @@
 import { clearSession, getAccessToken } from '../auth/session';
 import { isFeedback, type Feedback } from './feedback';
 import { isProgress, type Progress } from './progress';
-import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn } from './contracts';
+import { isDebatePage, isMediaToken, isReportReceipt, isRoomPreview, isRoomSnapshot, isTopicList, isTranscript, isTranscriptLine, isTurnList, isTypedTurn, isWatchPreview, type CreateRoomInput, type DebatePage, type InputMode, type MediaToken, type ReportReason, type RoomPreview, type RoomSnapshot, type Topic, type Transcript, type TranscriptLine, type TypedTurn, type WatchPreview } from './contracts';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace(/\/+$/, '');
 
@@ -14,20 +14,29 @@ export class RoomApiError extends Error {
 }
 
 async function request<T>(path: string, method: string, valid: (value: unknown) => value is T, signal: AbortSignal, body?: object): Promise<T> {
-  const token = await getAccessToken();
+  const token = await getAccessToken().catch(() => { throw new RoomApiError(0); });
   if (!token) throw new RoomApiError(401);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal.addEventListener('abort', cancel, { once: true });
+  if (signal.aborted) cancel();
+  const timeout = window.setTimeout(cancel, 15_000);
   let response: Response;
+  let payload: unknown;
   try {
     response = await fetch(`${baseUrl}${path}`, {
-      method, signal, cache: 'no-store', credentials: 'include',
+      method, signal: controller.signal, cache: 'no-store', credentials: 'include',
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'X-DebateSpeak-Client': 'web', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    payload = await response.json().catch(error => { if (controller.signal.aborted) throw error; return null; });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new RoomApiError(0);
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', cancel);
   }
-  const payload: unknown = await response.json().catch(() => null);
   if (response.status === 401) clearSession(true);
   if (!response.ok) {
     const code = typeof payload === 'object' && payload !== null && typeof (payload as { code?: unknown }).code === 'string'
@@ -83,6 +92,24 @@ export function lookupRoom(code: string, signal: AbortSignal): Promise<RoomPrevi
 
 export function joinRoom(code: string, signal: AbortSignal): Promise<RoomSnapshot> {
   return request('/rooms/join', 'POST', isRoomSnapshot, signal, { code });
+}
+
+/** The creator allows listeners, or takes that back, before the debate. */
+export function setAudience(id: string, allowed: boolean, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/audience`, 'PUT', isRoomSnapshot, signal, { allowed });
+}
+
+/** One debater's own answer. During the debate, `false` stops every listener for good. */
+export function setAudienceConsent(id: string, consent: boolean, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request(`/rooms/${encodeURIComponent(id)}/audience/consent`, 'PUT', isRoomSnapshot, signal, { consent });
+}
+
+export function lookupWatch(code: string, signal: AbortSignal): Promise<WatchPreview> {
+  return request('/rooms/watch/lookup', 'POST', isWatchPreview, signal, { code });
+}
+
+export function watchRoom(code: string, signal: AbortSignal): Promise<RoomSnapshot> {
+  return request('/rooms/watch', 'POST', isRoomSnapshot, signal, { code });
 }
 
 export function cancelRoom(id: string, signal: AbortSignal): Promise<RoomSnapshot> {

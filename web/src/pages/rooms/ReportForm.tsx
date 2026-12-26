@@ -39,7 +39,8 @@ export function ReportForm({ roomId, report, onChange, onClose, onEnd, onSentAnd
       // Cancelled while sending: the report is in, but the debate is theirs to continue.
       if (alsoEnd && open.current) onSentAndEnd?.();
     }, failure => {
-      setError(failure instanceof RoomApiError && failure.status === 429 ? 'Your report was not sent. Wait a moment, then try again.'
+      setError(failure instanceof RoomApiError && failure.code === 'pending' ? 'You already sent a report about this debate. A moderator will review it.'
+        : failure instanceof RoomApiError && failure.status === 429 ? 'Your report was not sent. Wait a moment, then try again.'
         : onEnd ? 'Your report was not sent. Try again, or end the debate first and report it afterwards.' : 'Your report was not sent. Try again.');
     }).finally(() => setPending(false));
   }

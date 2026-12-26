@@ -17,9 +17,42 @@ The DebateSpeak AI storage architecture is structured on PostgreSQL, utilizing s
 - **Naming Convention:** `snake_case` for all table names, column attributes, foreign keys, and indexes.
 - **Delete Policy:** Explicit `ON DELETE CASCADE` on tightly coupled dependent records (e.g., room-associated transcripts and evaluation reports) and `ON DELETE RESTRICT` on shared assets (e.g., curated debate topics).
 
+## Current Java Service Physical Schema
+
+The physical schema is owned by the JPA entities in
+[`api/authify`](../../authify/src/main/java/org/debatespeak/authify/entity/). The
+tables and PA5 fields below describe the Spring service, not the proposed logical
+model in the following sections. `ddl-auto=update` creates missing tables and
+columns; `DatabaseUpgradeRunner` performs the PostgreSQL upgrades listed here.
+
+| Table | Physical schema notes |
+|---|---|
+| `users`, `user_goals` | `display_name`, `cefr_level`, `email_verified`, `is_suspended`, `native_language`, `deleted_at`; goals are separate rows |
+| `auth_sessions` | One row per refresh-token family; `current_token` and `previous_token` are 64-character SHA-256 digests |
+| `auth_codes` | Email verification/reset codes stored as hashes with expiry and consumption timestamps |
+| `account_suspensions` | `user_id`, `admin_id`, `reason varchar(500)`, creation and lift timestamps |
+| `topics` | Text ID, motion, category, CEFR level, active flag, revision and vocabulary |
+| `debate_rooms` | Room code/state/format/duration, original motion and end metadata; N4 extension requester/status/expiry; N5 audience enabled/code/stopped-by |
+| `room_participants` | Debater side/readiness/input and nullable `audience_consent` |
+| `room_listeners` | Unique room/user pair, join time, active state and pending LiveKit-removal state |
+| `debate_sessions` | One analysis dispatch/session per room, with retry and dispatch state |
+| `transcript_segments` | Speaker/source/timing and text; `text` is PostgreSQL `text`, not `varchar(500)` |
+| `feedback_reports` | One finished report per room/user with job ID, status, JSON body and creation time |
+| `abuse_reports` | Reporter/reported users, reason/note, review decision and timestamps |
+| `pending_remote_erasure` | Deferred cleanup state for remote services |
+
+The PostgreSQL upgrade runner widens `transcript_segments.text` to `text` and
+`account_suspensions.reason` to `varchar(500)`. It revokes legacy sessions and
+replaces their plaintext refresh tokens before narrowing both token columns to
+`varchar(64)`. These upgrades are versioned and safe to rerun.
+
+The remaining schema and ER diagrams in this document are a **proposed logical
+model**, not the deployed `authify` schema. Use the entity mappings and the
+current-schema summary above for physical table names and columns.
+
 ---
 
-## 2. Entity-Relationship (ER) Overview
+## 2. Proposed Logical Entity-Relationship (ER) Overview
 
 ```
                       +-------------------+
@@ -54,7 +87,7 @@ The DebateSpeak AI storage architecture is structured on PostgreSQL, utilizing s
 
 ---
 
-## 3. Schema Definitions Mapped to 10 Functional Groups
+## 3. Proposed Logical Schema Definitions Mapped to 10 Functional Groups
 
 ### 3.1. FG-1: User Account & Profile Management
 

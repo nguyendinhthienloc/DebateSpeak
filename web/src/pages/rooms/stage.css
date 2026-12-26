@@ -1,9 +1,9 @@
 /* The room stage: Ink, full screen, for LIVE and ENDED only (DESIGN.md room stage exception). */
 /* No page-entry animation here: its leftover transform would pin the phone bottom sheet to main instead of the screen. */
-.stage-main { width: 100%; padding: 0; color: var(--on-ink); background: var(--ink); animation: none; }
+.stage-main { width: 100%; padding: 0; color: var(--on-ink); background: var(--pane); animation: none; }
 .stage {
   display: flex; flex-direction: column; gap: 12px; min-height: 100svh; padding: 0 var(--gutter) 16px;
-  color: var(--on-ink); background: var(--ink);
+  color: var(--on-ink); background: var(--pane);
 }
 .stage :focus-visible { outline-color: var(--accent); }
 .stage .stage-bar { padding-inline: 0; }
@@ -13,7 +13,7 @@
 .stage-clock { display: flex; align-items: center; gap: 12px; }
 .clock-bar { position: relative; flex: 1; height: 8px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .18); }
 .clock-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 250ms linear; }
-.clock-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.clock-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--pane); }
 .clock-digits { font-family: var(--font-display); font-stretch: var(--stretch-display); font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .turn-line { font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage-status:empty { display: none; }
@@ -21,6 +21,10 @@
 /* The turn line always keeps its height, so a warning never moves the stage. */
 .turn-status, .turn-status:empty { display: block; min-height: 1.5em; line-height: 1.5; overflow: hidden; color: var(--on-ink); text-overflow: ellipsis; white-space: nowrap; }
 .stage-motion { max-width: 48rem; font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem); font-weight: 700; line-height: 1.25; color: rgb(255 255 255 / .85); }
+
+/* Who is listening (FR-60): a quiet line, never in the dock. */
+.audience-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: var(--type-label); color: rgb(255 255 255 / .85); overflow-wrap: anywhere; }
+.audience-line .stage-link { min-height: 44px; }
 
 /* Floor: the speaker's name at giant size in Yellow. */
 .stage-floor { display: flex; flex: 1; align-items: center; min-height: 12rem; min-width: 0; }
@@ -70,7 +74,7 @@
 .point-actions { display: flex; gap: 8px; }
 .point-bar { display: block; flex: 0 0 6rem; height: 6px; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / .25); }
 .point-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 250ms linear; }
-.partner-chip .point-bar { background: rgb(28 32 30 / .18); }
+.partner-chip .point-bar { background: var(--track); }
 .partner-chip .point-bar span { background: var(--ink); }
 
 /* Speaking level mark: three bars that follow real audio, Yellow on Ink and Ink on the White chip.
@@ -84,6 +88,8 @@
 .level-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .stage-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .2); }
+.listening-line { font-weight: 700; }
+.listening-line + .dock-connection { margin-left: auto; }
 .dock-connection { font-size: var(--type-label); color: rgb(255 255 255 / .8); }
 .dock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 /* Beside the connection line, so the dock's own buttons never move. */
@@ -93,10 +99,10 @@
 .stage .stage-quiet:hover:not(:disabled) { border-color: var(--on-ink); }
 .stage .stage-quiet[aria-disabled="true"] { color: rgb(255 255 255 / .8); border-style: dashed; }
 /* Stay muted, pressed. */
-.stage .stage-quiet[aria-pressed="true"] { color: var(--ink); border-color: var(--surface); background: var(--surface); }
-.audio-panel .action[aria-pressed="true"] { color: var(--on-ink); background: var(--ink); }
-.stage .stage-primary { color: var(--ink); border: 1px solid var(--surface); background: var(--surface); }
-.stage .stage-primary:hover { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.stage .stage-quiet[aria-pressed="true"] { color: var(--on-accent); border-color: var(--on-ink); background: var(--on-ink); }
+.audio-panel .action[aria-pressed="true"] { color: var(--surface); background: var(--ink); }
+.stage .stage-primary { color: var(--on-accent); border: 1px solid var(--on-ink); background: var(--on-ink); }
+.stage .stage-primary:hover { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 
 /* Typing: quiet by design. A side panel from 760px, a bottom sheet below. */
 .stage-col { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; }
@@ -113,7 +119,7 @@
 }
 .type-panel :focus-visible { outline-color: var(--ink); }
 .type-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.type-head h2 { font-size: 1.125rem; font-weight: 700; }
+.type-head h2, .type-panel > h2 { font-size: 1.125rem; font-weight: 700; }
 .type-close { min-height: 44px; padding: 0 8px; border: 0; color: var(--link); background: none; font-weight: 600; cursor: pointer; }
 .type-log { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .type-log li { display: flex; flex-direction: column; gap: 2px; }
@@ -131,11 +137,22 @@
 @media (max-width: 759px) {
   .stage-with-panel .type-panel {
     position: fixed; inset: auto 0 0; z-index: 2; max-height: 55svh; border-radius: var(--surface-radius) var(--surface-radius) 0 0;
-    box-shadow: 0 -12px 32px rgb(0 0 0 / .35);
+    box-shadow: 0 -12px 32px rgb(0 0 0 / .35); overflow-y: auto;
   }
+  /* A listener only reads: their list has no Close, so it stays in the page and never covers the dock. */
+  .stage-reading .type-panel { position: static; max-height: 40svh; box-shadow: none; }
   .stage-with-panel .stage-floor { align-items: flex-start; }
   /* With the sheet open the card moves up under the motion, or the sheet would hide it. */
   .stage-with-panel .stage-floor, .stage-with-panel .stage-notes, .stage-with-panel .partner-chip, .stage-with-panel .stage-dock { order: 1; }
+}
+
+/* A short window (a phone on its side, or the keyboard open): the panel scrolls as one, so Send stays in reach. */
+@media (max-height: 480px) {
+  .stage-with-panel .type-panel { overflow-y: auto; }
+  .stage-with-panel .type-panel .type-log { flex: none; max-height: 40svh; }
+}
+@media (max-width: 759px) and (max-height: 480px) {
+  .stage-with-panel:not(.stage-reading) .type-panel { max-height: 85svh; }
 }
 
 /* Audio settings: a pop-up above the dock from 760px, a bottom sheet below. Opening it never touches the mic. */
@@ -153,9 +170,9 @@
   cursor: pointer; appearance: none; -webkit-appearance: none;
 }
 .volume-range::-webkit-slider-runnable-track {
-  height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--ink) 0 var(--fill), rgb(28 32 30 / .18) var(--fill));
+  height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--ink) 0 var(--fill), var(--track) var(--fill));
 }
-.volume-range::-moz-range-track { height: 6px; border-radius: 999px; background: rgb(28 32 30 / .18); }
+.volume-range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--track); }
 .volume-range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--ink); }
 .volume-range::-webkit-slider-thumb {
   width: 20px; height: 20px; margin-top: -7px; border: 2px solid var(--ink); border-radius: 50%; background: var(--accent); -webkit-appearance: none;
@@ -166,7 +183,7 @@
 /* On Ink, the no-microphone notice takes the dark-stage drop; the Cream shadow would not read. */
 .stage .no-mic-notice { box-shadow: 0 2px 4px rgb(0 0 0 / .3), 0 40px 80px -30px rgb(0 0 0 / .8); }
 @media (min-width: 760px) {
-  .audio-panel { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(22rem, 100%); }
+  .audio-panel { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(22rem, 100%); max-height: calc(100svh - 8rem); overflow-y: auto; }
 }
 @media (max-width: 759px) {
   .audio-panel { position: fixed; inset: auto 0 0; max-height: 70svh; overflow-y: auto; border-radius: var(--surface-radius) var(--surface-radius) 0 0; }
@@ -186,7 +203,6 @@
 .report-pane :focus-visible { outline-color: var(--ink); }
 .report-link { align-self: flex-start; min-height: 44px; }
 @media (min-width: 760px) {
-  .report-panel { max-height: calc(100svh - 8rem); overflow-y: auto; }
   /* The dock's own End debate is in plain sight here. */
   .report-actions .report-end { display: none; }
 }
@@ -204,6 +220,8 @@
   .spotlight-both { grid-template-columns: minmax(0, 1fr); }
   .dock-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; gap: 8px; }
   .dock-actions .action { flex: 1 1 auto; padding-inline: 8px; }
+  .listening-line { flex: 1 0 100%; }
+  .listening-line + .dock-connection { margin-left: 0; margin-right: auto; }
   .dock-actions .stage-gear { flex: 0 0 44px; }
   .dock-actions .action { min-width: min-content; line-height: 1.2; overflow-wrap: normal; }
   .point-card { align-self: stretch; }

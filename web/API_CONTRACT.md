@@ -195,7 +195,7 @@ The browser never receives provider keys or raw job records. Older servers may l
   `Feedback`). `recurring` is `[{"kind","label","room_ids"}]`: a note kind that came back in 2 or more of those reports, most
   frequent first, at most 3. `kind` is a note kind, `label` one plain sentence (no level, grade or score), `room_ids` the
   reports it is in. Fewer than 3 reports is not an error: send what there is, and the page says how many more it needs.
-- No server change: browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
+- No server change: appearance (FR-65, kept in the browser), browsing and filtering motions (FR-06), soft turn mute (FR-61), Point of information (FR-62, LiveKit data
   messages) and the speaking indicator (FR-20) are client-side.
 
 ### Additional backend routes
@@ -215,7 +215,166 @@ All paths use the same /api/v1 prefix.
 
 A flag change invalidates prior feedback. A new job excludes flagged speech and requires evidence from both speakers. Remote erasure retries after outages. An accepted retry is rate limited for 30 seconds.
 
+## Backend contract status
+
+Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, N4, N5, N7 and N8 have backend implementations; N3 remains worker-owned and N6 remains gated on the judge check. Implemented code is not released until its branch is reviewed and merged. Reasons and contract rules:
+[PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md).
+
+| # | Need | For | Status |
+| --- | --- | --- | --- |
+| N1 | Keep finished reports | Tài, Tuấn | Implemented in `authify`; report persistence/readback tests pass |
+| N2 | An honest status for partial and failed reports | Tài | Implemented in `authify`; status is derived from participant report parts |
+| N3 | Fill in the speaking measurements | Khoa, Tuấn | Pending in the Python worker; not part of Tài's backend changes |
+| N4 | More time in free flow | Tài | Implemented in `authify`; endpoint tests cover countdown, accept/decline, expiry and repeat requests |
+| N5 | Live audience | Tài | Implemented in `authify`; tests verify listener JWT grants and removal retry against a local Twirp test server; validate with configured LiveKit before release |
+| N6 | Debate rating | Tài, Tuấn | Blocked on the judge stability check; not implemented |
+| N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; verify target PostgreSQL 16 before release |
+| N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
+| N9 | Faults in the N1, N2 and N5 code | Tài | Open; 1 to 4 before the merge |
+
+**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
+
+**N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. It is `PROCESSING` while any part is still being written, `READY` when at least one part is ready and none is processing, and `UNAVAILABLE` when none is ready. `can_retry` remains unchanged.
+
+**N3. Speaking measurements.** `workers/analysis/projection.py` always sends `null` for every entry in
+`language.metrics`, so the page shows "Not enough data" and `GET /me/progress` never has a trend.
+`compute_speech_metrics` in `workers/transcription/metrics.py` already calculates them. Pass its result
+through for spoken debates; keep `null` where there is no real timing, as in a typed debate.
+
+**N4. More time in free flow.** Implemented in `authify`: `POST /rooms/{id}/extension` and the snapshot's `extension` field are server-owned. Requests are limited to one per debate, unavailable during the 3-second start countdown and final 15 seconds, expire after 20 seconds, require the other debater's response, and add 120 seconds only on acceptance. Regression tests cover countdown, accept/decline, late acceptance and repeat requests.
+
+**N5. Live audience (FR-60).** Implemented in `authify`: separate creator-controlled audience codes, dual consent, a five-listener cap, listener-only snapshots, and listener removal on stop/end. Tests verify listener JWT publish/data restrictions and retry removal after a failed response from a local Twirp test server. Listener access never includes reports or transcripts after the debate. Validate against configured LiveKit before release.
+
+| Method and path | Who, when | Body | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `PUT /rooms/{id}/audience` | creator, `LOBBY`/`READY` | `{"allowed":true\|false}` | Snapshot; a new code each time it is turned on | 403, 409 |
+| `PUT /rooms/{id}/audience/consent` | debater; `true` only in `READY`, `false` until `ENDED` | `{"consent":true\|false}` | Snapshot | 403, 409 |
+| `POST /rooms/watch/lookup` | signed in | `{"code"}` | WatchPreview | 404 wrong or expired |
+| `POST /rooms/watch` | signed in | `{"code"}` | listener Snapshot | 404, 409 full, 403 not agreed or stopped |
+
+- Snapshot gains `audience`: `{"allowed","code","cap":5,"consent":{"<user_id>":true|false|null},"stopped_by","listeners":[{"user_id","display_name"}]}`.
+  `code` is for debaters only. Before `LIVE`, `consent` holds only the caller's own answer.
+- A listener's snapshot has `viewer: "LISTENER"`, `code: null` and `consent: {}`.
+- `WatchPreview`: `{"room_id","motion","format","duration_seconds","debaters":[names],"state":"OPEN"|"FULL"|"CLOSED"}`.
+  `room_id` is set only when the caller is a debater there.
+- **At the start,** listeners stay only if both debaters consented. `consent: false` in `LIVE` sets `stopped_by`
+  and removes every listener for the rest of the debate.
+- **Cancelled or expired:** a former listener's `GET /rooms/{id}` returns the `CANCELLED` snapshot with its
+  `end_reason`. Their place and the listener code end.
+- Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,
+  a cancel or an expiry, the last two answer 403.
+- **After a stop,** a former listener's `GET /rooms/{id}` still returns the snapshot, with `stopped_by`, so the page
+  can say who stopped it. After the end it returns the `ENDED` snapshot, without `has_transcript` or `report_status`.
+- Listener token: `canSubscribe: true`, `canPublish: false`, `canPublishData: false`, `hidden: true`. On stop and on
+  end, remove them from the LiveKit room at once (`RemoveParticipant`).
+- **When a debater leaves before the start,** every stored `consent` is cleared: it was given for that pair.
+- A listener who takes the free seat with the debate code stops being a listener.
+- **A listener removed before the start** still gets the snapshot from `GET /rooms/{id}`, without themselves in
+  `listeners`. The page then says that the debate no longer takes listeners.
+- Listeners never count toward seats, history, transcripts or reports.
+
+**N6. Debate rating (FR-66).** The page offers nothing until `GET /users/me` sends `rating`. How the numbers are
+worked out is in [PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md) section 2. **Do not send ratings to real
+learners before the judge check there has passed.**
+
+- `POST /rooms` accepts `rated` (default `false`); Snapshot and Preview return it, so the partner sees it before agreeing.
+  The page sends the field only when the caller has a `rating`.
+- `GET` and `PATCH /users/me` gain `rating` (whole number) and `suggested_level` (the next level up, or `null`). The rating
+  is never sent for anyone else. The page ignores a suggestion that is not exactly one level up. Changing the level
+  does not change the rating.
+- `Feedback` gains `rating`: `{"status":"PROCESSING"}`, `{"status":"NOT_RATED","reason"}` or
+  `{"status":"RATED","before","after","change"}`, whole numbers with `before + change = after`; anything else is not shown.
+  `reason` is `PRACTICE`, `TOO_SHORT`, `MODERATED`, `JUDGES_DISAGREE`
+  or `NO_RESULT`.
+- The analysis service returns each speaker's combined score and `contested` flag to the API only. The other person's
+  score never reaches the browser.
+- One stored change per person and room, applied once in one transaction, even when a report is made again.
+
+**N7. Database differences.** The entity mappings in `api/authify/src/main/java/org/debatespeak/authify/entity/` define the physical tables. `DatabaseUpgradeRunner` applies the PA4 text/reason column widening and refresh-token revocation/hash-column upgrade once on PostgreSQL. Its integration test creates an isolated legacy schema, verifies the upgrade and reruns it to verify idempotence.
+Run it against an isolated test database with `mvn -f api/authify/pom.xml -Dspeech.pgPort=<port> -Dtest=PostgresMigrationIntegrationTests test`. The test expects database `speech_test`, user `postgres`, and `POSTGRES_PASSWORD` when password authentication is enabled.
+
+*1. A database from PA4 is not the same as a new one.* Existing installations need these upgrades; the runner applies them automatically:
+
+| Column | PA4 database before upgrade | New database | Upgrade |
+| --- | --- | --- | --- |
+| `transcript_segments.text` | `varchar(500)` | `text` | Alter to `text` so long spoken lines are retained |
+
+`DatabaseUpgradeRunner` widens this column once.
+
+Two effects of the upgrade that are not faults: old rooms have no `original_motion`, so the server reads the motion
+from the topic; and accounts deleted more than 6 days ago are erased, with their debates, at the first start.
+
+`account_suspensions.reason` is widened from `varchar(255)` to `varchar(500)` to match the API's accepted 500-character reason (N8).
+
+*2. Refresh-token storage.* New sessions store SHA-256 digests in `auth_sessions.current_token` and `previous_token`, each `varchar(64)`. The upgrade replaces legacy plaintext values with a fixed digest, clears the previous token and revokes each existing session before narrowing the columns. Users with legacy sessions must sign in again.
+
+*3. Schema documents were out of date.* The database document now identifies the
+physical `authify` schema; architecture section 13.2 is explicitly marked as a
+logical proposal and links to that physical summary. The proposals below remain
+intentionally different and must not be used as deployment DDL. They are the
+[database document](../api/app/core/database_document.md) (Tài, 2026-10-26) and section 13.2 of the
+[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md), marked "proposed".
+
+| Data | Real table | Database document proposal | Architecture 13.2 proposal |
+| --- | --- | --- | --- |
+| Accounts | `users`: `display_name`, `cefr_level`, `email_verified`, `is_suspended`, `deleted_at`; goals in `user_goals` | `users`: `full_name`, `target_cefr`; no verified, suspended or deleted columns | `users` and a separate `user_profiles` |
+| Roles | `LEARNER`, `ADMIN` | `debater`, `moderator`, `admin` | `LEARNER`, `ADMIN` |
+| Sign-in | `auth_sessions`, one row per device | `refresh_tokens`, one row per token | `auth_refresh_tokens`, one row per token |
+| Email codes, suspensions | `auth_codes`, `account_suspensions` | none | none |
+| Motions | `topics`: text id, `active`, `revision`, `vocabulary` as text | `debate_topics`: UUID id, `title`, JSONB words | `debate_topics`: UUID id, `title`, text array |
+| Rooms | `debate_rooms`: `code`, `duration_seconds`, `creator_side`, `end_reason`, `ended_by`, `original_motion`; also `CANCELLED` | `turn_seconds`, `livekit_room_name`; no code, creator or `CANCELLED` | `invite_code`, `stance_mode`; no end columns |
+| Seats | `room_participants`: `side` (`FOR`, `AGAINST`), `ready`, `input`; no time of consent | `debate_members`: `PROPOSITION`, `OPPOSITION`, `has_consented` | `debate_participants`: `PRO`, `CON`, `consent_given_at` |
+| Sessions | `debate_sessions`: `analysis_dispatch`, `dispatch_attempts`, `analysis_job`, `retry_at` | none | `debate_sessions` with start, end and `analysis_status` |
+| Transcript | `transcript_segments`: `at_ms`, `source`, `speaker_seq`, `words` as text, `unclear`, `flagged`; no end time | `transcripts`: start and end offsets, `audio_track_id` | start and end times, `words` as JSONB |
+| Reports | `feedback_reports`: one row per room and user, with `job_id`, `status`, JSON body and `created_at` | `debate_reports`, `transcript_feedbacks`, `personalized_drills`, `fact_check_results` | `learning_reports`, `language_feedback`, `argument_feedback`, `detected_claims`, `evidence_sources`, `judge_evaluations`, `consensus_results`, `analysis_jobs` |
+| Audience and extension state | `debate_rooms`: extension requester/status/expiry and audience allowed/code/stopped-by; `room_participants.audience_consent`; `room_listeners`: room/user/joined/active/media-removal state | none | none |
+| Abuse reports | `abuse_reports`: `reported`, `last_seq`, `action`, `decision`, `decided_at` | none | `abuse_reports`: `status`, `handled_by` |
+| Deletion waiting on Redis or LiveKit | `pending_remote_erasure` | none | none |
+| Links between tables | One foreign key only (`user_goals` to `users`); the code does the cleaning up | Foreign keys on every table | Foreign keys on every table |
+
+*4. PA5 schema change status.*
+
+| For | Table | Change |
+| --- | --- | --- |
+| N4 | `debate_rooms` | Implemented: `extension_requested_by`, `extension_status` (16), `extension_expires_at` |
+| N1 | `feedback_reports` | Implemented: `room_id`, `user_id`, `job_id`, `status`, `body`, `created_at`; one row per person and room |
+| N5 | `debate_rooms` | Implemented: `audience_allowed`, `audience_code` (8, unique), `audience_stopped_by` |
+| N5 | `room_participants` | Implemented: nullable `audience_consent` |
+| N5 | `room_listeners` | Implemented: `room_id`, `user_id`, `joined_at`, `active`, `media_removal_pending`; unique per room/user |
+| N6 | `users`, `debate_rooms`, `rating_changes` | Not implemented; wait for judge stability check |
+
+N2 and N3 need no database change. PostgreSQL integration coverage verifies that the N7 column upgrades and token revocation are applied once.
+
+**N8. Server faults found by testing.** The seven fixes are implemented in `authify`; focused regression coverage is in `AccessControlTests`, `AuthServicePasswordTests` and `PostDebateTests`. The table records the original failure and proposed fix for traceability.
+
+| # | Original failure | Where | Applied fix |
+| --- | --- | --- | --- |
+| 1 | Two tabs that renew the session at the same moment can both be signed out | `AuthService.refresh` reads the session without a lock | Read it with `PESSIMISTIC_WRITE`, as rooms are |
+| 2 | The person who was reported can delete the debate, and the abuse report goes with it before a moderator decides | `DELETE /debates/{id}`; erasing an account too | Refuse or delay the deletion while a report is open |
+| 3 | A password over 72 bytes answers 500, though 128 characters are allowed. Vietnamese letters take 2 or 3 bytes each | BCrypt, on register and on reset | Check the bytes and answer 422, or hash the password with SHA-256 first |
+| 4 | A suspension reason of 256 to 500 characters answers 500, and the person is not suspended | `account_suspensions.reason` | See N7 |
+| 5 | `PATCH /users/me` with only `cefr_level` erases `native_language` | `AuthService`, profile update | Leave fields that are not sent alone. Until then the page sends both |
+| 6 | A stolen refresh token is refused, but the session is not revoked: the exception rolls the change back | `AuthService.refresh`, "reuse detected" | `noRollbackFor = ResponseStatusException.class`. Do it after 1, or 1 gets worse |
+| 7 | A motion with emoji can be refused below 200 characters | Motion length is counted in UTF-16 units | Count code points |
+
+**N9. Faults in the N1, N2 and N5 code.** Found 2026-12-24 by running `b5c184f` on PostgreSQL 16 with a real LiveKit
+server and a stand-in analysis service. The existing backend tests pass and do not catch these.
+
+| # | What happens | Where | Suggested fix |
+| --- | --- | --- | --- |
+| 1 | A stopped listener stays connected and can still hear the debate. LiveKit answers 401 to every removal, so the stop answers 503 and the retry never succeeds | `RoomService.removeLiveKitListener`: the token has `roomAdmin` without `room` | Add `"room", roomId.toString()` to the grant. With it, LiveKit answered 200 and the listener was out |
+| 2 | A listener's snapshot holds the debate code, so a listener can take the free seat | `RoomService.snapshot` sends `r.getCode()` to everyone | Send `null` when `viewer` is `LISTENER` |
+| 3 | `GET /rooms/{id}/feedback` answers 500 for a debate that was never sent to analysis, such as every PA4 debate | `ReportController.project`: `Set.of(...).contains(null)` throws | Compare with `equals`, as before |
+| 4 | When one debater opens the finished report first, the other's report is not saved. Their history says there is no report until they open it, and it is lost when Redis expires | `ReportController.project` sets the shared session to `READY` or `FAILED` after saving one person's report | Save both reports there, or leave the session state to `AnalysisDispatch.reconcile` |
+| 5 | Retry does nothing when every part failed. The API sends the same `PUT` again, and the analysis service does not queue a job it already has | `ReportController.retry` treats `FAILED` as "never sent" | Call `remote.retry` when the job was accepted before |
+| 6 | After a retry of a partial report, the old saved report is still returned, so the page does not show that it is being written | `ReportController.project` returns the saved report first | Delete the saved report on retry, or ask the service while the state is `ACCEPTED` |
+| 7 | A removed listener can rejoin the LiveKit room with the old token until it expires, up to 5 minutes | `RoomService.liveKitToken` | Shorten the listener token, or keep checking for removed listeners until it has expired |
+
 ### Historical frontend questions
+
+These entries preserve the original design discussion. Their "Until then" notes
+are historical snapshots and are superseded by the current status table above.
+They are not a statement that those backend capabilities are still missing.
 
 Original design discussion follows for context. The endpoint tables above describe current behavior.
 

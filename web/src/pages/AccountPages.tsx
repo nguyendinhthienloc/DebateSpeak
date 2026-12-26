@@ -3,7 +3,7 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { ActionLink, Choices, Field, Note, PageHeading, StepIndicator } from '../components/ui';
 import type { FormEvent } from 'react';
 import { AuthApiError, getProfile, login, register, updateProfile } from '../auth/api';
-import { cefrLevels, type CefrLevel, type ProfileResponse, type TokenResponse, type UserResponse } from '../auth/contracts';
+import { cefrLevels, type CefrLevel, type ProfileResponse, type ProfileUpdate, type TokenResponse, type UserResponse } from '../auth/contracts';
 import { updateSessionUser, useSession } from '../auth/session';
 import { useAuthForm } from '../auth/useAuthForm';
 import { validateCredentials, validateProfile, validateRegistration } from '../auth/validation';
@@ -11,6 +11,7 @@ import { Podium } from '../components/AuthStage';
 import { ProfileHistory } from './DebateHistory';
 import { LevelGuide } from './LevelGuide';
 import { AccountShell } from '../components/AccountNav';
+import { ratingOf, suggestedLevel } from '../rooms/rating';
 import './account.css';
 
 const levels = cefrLevels;
@@ -233,26 +234,31 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
     setEditing(false);
   }
 
+  function save(input: ProfileUpdate) {
+    setSaved(false);
+    void run(signal => updateProfile(input, signal), value => {
+      setProfile(value);
+      fill(value);
+      // A profile response may omit role; keep the one from sign-in.
+      updateSessionUser({ ...value, role: value.role ?? session?.user.role });
+      setSaved(true);
+      setEditing(false);
+    });
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = {
       display_name: displayName.trim(),
-      native_language: nativeLanguage.trim() || null,
+      native_language: nativeLanguage.trim(), // empty text clears it; the server ignores null
       goals: goals.split('\n').map(goal => goal.trim()).filter(Boolean),
       cefr_level: level,
     };
-    setSaved(false);
-    if (validate(validateProfile(input))) {
-      void run(signal => updateProfile(input, signal), value => {
-        setProfile(value);
-        fill(value);
-        // A profile response may omit role; keep the one from sign-in.
-        updateSessionUser({ ...value, role: value.role ?? session?.user.role });
-        setSaved(true);
-        setEditing(false);
-      });
-    }
+    if (validate(validateProfile(input))) save(input);
   }
+
+  const rating = profile && ratingOf(profile);
+  const suggested = profile && suggestedLevel(profile);
 
   return <AccountShell current="/profile" onSignOut={onSignOut}><div className="account-page account-form" aria-busy={pending || !profile}>
     <PageHeading title="Your profile" />
@@ -264,14 +270,19 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
       <section className="profile-card" aria-label="Your details">
         <div className="profile-card-head">
           <div><p className="profile-name">{profile.display_name}</p><p className="small muted">{profile.email}</p></div>
-          <p className="profile-level"><span className="sr-only">English level </span>{profile.cefr_level}</p>
+          <p className="profile-level"><span className="sr-only">English level </span>{profile.cefr_level}{rating !== undefined && ` · Rating ${rating}`}</p>
         </div>
         <dl className="profile-facts">
           <div><dt>Native language</dt><dd>{profile.native_language || 'Not set'}</dd></div>
           <div><dt>Learning goals</dt><dd>{profile.goals.length
             ? <ul>{profile.goals.map((goal, index) => <li key={index}>{goal}</li>)}</ul> : 'None yet'}</dd></div>
         </dl>
-        <p className="small muted">Level is self-assessed.</p>
+        <p className="small muted">Level is self-assessed.{rating !== undefined && ' Only you can see your rating. It moves with the AI judges’ scores in rated debates and is not a certificate.'}</p>
+        {suggested && <div className="profile-suggestion">
+          <p>Your last rated debates reached the scores set for {suggested}. Your level is still your choice.</p>
+          <button type="button" className="action action-secondary profile-edit" disabled={pending} onClick={() => save({ cefr_level: suggested, native_language: profile.native_language })}>Change my level to {suggested}</button>
+          <FormError message={message} />
+        </div>}
         <button ref={edit} type="button" className="action action-secondary profile-edit" onClick={open}>Edit profile</button>
       </section>
     </>}

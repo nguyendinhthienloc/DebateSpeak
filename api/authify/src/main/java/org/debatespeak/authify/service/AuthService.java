@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -26,6 +29,7 @@ public class AuthService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final long REFRESH_DAYS = 7;
     private static final long CODE_EXPIRE_MINUTES = 15;
+    private static final int BCRYPT_MAX_INPUT_BYTES = 72;
 
     private final UserRepository userRepository;
     private final AuthSessionRepository sessionRepository;
@@ -61,7 +65,7 @@ public class AuthService {
             UserEntity learner = new UserEntity();
             learner.setId(UUID.fromString("d817b684-08e9-49c0-806a-a045fb7f060c"));
             learner.setEmail("learner@example.com");
-            learner.setPasswordHash(passwordEncoder.encode("Password123456"));
+            learner.setPasswordHash(encodePassword("Password123456"));
             learner.setDisplayName("Linh");
             learner.setCefrLevel("B1");
             learner.setRole("LEARNER");
@@ -77,7 +81,7 @@ public class AuthService {
             UserEntity admin = new UserEntity();
             admin.setId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
             admin.setEmail("admin@debatespeak.org");
-            admin.setPasswordHash(passwordEncoder.encode("AdminPassword123"));
+            admin.setPasswordHash(encodePassword("AdminPassword123"));
             admin.setDisplayName("System Admin");
             admin.setCefrLevel("C1");
             admin.setRole("ADMIN");
@@ -122,7 +126,7 @@ public class AuthService {
         UserEntity newUser = new UserEntity();
         newUser.setId(UUID.randomUUID());
         newUser.setEmail(email);
-        newUser.setPasswordHash(passwordEncoder.encode(req.password()));
+        newUser.setPasswordHash(encodePassword(req.password()));
         newUser.setDisplayName(displayName);
         newUser.setCefrLevel(cefr);
         newUser.setRole("LEARNER");
@@ -148,7 +152,7 @@ public class AuthService {
         }
 
         UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
-        if (user == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+        if (user == null || !passwordMatches(user, req.password())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong sign-in details");
         }
         if (user.isSuspended()) {
@@ -162,7 +166,7 @@ public class AuthService {
         AuthSessionEntity session = new AuthSessionEntity();
         session.setFamilyId(familyId);
         session.setUserId(user.getId());
-        session.setCurrentToken(secret);
+        session.setCurrentToken(hashRefreshSecret(secret));
         session.setDevice(parseDevice(userAgent));
         session.setCreatedAt(now);
         session.setLastUsedAt(now);
@@ -228,7 +232,7 @@ public class AuthService {
         VerificationCodeEntity codeEntity = consumeValidCode(email, "RESET", code);
         codeRepository.save(codeEntity);
 
-        user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setPasswordHash(encodePassword(req.password()));
         userRepository.save(user);
 
         revokeAllSessionsForUser(user.getId());
@@ -236,12 +240,12 @@ public class AuthService {
     }
 
     // --- 7. REFRESH ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public LoginResult refresh(String cookieValue) {
         ParsedCookie parsed = parseRefreshCookie(cookieValue);
         if (parsed == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing refresh cookie");
 
-        AuthSessionEntity session = sessionRepository.findById(parsed.familyId()).orElse(null);
+        AuthSessionEntity session = sessionRepository.findLockedByFamilyId(parsed.familyId()).orElse(null);
         Instant now = Instant.now();
         if (session == null || session.isRevoked() || session.getExpiresAt().isBefore(now)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh session");
@@ -254,23 +258,31 @@ public class AuthService {
         }
 
         // Reuse grace window (10s)
-        if (session.getPreviousToken() != null && session.getPreviousToken().equals(parsed.secret())
+        if (matchesRefreshSecret(parsed.secret(), session.getPreviousToken())
                 && session.getRotatedAt() != null && session.getRotatedAt().plusSeconds(10).isAfter(now)) {
+            String nextSecret = jwtService.deriveRefreshSecret(
+                    session.getFamilyId(), parsed.secret(), session.getRotatedAt());
+            if (!matchesRefreshSecret(nextSecret, session.getCurrentToken())) {
+                session.setRevoked(true);
+                sessionRepository.save(session);
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token rotation is invalid");
+            }
             String accessToken = jwtService.generateToken(user);
             TokenResponse body = new TokenResponse(accessToken, "bearer", jwtService.getExpirationSeconds(), toUserResponse(user));
-            return new LoginResult(body, session.getFamilyId() + "." + session.getCurrentToken());
+            return new LoginResult(body, session.getFamilyId() + "." + nextSecret);
         }
 
-        if (!session.getCurrentToken().equals(parsed.secret())) {
+        if (!matchesRefreshSecret(parsed.secret(), session.getCurrentToken())) {
             session.setRevoked(true);
             sessionRepository.save(session);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token reuse detected");
         }
 
-        String nextSecret = generateTokenSecret();
+        Instant rotatedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        String nextSecret = jwtService.deriveRefreshSecret(session.getFamilyId(), parsed.secret(), rotatedAt);
         session.setPreviousToken(session.getCurrentToken());
-        session.setCurrentToken(nextSecret);
-        session.setRotatedAt(now);
+        session.setCurrentToken(hashRefreshSecret(nextSecret));
+        session.setRotatedAt(rotatedAt);
         session.setLastUsedAt(now);
         sessionRepository.save(session);
 
@@ -285,7 +297,9 @@ public class AuthService {
         ParsedCookie parsed = parseRefreshCookie(cookieValue);
         if (parsed != null) {
             sessionRepository.findById(parsed.familyId()).ifPresent(session -> {
-                if (!session.isRevoked()) {
+                if (!session.isRevoked()
+                        && (matchesRefreshSecret(parsed.secret(), session.getCurrentToken())
+                        || matchesRefreshSecret(parsed.secret(), session.getPreviousToken()))) {
                     session.setRevoked(true);
                     sessionRepository.save(session);
                 }
@@ -331,8 +345,6 @@ public class AuthService {
             } else {
                 user.setNativeLanguage(nativeLang);
             }
-        } else {
-            user.setNativeLanguage(null);
         }
 
         if (req.goals() != null) {
@@ -357,7 +369,7 @@ public class AuthService {
 
     @Transactional
     public StatusResponse deleteAccount(UserEntity user, DeleteAccountRequest req) {
-        if (req == null || req.password() == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+        if (req == null || req.password() == null || !passwordMatches(user, req.password())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "invalid_password", "Wrong password");
         }
         privacy.eraseDebates(user.getId());
@@ -408,6 +420,10 @@ public class AuthService {
         if (req == null || req.reason() == null || req.reason().isBlank()) {
             throw new ValidationException("reason", "Suspension reason is required");
         }
+        String reason = req.reason().trim();
+        if (reason.codePointCount(0, reason.length()) > 500) {
+            throw new ValidationException("reason", "Suspension reason must be at most 500 characters");
+        }
         UserEntity target = userRepository.findById(targetId)
                 .filter(u -> u.getDeletedAt() == null)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -419,7 +435,7 @@ public class AuthService {
         audit.setId(UUID.randomUUID());
         audit.setUserId(target.getId());
         audit.setAdminId(admin.getId());
-        audit.setReason(req.reason().trim());
+        audit.setReason(reason);
         audit.setCreatedAt(Instant.now());
         suspensionRepository.save(audit);
 
@@ -516,6 +532,36 @@ public class AuthService {
         return trimmed;
     }
 
+    private String encodePassword(String password) {
+        return passwordEncoder.encode(prehashPassword(password));
+    }
+
+    private boolean passwordMatches(UserEntity user, String password) {
+        String encodedPassword = user.getPasswordHash();
+        if (passwordEncoder.matches(prehashPassword(password), encodedPassword)) {
+            return true;
+        }
+
+        if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_INPUT_BYTES
+                || !passwordEncoder.matches(password, encodedPassword)) {
+            return false;
+        }
+
+        user.setPasswordHash(encodePassword(password));
+        userRepository.save(user);
+        return true;
+    }
+
+    private String prehashPassword(String password) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(password.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
+    }
+
     private void validatePassword(String password) {
         if (password == null) throw new ValidationException("password", "Password is required");
         int codePoints = password.codePointCount(0, password.length());
@@ -542,6 +588,22 @@ public class AuthService {
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private String hashRefreshSecret(String secret) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(secret.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
+    }
+
+    private boolean matchesRefreshSecret(String secret, String expectedHash) {
+        if (secret == null || expectedHash == null) return false;
+        byte[] actual = hashRefreshSecret(secret).getBytes(StandardCharsets.US_ASCII);
+        byte[] expected = expectedHash.getBytes(StandardCharsets.US_ASCII);
+        return MessageDigest.isEqual(actual, expected);
     }
 
     private record ParsedCookie(UUID familyId, String secret) {}
