@@ -61,3 +61,6 @@ export function phaseAt(elapsedSeconds: number): { phase: Phase; index: number; 
   }
   return undefined;
 }
+
+/** Time left in a turn, such as 1:05. */
+export const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

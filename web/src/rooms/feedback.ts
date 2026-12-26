@@ -28,6 +28,8 @@ export interface Feedback {
   argument: Section<{ points: Point[]; notes: FeedbackNote[] }>;
   evidence: Section<{ claims: Claim[] }>;
   practice: Section<{ drills: Drill[] }>;
+  /** Read it through `ratingResultOf`. */
+  rating?: unknown;
 }
 
 const verdicts: readonly unknown[] = ['SUPPORTED', 'PARTIALLY_SUPPORTED', 'CONTRADICTED', 'INSUFFICIENT_EVIDENCE', 'NOT_VERIFIABLE'];

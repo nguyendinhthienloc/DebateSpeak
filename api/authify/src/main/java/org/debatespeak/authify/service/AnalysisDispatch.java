@@ -22,6 +22,7 @@ public class AnalysisDispatch {
     private final TopicRepository topics;
     private final TranscriptSegmentRepository lines;
     private final UserRepository users;
+    private final FeedbackReportStore feedbackReports;
     private final ObjectMapper json;
     private final String base;
     private final String token;
@@ -29,7 +30,7 @@ public class AnalysisDispatch {
 
     public AnalysisDispatch(DebateSessionRepository sessions, RoomRepository rooms,
             RoomParticipantRepository participants, TopicRepository topics,
-            TranscriptSegmentRepository lines, UserRepository users, ObjectMapper json,
+            TranscriptSegmentRepository lines, UserRepository users, FeedbackReportStore feedbackReports, ObjectMapper json,
             @Value("${app.analysis-url:}") String base, @Value("${app.analysis-token:}") String token) {
         this.sessions = sessions;
         this.rooms = rooms;
@@ -37,6 +38,7 @@ public class AnalysisDispatch {
         this.topics = topics;
         this.lines = lines;
         this.users = users;
+        this.feedbackReports = feedbackReports;
         this.json = json;
         this.base = base.trim().replaceAll("/+$", "");
         this.token = token.trim();
@@ -82,13 +84,26 @@ public class AnalysisDispatch {
             var seats = participants.findByRoomIdOrderByCreatorDesc(session.getRoomId());
             if (seats.size()!=2) continue;
             try {
-                var data = remote.feedback(session.jobId(),seats.get(0).getUserId());
-                if (data.isEmpty()) {
+                boolean missing = false;
+                boolean processing = false;
+                boolean ready = false;
+                for (var seat : seats) {
+                    var data = remote.feedback(session.jobId(),seat.getUserId());
+                    if (data.isEmpty()) {
+                        missing = true;
+                        continue;
+                    }
+                    boolean reportReady = feedbackReports.saveIfFinished(
+                            session.getRoomId(), seat.getUserId(), session.jobId(), data);
+                    ready |= reportReady;
+                    processing |= "PROCESSING".equals(FeedbackReportStore.status(data));
+                }
+                if (missing && !ready) {
                     sessions.finish(session.getId(),session.jobId(),"EXPIRED");
-                } else if ("READY".equals(((Map<?,?>)data.get("summary")).get("status"))) {
+                } else if (!processing && ready) {
                     sessions.finish(session.getId(),session.jobId(),"READY");
-                } else if (data.values().stream().noneMatch(v -> v instanceof Map<?,?> m && "PROCESSING".equals(m.get("status")))) {
-                    sessions.finish(session.getId(),session.jobId(),"PARTIAL");
+                } else if (!processing) {
+                    sessions.finish(session.getId(),session.jobId(),"FAILED");
                 }
             } catch (org.debatespeak.authify.exception.ApiException offline) {
                 return;

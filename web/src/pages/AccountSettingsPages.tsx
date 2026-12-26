@@ -12,12 +12,12 @@ const formatTime = (value: string) => new Date(value).toLocaleString(undefined, 
 
 /** Shows the page only with a session; otherwise a sign-in prompt with the same heading. */
 export function RequireSession({ title, children }: { title: string; children: ReactNode }) {
-  const { session, restoring } = useSession();
+  const { session, restoring, unreachable } = useSession();
   if (session) return <>{children}</>;
   return <div className="account-page account-form">
     <PageHeading title={title} />
     {restoring
-      ? <p role="status" className="small muted">Checking your session…</p>
+      ? <p role="status" className="small muted">{unreachable ? 'The server could not be reached. Trying again…' : 'Checking your session…'}</p>
       : <>
         <p className="muted">Sign in to see this page.</p>
         <ActionLink to="/sign-in">Sign in</ActionLink>

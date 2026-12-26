@@ -9,6 +9,8 @@ const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1').replace
 const unexpectedResponse = 'The account service returned an unexpected response. Try again or contact the team.';
 
 export class AuthApiError extends Error {
+  /** The HTTP status. Missing when no answer came. */
+  status?: number;
   constructor(message: string, public readonly fields: FieldErrors = {}) {
     super(message);
     this.name = 'AuthApiError';
@@ -117,6 +119,7 @@ interface RequestOptions<T> {
 }
 
 const sessionExpired = 'Your session expired. Sign in again.';
+const noConnection = 'Could not reach the account service. Check your connection and try again.';
 const noBody = (value: unknown): value is null => value === null;
 
 async function request<T>(path: string, { method = 'POST', body, status, valid, auth = false }: RequestOptions<T>,
@@ -126,7 +129,7 @@ async function request<T>(path: string, { method = 'POST', body, status, valid, 
   headers.Accept = 'application/json';
   headers['X-DebateSpeak-Client'] = 'web';
   if (auth) {
-    const token = await getAccessToken();
+    const token = await getAccessToken().catch(() => { throw new AuthApiError(noConnection); });
     if (!token) throw new AuthApiError(sessionExpired);
     headers.Authorization = `Bearer ${token}`;
   }
@@ -148,14 +151,14 @@ async function request<T>(path: string, { method = 'POST', body, status, valid, 
       clearSession(true);
       throw new AuthApiError(sessionExpired);
     }
-    if (!response.ok) throw responseError(response.status, payload, path, method);
-    if (response.status !== status || !valid(payload)) throw new AuthApiError(unexpectedResponse);
+    if (!response.ok) throw Object.assign(responseError(response.status, payload, path, method), { status: response.status });
+    if (response.status !== status || !valid(payload)) throw Object.assign(new AuthApiError(unexpectedResponse), { status: response.status });
     return payload;
   } catch (error) {
     if (signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
     if (timedOut) throw new AuthApiError('The request timed out. Try again.');
     if (error instanceof AuthApiError) throw error;
-    throw new AuthApiError('Could not reach the account service. Check your connection and try again.');
+    throw new AuthApiError(noConnection);
   } finally {
     window.clearTimeout(timeout);
     signal.removeEventListener('abort', cancel);

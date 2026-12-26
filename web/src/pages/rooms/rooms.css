@@ -9,12 +9,13 @@
 /* Equal widths, each choice on one line; a row wraps only when its longest option no longer fits. */
 .create .choices { flex-wrap: wrap; }
 .create .choice { flex: 1 1 0; min-width: max-content; }
-.create .choice span { padding-inline: 4px; white-space: nowrap; }
+.create .choice > span { padding-inline: 4px; white-space: nowrap; }
 /* Four options do not fit a small phone's row, so they pair up two by two. */
 @media (max-width: 379px) {
   .create .choices:has(> :nth-child(4)) .choice { flex-basis: calc(50% - 4px); }
-  .create .choice span { padding-inline: 2px; }
+  .create .choice > span { padding-inline: 2px; }
 }
+.create-kind { display: flex; flex-direction: column; gap: .25rem; }
 /* Wide: the choice rows share the column's spare height, so Create room follows the last one. */
 @media (min-width: 960px) {
   .create-form { justify-content: space-between; }
@@ -23,13 +24,13 @@
 }
 .create-pane {
   display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; padding: clamp(1.25rem, 2vw, 1.75rem);
-  border-radius: var(--surface-radius); color: var(--on-ink); background: var(--ink);
+  border-radius: var(--surface-radius); color: var(--on-ink); background: var(--pane);
 }
 .create-pane :focus-visible { outline-color: var(--accent); }
 .create-pane .topics-link { color: var(--accent); align-self: flex-start; width: auto; padding-inline: 4px; }
 .create-pane h2 { font-size: 1.5rem; font-weight: var(--weight-display); }
 /* The list scrolls inside the pane so it never makes the page taller than the settings. */
-.motion-list { display: flex; flex-direction: column; gap: .625rem; flex: 1 1 0; min-height: 0; margin: 0; padding: 4px; border: 0; overflow-y: auto; scrollbar-color: var(--on-ink) transparent; }
+.motion-list { display: flex; flex-direction: column; gap: .625rem; flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; padding: 4px; overflow-wrap: anywhere; border: 0; overflow-y: auto; scrollbar-color: var(--on-ink) transparent; }
 .motion-option {
   position: relative; display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.125rem; color: var(--ink); cursor: pointer;
   border: var(--edge); border-radius: var(--surface-radius); background: var(--surface);
@@ -77,8 +78,20 @@
   .invite-code { grid-row: 2 / span 3; align-self: center; }
   .invite-panel > .action-bar, .invite-panel > .small { grid-column: 2; }
 }
+/* Listeners (FR-60): quieter than the seat invite, with no fill and a smaller code. */
+.listener-access { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.listener-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: .5rem; }
+.listener-link .action { width: auto; }
+.listener-code { font-size: 1.5rem; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; user-select: all; }
+.listener-consent { display: flex; flex-direction: column; gap: .25rem; }
+.switch { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; color: var(--ink); background: none; font-weight: 600; cursor: pointer; }
+.switch-track { position: relative; flex-shrink: 0; width: 48px; height: 28px; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface); transition: background var(--dur-1) var(--ease-out); }
+.switch-track::after { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transition: transform var(--dur-1) var(--ease-out); }
+.switch[aria-checked="true"] .switch-track { background: var(--accent); }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(20px); background: var(--on-accent); }
+
 .side-tag { display: inline-flex; align-items: center; padding: 2px 12px; border: 1.5px solid var(--ink); border-radius: 999px; font-size: var(--type-label); font-weight: 700; }
-.side-for { color: var(--ink); background: var(--accent); }
+.side-for { color: var(--on-accent); background: var(--accent); }
 .side-against { color: var(--surface); background: var(--ink); }
 
 /* Join: a modal over Home. */

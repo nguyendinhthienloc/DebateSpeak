@@ -23,6 +23,13 @@ interface Room {
   turns: { seq: number; user_id: string; text: string; at_ms: number; spoken?: boolean; unclear?: [number, number][]; flagged?: boolean }[];
   extension: { requested_by: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED'; expires_at: number } | null;
   report?: 'READY' | 'PROCESSING';
+  /** The missing parts were asked for again and nobody has read the report since. */
+  retrying?: boolean;
+  rated?: boolean;
+  /** What each person's report says about their own rating, by user id. */
+  ratings?: Record<string, { status: 'NOT_RATED'; reason: string } | { status: 'RATED'; before: number; after: number; change: number }>;
+  /** `admitted` keeps everyone who was let in, so a listener who was removed can still read why. */
+  audience?: { allowed: boolean; code: string | null; consent: Record<string, boolean>; stopped_by: string | null; listeners: string[]; admitted: string[] };
 }
 
 const newUser = (email: string, display_name: string, cefr_level: string, role: User['role'] = 'LEARNER'): User =>
@@ -33,6 +40,11 @@ const users = [
   newUser('mai@example.com', 'Mai', 'A2'), newUser('alex@example.com', 'Alex', 'C1', 'ADMIN'),
 ];
 const passwords = new Map(users.map(user => [user.id, password]));
+const startRating: Record<string, number> = { A2: 800, B1: 1000, B2: 1200, C1: 1400 };
+/** Each person's rating, kept when they change their level. Mai's has just reached B1's start, so a level is suggested. */
+const ratings = new Map<string, number>([[users[0].id, 1012], [users[2].id, 1003]]);
+const ratingFor = (user: User) => ratings.get(user.id) ?? ratings.set(user.id, startRating[user.cefr_level] ?? 1000).get(user.id)!;
+const profile = (user: User) => ({ ...user, rating: ratingFor(user), suggested_level: user === users[2] && user.cefr_level === 'A2' ? 'B1' : null });
 const suspended = new Set<string>();
 // Each sign-in is one session; both kinds of token point at it, so ending the session ends them all.
 const sessions: Session[] = [];
@@ -59,7 +71,7 @@ const codeLetters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() {
   for (;;) {
     const code = Array.from({ length: 8 }, () => codeLetters[Math.floor(Math.random() * codeLetters.length)]).join('');
-    if (!rooms.some(room => room.code === code)) return code;
+    if (!rooms.some(room => room.code === code || room.audience?.code === code)) return code;
   }
 }
 
@@ -77,6 +89,10 @@ for (let past = 1; past <= 23; past += 1) {
   });
 }
 
+// Linh's reports show each kind of rating line: a practice debate, a rated one, and one that was too short.
+[{ status: 'NOT_RATED' as const, reason: 'PRACTICE' }, { status: 'RATED' as const, before: 1000, after: 1012, change: 12 }, { status: 'NOT_RATED' as const, reason: 'TOO_SHORT' }]
+  .forEach((result, index) => { rooms[index].ratings = { [users[0].id]: result }; });
+
 /** How far back a seeded debate is, for its sample numbers. A debate played on the mock is the newest. */
 const seeded = rooms.length;
 const ageOf = (room: Room) => {
@@ -91,7 +107,24 @@ const ageOf = (room: Room) => {
 const writeReport = (room: Room) => {
   const turns = room.turns.slice(0, 4);
   if (turns.length === 4 && turns.every((turn, index) => index === 0 || turn.user_id !== turns[index - 1].user_id)) room.report = 'READY';
+  if (room.report && !room.ratings) rate(room);
 };
+
+/** The sample judge: whoever spoke first scores 62, the other 48. The formula is the planned one (docs/pa5/PLANNED_FEATURES.md, section 2). */
+function rate(room: Room) {
+  const people = room.seats.map(seat => users.find(user => user.id === seat.user_id)!);
+  const words = (user: User) => room.turns.filter(turn => turn.user_id === user.id).map(turn => turn.text).join(' ').split(/\s+/).length;
+  const reason = !room.rated ? 'PRACTICE' : people.some(user => words(user) < 100) ? 'TOO_SHORT' : undefined;
+  const before = people.map(ratingFor);
+  room.ratings = Object.fromEntries(people.map((user, index) => {
+    if (reason) return [user.id, { status: 'NOT_RATED', reason }];
+    const limit = (value: number, most: number) => Math.max(-most, Math.min(most, value));
+    const expected = 50 + (before[index] - 1000) / 20 + limit((before[index] - before[1 - index]) / 100, 4);
+    const change = limit(Math.round((room.turns[0].user_id === user.id ? 62 : 48) - expected), 20);
+    ratings.set(user.id, before[index] + change);
+    return [user.id, { status: 'RATED', before: before[index], after: before[index] + change, change }];
+  }));
+}
 
 const spokenTurns = (lines: [number, number, string, [number, number][]?][]) =>
   lines.map(([who, at_ms, text, unclear], index) => ({ seq: index + 1, user_id: users[who].id, text, at_ms, spoken: index !== 4, unclear }));
@@ -137,21 +170,46 @@ function settle(room: Room) {
     writeReport(room);
   }
   if (room.extension?.status === 'PENDING' && now() >= room.extension.expires_at) room.extension.status = 'DECLINED';
+  if (room.audience && (room.status === 'ENDED' || room.status === 'CANCELLED')) { room.audience.code = null; removeListeners(room); }
+}
+
+const audienceCap = 5;
+const allConsent = (room: Room) => room.seats.length === 2 && room.seats.every(seat => room.audience?.consent[seat.user_id]);
+
+function removeListeners(room: Room) {
+  for (const id of room.audience?.listeners.splice(0) ?? []) listeners.get(`${room.id}:${id}`)?.response.end();
+}
+
+/** Listeners get no code and no answers; before the start, a debater gets only their own. */
+function audienceFor(room: Room, me: User) {
+  const { audience } = room;
+  if (!audience) return {};
+  const seated = room.seats.some(seat => seat.user_id === me.id);
+  const started = room.status === 'LIVE' || room.status === 'ENDED';
+  return {
+    ...(seated ? {} : { viewer: 'LISTENER' }),
+    audience: { allowed: audience.allowed, code: seated ? audience.code : null, cap: audienceCap, stopped_by: audience.stopped_by,
+      consent: Object.fromEntries(room.seats.filter(seat => seated && (started || seat.user_id === me.id)).map(seat => [seat.user_id, audience.consent[seat.user_id] ?? null])),
+      listeners: audience.listeners.map(id => ({ user_id: id, display_name: users.find(user => user.id === id)?.display_name ?? null })) },
+  };
 }
 
 /** Typed debates only: the mock has no speech-to-text. Linh's two latest debates have spoken samples. */
 const hasTranscript = (room: Room) => room.status === 'ENDED' && room.turns.length > 0;
 
-function view(room: Room) {
+function view(room: Room, me: User) {
+  const seated = room.seats.some(seat => seat.user_id === me.id);
   return {
-    id: room.id, code: room.code, status: room.status, motion: room.motion, format: room.format,
+    id: room.id, code: seated ? room.code : null, status: room.status, motion: room.motion, format: room.format,
     duration_seconds: room.duration_seconds, expires_at: iso(room.expires_at),
     started_at: room.started_at ? iso(room.started_at) : null, ended_at: room.ended_at ? iso(room.ended_at) : null,
     end_reason: room.end_reason, ended_by: room.ended_by, server_now: iso(now()),
-    ...(room.status === 'LIVE' || room.status === 'ENDED' ? { can_report: true } : {}),
+    ...(room.rated === undefined ? {} : { rated: room.rated }),
+    ...audienceFor(room, me),
+    ...(seated && (room.status === 'LIVE' || room.status === 'ENDED') ? { can_report: true } : {}),
     ...(room.status === 'LIVE' && room.seats.some(seat => seat.input === 'VOICE') ? { captions: 'ON' } : {}),
-    ...(hasTranscript(room) ? { has_transcript: true } : {}),
-    ...(room.status === 'ENDED' ? { report_status: room.report ?? 'UNAVAILABLE' } : {}),
+    ...(seated && hasTranscript(room) ? { has_transcript: true } : {}),
+    ...(seated && room.status === 'ENDED' ? { report_status: room.report ?? 'UNAVAILABLE' } : {}),
     extension: room.extension && { ...room.extension, expires_at: iso(room.extension.expires_at) },
     participants: room.seats.map(seat => ({ ...seat, display_name: users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner' })),
   };
@@ -232,8 +290,8 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   if (!me || !session) return fail(401, 'unauthorized');
   session.last_used_at = iso(now());
 
-  if (path === '/users/me' && method === 'GET') return [200, me];
-  if (path === '/users/me' && method === 'PATCH') { Object.assign(me, input); return [200, me]; }
+  if (path === '/users/me' && method === 'GET') return [200, profile(me)];
+  if (path === '/users/me' && method === 'PATCH') { ratingFor(me); Object.assign(me, input, { native_language: (input.native_language ?? me.native_language) || null }); return [200, profile(me)]; }
   if (path === '/users/me' && method === 'DELETE') {
     if (passwords.get(me.id) !== input.password) return fail(403, 'invalid_password');
     endSessions(item => item.user_id === me.id);
@@ -348,9 +406,11 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       duration_seconds: input.format === 'TIMED_TURNS' ? 390 : minutes * 60, random_sides: side === null,
       expires_at: now() + 30 * 60_000, started_at: null, ended_at: null, end_reason: null, ended_by: null,
       seats: [{ user_id: me.id, side, is_creator: true, ready: false, input: null }], turns: [], extension: null,
+      rated: input.rated === true,
+      audience: { allowed: false, code: null, consent: {}, stopped_by: null, listeners: [], admitted: [] },
     };
     rooms.push(room);
-    return [201, view(room)];
+    return [201, view(room, me)];
   }
 
   if ((path === '/rooms/lookup' || path === '/rooms/join') && method === 'POST') {
@@ -362,30 +422,73 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       if (!seated && room.seats.length === 2) return fail(409, 'room_full');
       const creator = room.seats.find(seat => seat.is_creator)!;
       return [200, { room_id: seated ? room.id : null, motion: room.motion, format: room.format, duration_seconds: room.duration_seconds,
-        creator_name: users.find(user => user.id === creator.user_id)?.display_name, stance_mode: room.random_sides ? 'RANDOM' : 'CREATOR_PICKS' }];
+        creator_name: users.find(user => user.id === creator.user_id)?.display_name, stance_mode: room.random_sides ? 'RANDOM' : 'CREATOR_PICKS', rated: room.rated }];
     }
-    if (seated) return [200, view(room)];
+    if (seated) return [200, view(room, me)];
     if (room.seats.length === 2) return fail(409, 'room_full');
     const creator = room.seats[0];
     if (room.random_sides) creator.side = Math.random() < 0.5 ? 'FOR' : 'AGAINST';
     room.seats.push({ user_id: me.id, side: creator.side === 'FOR' ? 'AGAINST' : 'FOR', is_creator: false, ready: false, input: null });
     room.status = 'READY';
-    return [200, view(room)];
+    // A listener who takes the seat is a debater from now on.
+    if (room.audience) for (const list of ['listeners', 'admitted'] as const) room.audience[list] = room.audience[list].filter(id => id !== me.id);
+    return [200, view(room, me)];
   }
 
-  const match = /^\/rooms\/([0-9a-f-]{36})(\/[a-z]+(?:\/\d+\/flag|\/retry)?)?$/.exec(path);
+  if ((path === '/rooms/watch/lookup' || path === '/rooms/watch') && method === 'POST') {
+    rooms.forEach(settle);
+    const room = rooms.find(item => item.audience?.code && item.audience.code === String(input.code).toUpperCase());
+    if (!room?.audience) return fail(404, 'invite_invalid');
+    const { audience } = room;
+    const seated = room.seats.some(seat => seat.user_id === me.id);
+    const closed = audience.stopped_by !== null || (room.status === 'LIVE' && !allConsent(room));
+    const full = audience.listeners.length >= audienceCap && !audience.listeners.includes(me.id);
+    if (path === '/rooms/watch/lookup') {
+      return [200, { room_id: seated ? room.id : null, motion: room.motion, format: room.format, duration_seconds: room.duration_seconds,
+        debaters: room.seats.map(seat => users.find(user => user.id === seat.user_id)?.display_name ?? 'Learner'), state: closed ? 'CLOSED' : full ? 'FULL' : 'OPEN' }];
+    }
+    if (seated) return [200, view(room, me)];
+    if (closed) return fail(403, 'listeners_not_agreed');
+    if (full) return fail(409, 'audience_full');
+    for (const list of [audience.listeners, audience.admitted]) if (!list.includes(me.id)) list.push(me.id);
+    return [200, view(room, me)];
+  }
+
+  const match = /^\/rooms\/([0-9a-f-]{36})(\/[a-z]+(?:\/\d+\/flag|\/retry|\/consent)?)?$/.exec(path);
   const room = match && rooms.find(item => item.id === match[1]);
-  if (!room || !room.seats.some(seat => seat.user_id === me.id)) return fail(404, 'room_not_found');
+  const visiting = room?.audience?.admitted.includes(me.id);
+  if (!room || !(visiting || room.seats.some(seat => seat.user_id === me.id))) return fail(404, 'room_not_found');
   settle(room);
   const action = match[2] ?? '';
+  if (visiting) {
+    if (action === '' && method === 'GET') return [200, view(room, me)];
+    if (room.status !== 'LIVE' || !room.audience?.listeners.includes(me.id)) return fail(403, 'not_listening');
+    if (action === '/token' && method === 'POST') return [200, { token: [room.id, me.id, 'listen'].join(':'), url: 'mock' }];
+    if (action !== '/turns' || method !== 'GET') return fail(403, 'listeners_only_listen');
+  }
   const seat = room.seats.find(item => item.user_id === me.id)!;
 
-  if (action === '' && method === 'GET') return [200, view(room)];
+  if (action === '' && method === 'GET') return [200, view(room, me)];
   if (action === '/cancel' && method === 'POST') {
     if (!seat.is_creator) return fail(403, 'not_creator');
     if (room.status !== 'LOBBY' && room.status !== 'READY') return fail(409, 'invalid_state');
     Object.assign(room, { status: 'CANCELLED', end_reason: 'CANCELLED', ended_at: now(), code: null });
-    return [200, view(room)];
+    return [200, view(room, me)];
+  }
+  if (action === '/audience' && method === 'PUT' && room.audience) {
+    if (!seat.is_creator) return fail(403, 'not_creator');
+    if (room.status !== 'LOBBY' && room.status !== 'READY') return fail(409, 'invalid_state');
+    const allowed = input.allowed === true;
+    if (allowed !== room.audience.allowed) Object.assign(room.audience, { allowed, code: allowed ? newCode() : null, consent: {} });
+    if (!allowed) removeListeners(room);
+    return [200, view(room, me)];
+  }
+  if (action === '/audience/consent' && method === 'PUT' && room.audience) {
+    const consent = input.consent === true;
+    if (!room.audience.allowed || (room.status !== 'READY' && (consent || room.status !== 'LIVE'))) return fail(409, 'invalid_state');
+    room.audience.consent[me.id] = consent;
+    if (room.status === 'LIVE') { room.audience.stopped_by ??= me.id; removeListeners(room); }
+    return [200, view(room, me)];
   }
   if (action === '/leave' && method === 'POST') {
     if (room.status !== 'LOBBY' && room.status !== 'READY') return fail(409, 'invalid_state');
@@ -393,28 +496,33 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
       Object.assign(room, { status: 'CANCELLED', end_reason: 'CANCELLED', ended_at: now(), code: null });
     } else {
       room.seats = room.seats.filter(item => item !== seat);
+      // A yes was for this partner. The next one gets a new question.
+      if (room.audience) room.audience.consent = {};
       for (const other of room.seats) { other.ready = false; other.input = null; if (room.random_sides) other.side = null; }
       Object.assign(room, { status: 'LOBBY', expires_at: now() + 30 * 60_000 });
     }
-    return [200, view(room)];
+    return [200, view(room, me)];
   }
   if (action === '/ready' && method === 'PUT') {
     if (room.status !== 'READY') return fail(409, 'invalid_state');
     if (input.consent !== true) return fail(422, 'consent_required');
     Object.assign(seat, { ready: true, input: input.input === 'TYPE' ? 'TYPE' : 'VOICE' });
-    if (room.seats.length === 2 && room.seats.every(item => item.ready)) Object.assign(room, { status: 'LIVE', started_at: now() + 3000 });
-    return [200, view(room)];
+    if (room.seats.length === 2 && room.seats.every(item => item.ready)) {
+      Object.assign(room, { status: 'LIVE', started_at: now() + 3000 });
+      if (!allConsent(room)) removeListeners(room);
+    }
+    return [200, view(room, me)];
   }
   if (action === '/ready' && method === 'DELETE') {
     if (room.status !== 'READY') return fail(409, 'invalid_state');
     Object.assign(seat, { ready: false, input: null });
-    return [200, view(room)];
+    return [200, view(room, me)];
   }
   if (action === '/end' && method === 'POST') {
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
     Object.assign(room, { status: 'ENDED', end_reason: input.reason === 'DISCONNECT' || input.reason === 'CONCEDED' ? input.reason : 'MANUAL', ended_by: me.id, ended_at: now() });
     writeReport(room);
-    return [200, view(room)];
+    return [200, view(room, me)];
   }
   if (action === '/reports' && method === 'POST') {
     const other = users.find(user => user.id !== me.id && room.seats.some(item => item.user_id === user.id));
@@ -432,13 +540,13 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
     if (input.action === 'REQUEST') {
       if (extension || started_at + room.duration_seconds * 1000 - now() <= 15_000) return fail(409, 'extension_unavailable');
       room.extension = { requested_by: me.id, status: 'PENDING', expires_at: now() + 20_000 };
-      return [200, view(room)];
+      return [200, view(room, me)];
     }
     if (extension?.status !== 'PENDING' || extension.requested_by === me.id) return fail(409, 'extension_unavailable');
     if (input.action !== 'ACCEPT' && input.action !== 'DECLINE') return fail(422, 'invalid_action');
     extension.status = input.action === 'ACCEPT' ? 'ACCEPTED' : 'DECLINED';
     if (input.action === 'ACCEPT') room.duration_seconds += 120;
-    return [200, view(room)];
+    return [200, view(room, me)];
   }
   if (action === '/turns' && method === 'POST') {
     if (room.status !== 'LIVE') return fail(409, 'invalid_state');
@@ -464,13 +572,20 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
   }
   if (action.startsWith('/feedback')) {
     if (!room.report) return fail(404, 'no_feedback');
-    const sample = () => sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room));
-    if (action === '/feedback' && method === 'GET') return [200, sample()];
-    if (action === '/feedback/retry' && method === 'POST') {
-      // The reply says the parts are being written; the next read has them.
-      const before = { ...sample(), can_retry: false, evidence: { status: 'PROCESSING' }, practice: { status: 'PROCESSING' } };
+    const sample = () => ({ ...sampleFeedback(room.turns.map(line), room.motion, me.id, room.report === 'READY', ageOf(room)),
+      ...(room.ratings?.[me.id] ? { rating: room.ratings[me.id] } : {}) });
+    const writing = () => ({ ...sample(), can_retry: false, evidence: { status: 'PROCESSING' }, practice: { status: 'PROCESSING' } });
+    if (action === '/feedback' && method === 'GET') {
+      if (!room.retrying) return [200, sample()];
+      const body = writing();
+      room.retrying = false;
       room.report = 'READY';
-      return [202, before];
+      return [200, body];
+    }
+    if (action === '/feedback/retry' && method === 'POST') {
+      // The first read after this still says the parts are being written; the one after has them.
+      room.retrying = true;
+      return [202, writing()];
     }
   }
   if (action === '/turns' && method === 'GET') {
@@ -487,9 +602,19 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
 // Who is listening in each room, for mockAudio.ts. Keyed by "room:user".
 const listeners = new Map<string, { response: ServerResponse; muted: boolean }>();
 
-/** GET streams the partner's events; POST passes one event on to the partner. */
+/** GET streams the partner's events; POST passes one event on to the partner, and to anyone listening. */
 async function relay(request: IncomingMessage, response: ServerResponse) {
   const [room, me, partner] = (new URL(request.url ?? '/', 'http://local').searchParams.get('token') ?? '').split(':');
+  const audience = () => rooms.find(item => item.id === room)?.audience?.listeners ?? [];
+  if (partner === 'listen') {
+    if (request.method !== 'GET' || !audience().includes(me)) { response.statusCode = 403; return response.end(); }
+    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+    response.write(': open\n\n');
+    const entry = { response, muted: true };
+    listeners.set(`${room}:${me}`, entry);
+    request.on('close', () => { if (listeners.get(`${room}:${me}`) === entry) listeners.delete(`${room}:${me}`); });
+    return;
+  }
   const seats = rooms.find(item => item.id === room)?.seats.map(seat => seat.user_id) ?? [];
   if (!seats.includes(me) || !seats.includes(partner)) { response.statusCode = 403; return response.end(); }
   const mine = `${room}:${me}`;
@@ -498,6 +623,7 @@ async function relay(request: IncomingMessage, response: ServerResponse) {
   if (request.method === 'POST') {
     const event = await body(request);
     const self = listeners.get(mine);
+    if (event.type === 'level' || event.type === 'turn') audience().forEach(id => tell(`${room}:${id}`, { ...event, from: me }));
     if (event.type === 'state') {
       if (self) self.muted = event.muted === true;
       tell(theirs, { type: 'partner', present: true, muted: event.muted === true });

@@ -47,9 +47,13 @@
     /* Example text in a field: 4.6:1 on White, fainter than typed Ink. */
     --placeholder: #707670;
     --border: #7a817a;
-    --accent: #ffd000;
-    --accent-hover: #e6b900;
-    --link: #665000;
+    --link: var(--accent-link);
+    /* A dark region in both modes, and text on the main colour or on a white plate. Neither follows --ink. */
+    --pane: #1c201e;
+    --on-accent: #1c201e;
+    /* Focus ring around a control that sits on the page, even when the control itself is filled. */
+    --focus: var(--ink);
+    --track: rgb(28 32 30 / .18);
     --disabled: #dedfda;
     --success: #16623d;
     --warning: #815000;
@@ -97,6 +101,32 @@
     --leading-body: 1.55;
     line-height: 1.45;
     scrollbar-color: var(--border) var(--background);
+    color-scheme: light;
+  }
+  /* The main colour (DESIGN.md, Appearance). Also set on each swatch, so it shows its own colour. */
+  :root, [data-accent="blue"] { --accent: #5aa9ff; --accent-hover: #3d94f2; --accent-link: #0b4f9e; }
+  [data-accent="red"] { --accent: #ff7f73; --accent-hover: #f2665a; --accent-link: #9c2a20; }
+  [data-accent="yellow"] { --accent: #ffd000; --accent-hover: #e6b900; --accent-link: #665000; }
+  [data-accent="green"] { --accent: #3fcb7e; --accent-hover: #2fb56c; --accent-link: #14603a; }
+  :root[data-mode="dark"] {
+    --background: #141816;
+    --surface: #232a26;
+    --ink: #f1f3f0;
+    --muted: #bcc4be;
+    --placeholder: #98a19a;
+    --border: #8d968f;
+    --link: var(--accent);
+    --disabled: #3a423d;
+    --success: #74d6a0;
+    --warning: #f2bd55;
+    --error: #ff9aab;
+    --line: rgb(255 255 255 / .24);
+    --track: rgb(255 255 255 / .24);
+    --floor-cream: #1c221f;
+    --pane: #0c0f0e;
+    --raised: 0 1px 2px rgb(0 0 0 / .4), 0 18px 36px -18px rgb(0 0 0 / .8);
+    --raised-hover: 0 2px 4px rgb(0 0 0 / .5), 0 26px 44px -18px rgb(0 0 0 / .9);
+    color-scheme: dark;
   }
   body { margin: 0; min-width: 0; }
   h1, h2, .headline, .brand, .participant-name { font-family: var(--font-display); font-stretch: var(--stretch-display); word-spacing: .08em; }
@@ -120,14 +150,14 @@
   hr { width: 100%; border: 0; border-top: 1px solid var(--ink); }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   main:focus { outline: none; }
-  ::selection { color: var(--ink); background: var(--accent); }
+  ::selection { color: var(--on-accent); background: var(--accent); }
   a { text-underline-offset: 4px; }
 }
 
 @layer components {
   .app-shell { display: flex; flex-direction: column; width: 100%; min-height: 100svh; }
   .shell-inner { width: 100%; max-width: calc(var(--content-max) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
-  .app-bar { color: var(--on-ink); background: var(--ink); }
+  .app-bar { color: var(--on-ink); background: var(--pane); }
   .app-bar :focus-visible { outline-color: var(--accent); }
   .stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 16px var(--gutter); color: var(--on-ink); }
   .stage-bar :focus-visible { outline-color: var(--accent); }
@@ -156,7 +186,7 @@
     font-size: var(--type-label); font-weight: 600; line-height: 1.45; text-align: center;
     cursor: pointer; overflow-wrap: anywhere;
   }
-  .action-primary { color: var(--ink); background: var(--accent); }
+  .action-primary { color: var(--on-accent); background: var(--accent); }
   .action-primary:hover { background: var(--accent-hover); }
   .action-secondary { color: var(--ink); background: var(--surface); border-color: var(--control-border); }
   .action-secondary:hover { background: var(--background); }
@@ -170,11 +200,11 @@
   .choices { display: flex; gap: 8px; min-width: 0; }
   .choice { position: relative; flex: 1; min-width: 0; cursor: pointer; }
   .choice input { position: absolute; opacity: 0; inset: 0; min-height: 0; cursor: pointer; }
-  .choice span { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 48px; height: 100%; padding: 10px 8px; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: var(--surface); text-align: center; }
+  .choice > span { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 48px; height: 100%; padding: 10px 8px; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: var(--surface); text-align: center; }
   .choice-check { flex-shrink: 0; }
   .choice input:checked + span { background: var(--accent); border-color: var(--ink); }
-  .choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; }
-  .choice:hover span { border-color: var(--ink); }
+  .choice input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
+  .choice:hover > span { border-color: var(--ink); }
   .note { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--control-radius); background: var(--surface); }
   .note-success > .label { color: var(--success); }
   .note-error > .label { color: var(--error); }
@@ -196,17 +226,17 @@
   .seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .seat { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 13rem; padding: 24px; border: var(--edge); border-radius: var(--surface-radius); background: var(--surface); box-shadow: var(--raised); }
   .seat-open { border-style: dashed; border-color: var(--ink); background: transparent; box-shadow: none; }
-  .seat-avatar { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: auto; border-radius: 50%; color: var(--accent); background: var(--ink); font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; }
+  .seat-avatar { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: auto; border-radius: 50%; color: var(--accent); background: var(--pane); font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; }
   .seat-open .seat-avatar { border: 1px dashed var(--border); background: transparent; }
   .seat-pulse { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--ink); animation: breathe 1.6s ease-in-out infinite alternate; }
   .participant-name { font-size: var(--type-name); font-weight: 700; line-height: 1.3; }
   .invitation { min-width: 0; }
   .invitation > .action { align-self: flex-start; min-width: min(10rem, 100%); }
   .lobby-code { font-size: var(--type-display); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-  .skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; transform: translateY(-160%); padding: 12px 16px; background: var(--accent); }
+  .skip-link { position: fixed; z-index: 10; top: 8px; left: 8px; transform: translateY(-160%); padding: 12px 16px; color: var(--on-accent); background: var(--accent); }
   .skip-link:focus { transform: translateY(0); }
   main { animation: enter var(--dur-3) var(--ease-out) both; }
-  .action, .choice span, .password-toggle, input, select, textarea {
+  .action, .choice > span, .password-toggle, input, select, textarea {
     transition: background-color var(--dur-1) ease, color var(--dur-1) ease, border-color var(--dur-1) ease, transform var(--dur-2) var(--ease-spring);
   }
   .action:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
@@ -244,4 +274,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Regions filled with the main colour keep the light-mode neutrals in both modes, so everything inside stays
+   dark on colour. Muted text becomes Ink: Muted on Blue is only 3.6:1. */
+.choice input:checked + span, .guide-answer input:checked + span, .motion-option:has(input:checked),
+.home-door-create, .invite-panel, .guide-result, .auth-lectern, .welcome .w-yellow {
+  --ink: #1c201e; --muted: #1c201e; --link: #1c201e; --surface: #ffffff; --background: #f6f5f1; --edge: 1.5px solid #1c201e;
+  color: var(--ink);
+}
+/* Dark mode: a fill alone no longer stands off its ground, so panes and borderless plates get an edge. */
+:root[data-mode="dark"] :is(.home-topics-pane, .create-pane, .feedback-summary, .partner-chip, .type-panel, .audio-panel, .report-pane, .w-banner, .w-track) {
+  outline: 1.5px solid var(--border); outline-offset: -1.5px;
 }

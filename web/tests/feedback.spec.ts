@@ -57,6 +57,7 @@ async function open(page: Page, overrides: Json = {}, text: Json = transcript) {
     const flagged = route.request().method() === 'PUT';
     server.flags.push(`${route.request().method()} ${id}`);
     const line = transcript.lines.find(item => item.id === id);
+    if (server.flagStatus === 200) server.text = { ...server.text, lines: (server.text.lines as Json[]).map(item => (item.id === id ? { ...item, flagged } : item)) };
     return route.fulfill({ status: server.flagStatus, json: server.flagStatus === 200 ? { ...line, flagged } : {} });
   });
   await page.goto(`/#/feedback/${roomId}`);
@@ -230,7 +231,7 @@ test('a line you did not say can be flagged and unflagged; its notes go and come
   await mine.getByRole('button', { name: /^Not what I said/ }).click();
   await expect(mine).toContainText('Marked as wrong. Notes about this line are hidden.');
   await expect(part(page, 'Language').getByRole('article')).toHaveCount(0);
-  await expect(page.getByText('2 items were left out because their line is marked as wrong. Scores do not change.', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 items were left out because their line is marked as wrong.', { exact: true })).toBeVisible();
   await expect(mine.getByRole('button', { name: /^Undo/ })).toBeFocused();
   await mine.getByRole('button', { name: /^Undo/ }).click();
   await expect(part(page, 'Language').getByRole('article')).toHaveCount(1);
@@ -326,4 +327,14 @@ test('long words reflow at 320px with enlarged text', async ({ page }) => {
   await part(page, 'Summary').getByText('Show scores', { exact: true }).click();
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('flagging a line reads the report again, because the server writes it again', async ({ page }) => {
+  const server = await open(page);
+  const mine = line(page, 'Cars is bad');
+  await expect(mine).toContainText('Marking a line writes this report again without it, for both of you.');
+  server.body = { ...feedback, summary: { status: 'READY', text: 'Written again without that line.', judge: 'AI judge v1', evaluators: 1, scores: [score('ARGUMENT_QUALITY', 58.33333)] } };
+  await mine.getByRole('button', { name: /^Not what I said/ }).click();
+  await expect(part(page, 'Summary')).toContainText('Written again without that line.');
+  await expect(part(page, 'Summary').locator('dd strong')).toHaveText('58');
 });

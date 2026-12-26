@@ -1,54 +1,27 @@
 import { Settings } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../../auth/session';
 import { StageBar } from '../../components/Headers';
-import { endRoom, getMediaToken } from '../../rooms/api';
-import { captionHoldMs, nextCaptions, type Caption, type Captions } from '../../rooms/captions';
-import { countdownLeft, formatClock, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases } from '../../rooms/clock';
+import { endRoom, getMediaToken, RoomApiError } from '../../rooms/api';
+import { captionHoldMs, nextCaptions, type Captions } from '../../rooms/captions';
+import { countdownLeft, nextOffset, phaseAt, secondsLeft, serverOffsetMs, timedPhases, turnTime } from '../../rooms/clock';
 import { emptyReport, type Participant, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
-import { createDebateAudio, type DebateAudio } from '../../rooms/debateAudio';
-import { initialSpotlight, nextSpotlight, type SpotlightState } from '../../rooms/spotlight';
+import { connectionText, createDebateAudio, type Connection, type DebateAudio } from '../../rooms/debateAudio';
+import { initialSpotlight, nextSpotlight } from '../../rooms/spotlight';
 import { useExtension } from '../../rooms/useExtension';
 import { pointSeconds, usePoint } from '../../rooms/usePoint';
 import { useTypedTurns } from '../../rooms/useTypedTurns';
+import { AudienceLine } from './AudienceLine';
 import { AudioPanel, PartnerVolume } from './AudioPanel';
 import { SideTag } from './InviteView';
 import { MicLevel, PartnerLevel } from './LevelMark';
 import { NoMicNotice } from './NoMicNotice';
 import { ReportForm } from './ReportForm';
+import { Spotlight, StageClock } from './StageParts';
 import { TypePanel } from './TypePanel';
 import './stage.css';
 
-type Connection = 'connecting' | 'good' | 'poor' | 'lost';
-const connectionText: Record<Connection, string> = {
-  connecting: 'Connecting audio…', good: 'Connected', poor: 'Weak connection', lost: 'Connection lost. Reconnecting…',
-};
 const partnerWaitMs = 60_000;
-const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-function Spotlight({ spot, room, me, idle, markFor, captionOf }: {
-  spot: SpotlightState; room: RoomSnapshot; me?: Participant; idle: string; markFor: (person: Participant) => ReactNode;
-  captionOf: (id: string) => Caption | undefined;
-}) {
-  const people = spot.ids.map(id => room.participants.find(person => person.user_id === id)).filter((person): person is Participant => Boolean(person));
-  if (spot.mode === 'idle' || people.length === 0) {
-    return <div className="spotlight"><p className="spot-open">{idle}</p></div>;
-  }
-  return <div className={`spotlight${spot.mode === 'both' ? ' spotlight-both' : ''}`}>
-    {people.map(person => { const caption = spot.mode === 'typed' ? undefined : captionOf(person.user_id); return <div className="spot-person" key={person.user_id}>
-      <p className="spot-label">
-        {person.side && <SideTag side={person.side} />}
-        <span>{spot.mode === 'quiet' ? 'Quiet' : spot.mode === 'typed' ? 'Typed' : 'Speaking'}</span>
-        {person === me && <span className="spot-you">You</span>}
-        {(spot.mode === 'speaking' || spot.mode === 'both') && markFor(person)}
-      </p>
-      <p className="spot-name" data-testid="spotlight-name">{person.display_name}</p>
-      {spot.mode === 'typed' && <p className="spot-text" data-testid="spotlight-text">{spot.text}</p>}
-      {/* Never a live region: a screen reader must not talk over the debate. */}
-      {caption && <p className="spot-caption" data-testid="spotlight-caption" data-final={caption.final}><span>{caption.text}</span></p>}
-    </div>; })}
-  </div>;
-}
 
 /** The 15 seconds of an accepted point, draining. Seconds are read on focus, never announced one by one. */
 function PointBar({ left }: { left: number }) {
@@ -60,13 +33,14 @@ function PointBar({ left }: { left: number }) {
  * The live debate on the Ink stage. Audio connects once the shared countdown reaches zero and
  * disconnects when the stage unmounts (Back, the debate ending, or leaving the page).
  */
-export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport }: {
-  room: RoomSnapshot; onChange: (room: RoomSnapshot) => void; rejoined: boolean; deviceId?: string;
+export function LiveStage({ room, onChange, onRefresh, rejoined, deviceId, report, onReport }: {
+  room: RoomSnapshot; onChange: (room: RoomSnapshot) => void; onRefresh: () => void; rejoined: boolean; deviceId?: string;
   report: ReportState; onReport: (next: ReportState) => void;
 }) {
   const { session } = useSession();
   const me = room.participants.find(person => person.user_id === session?.user.id);
   const partner = room.participants.find(person => person !== me);
+  const partnerId = partner?.user_id;
   const publishMic = me?.input !== 'TYPE';
   const bothType = room.participants.length === 2 && room.participants.every(person => person.input === 'TYPE');
 
@@ -89,12 +63,18 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   const [captions, setCaptions] = useState<Captions>({});
   const [confirming, setConfirming] = useState<'end' | 'concede'>();
   const [endFailed, setEndFailed] = useState<'end' | 'concede'>();
+  const [ending, setEnding] = useState(false);
   const [panelOpen, setPanelOpen] = useState(!publishMic);
   const audio = useRef<DebateAudio>();
   // The same instance as `audio`, from creation, so audio settings can list devices before the token arrives.
   const [settingsAudio, setSettingsAudio] = useState<DebateAudio>();
   const [audioOpen, setAudioOpen] = useState(false);
   const [volume, setVolume] = useState(100);
+  const [draft, setDraft] = useState('');
+  // Kept for the next connection: Try again starts a new one.
+  const volumeNow = useRef(volume);
+  volumeNow.current = volume;
+  const mic = useRef(deviceId);
   const gear = useRef<HTMLButtonElement>(null);
   const speakers = useRef<string[]>([]);
   const endButton = useRef<HTMLButtonElement>(null);
@@ -127,7 +107,8 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   const canAskTime = !timed && started && left > 15 && more.unused && partner && partnerPresent !== false;
 
   const typed = useTypedTurns(room.id, {
-    announce: seq => { void audio.current?.announceTurn(seq); },
+    meId: me?.user_id,
+    announce: seq => { audio.current?.announceTurn(seq).catch(() => { /* the partner's next poll finds the turn */ }); },
     onArrive: turn => setSpot(state => nextSpotlight(state, { type: 'typed', id: turn.user_id, text: turn.text }, Date.now())),
   });
   const refreshTurns = typed.refresh;
@@ -149,6 +130,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   useEffect(() => {
     if (!started) return;
     const instance = createDebateAudio();
+    instance.setPartnerVolume(volumeNow.current / 100);
     setSettingsAudio(instance);
     const controller = new AbortController();
     let connected = false;
@@ -157,12 +139,13 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         speakers.current = event.ids;
         setSpot(state => nextSpotlight(state, event, Date.now()));
       } else if (event.type === 'connection') setConnection(event.quality);
-      else if (event.type === 'partner') { setPartnerPresent(event.present); setPartnerMuted(event.muted); }
+      else if (event.type === 'partner') { setPartnerPresent(event.present); setPartnerMuted(event.muted); if (!event.present) onRefresh(); }
       else if (event.type === 'playback-blocked') setBlocked(true);
       else if (event.type === 'turn') refreshTurns();
       else if (event.type === 'point') receivePoint(event.action, event.turn);
       else if (event.type === 'caption') setCaptions(state => nextCaptions(state, event, Date.now()));
-      else if (event.type === 'dropped') setAudioFailed(true);
+      // Someone going away is often the debate ending, so ask at once.
+      else if (event.type === 'dropped') { setAudioFailed(true); onRefresh(); }
       // The button shows what is true: a stopped mic reads Unmute, and Unmute retries it.
       else if (event.type === 'mic') {
         setMicStopped(event.state === 'stopped');
@@ -177,7 +160,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         if (controller.signal.aborted) return;
         connected = true;
         audio.current = instance;
-        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current || turnMutedNow.current, deviceId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
+        return instance.connect({ url, token, publishMic, startMuted: mutedNow.current || turnMutedNow.current, deviceId: mic.current, partnerId }).then(() => { if (!controller.signal.aborted) setConnection('good'); });
       })
       .catch(() => { if (!controller.signal.aborted) setAudioFailed(true); });
     return () => {
@@ -185,9 +168,12 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       unsubscribe();
       audio.current = undefined;
       setSettingsAudio(undefined);
-      if (connected) void instance.disconnect();
+      if (connected) {
+        if (publishMic) mic.current = instance.activeDevice('audioinput') ?? mic.current;
+        void instance.disconnect();
+      }
     };
-  }, [started, room.id, publishMic, attempt, refreshTurns, receivePoint, deviceId]);
+  }, [started, room.id, publishMic, attempt, refreshTurns, receivePoint, partnerId, onRefresh]);
 
   // The turn mute never touches your own choice: someone who muted themselves stays muted when it lifts.
   useEffect(() => {
@@ -199,10 +185,12 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   // A partner who drops gets 60 seconds to come back before the debate ends for both.
   useEffect(() => {
     if (partnerPresent !== false) return;
-    const timer = window.setTimeout(() => {
-      endRoom(room.id, 'DISCONNECT', new AbortController().signal).then(onChange, () => {});
-    }, partnerWaitMs);
-    return () => window.clearTimeout(timer);
+    let stopped = false;
+    let timer = window.setTimeout(giveUp, partnerWaitMs);
+    function giveUp() {
+      endRoom(room.id, 'DISCONNECT', new AbortController().signal).then(onChange, () => { if (!stopped) timer = window.setTimeout(giveUp, 5000); });
+    }
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, [partnerPresent, room.id, onChange]);
 
   useEffect(() => {
@@ -254,9 +242,17 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   }
 
   function end(how: 'end' | 'concede') {
+    if (ending) return;
+    setEnding(true);
     setEndFailed(undefined);
     endRoom(room.id, how === 'end' ? 'MANUAL' : 'CONCEDED', new AbortController().signal)
-      .then(onChange, () => { setEndFailed(how); setConfirming(undefined); });
+      .then(onChange, failure => {
+        setConfirming(undefined);
+        // Refused because it is already over: show that instead of an error.
+        if (failure instanceof RoomApiError && failure.status === 409) onRefresh();
+        else setEndFailed(how);
+      })
+      .finally(() => setEnding(false));
   }
 
   const holderOf = (side: Participant['side']) => {
@@ -304,29 +300,19 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
   };
   const notTranscribing = room.captions === 'UNAVAILABLE';
 
-  let start = 0;
   return <div className={`stage${panelOpen ? ' stage-with-panel' : ''}`}>
    <div className="stage-col">
     <StageBar className="stage-head">
       <p className="stage-chip">{bothType ? 'Live · Typed debate · Saved to transcript' : notTranscribing ? 'Live · Not transcribing · Audio not saved' : room.captions === 'ON' ? 'Live · Transcribing · Audio not saved' : 'Live · Audio not saved'}</p>
     </StageBar>
-    <div className="stage-clock">
-      <div className="clock-bar" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={room.duration_seconds}
-        aria-valuenow={left} aria-valuetext={`${formatClock(left)} left`}>
-        <span className="clock-fill" style={{ width: `${(left / room.duration_seconds) * 100}%` }} />
-        {timed && timedPhases.slice(0, -1).map((phase, index) => {
-          start += phase.seconds;
-          return <span key={index} className="clock-tick" style={{ left: `${(start / room.duration_seconds) * 100}%` }} />;
-        })}
-      </div>
-      <span className="clock-digits" data-testid="clock-digits">{formatClock(left)}</span>
-    </div>
+    <StageClock room={room} left={left} />
     {turn && <p className="turn-line" data-testid="turn-line">{turn.phase.label} · {holderOf(turn.phase.side)} · {turnTime(turn.turnLeft)}</p>}
     <p className="sr-only" role="status">{phaseNews}</p>
     <p className="sr-only" role="status">{askText || moreText}</p>
     <p className="stage-status" role="status">{more.news || minuteNews}</p>
     {timed && <p className="stage-status turn-status" role="status">{turnNewsNow()}</p>}
     <h1 className="stage-motion">{room.motion}</h1>
+    <AudienceLine room={room} onChange={onChange} />
 
     <div className="stage-floor">
       {started
@@ -379,7 +365,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       {point.mineLeft > 0 && <PointBar left={point.mineLeft} />}
       {confirming === 'end' ? <div className="dock-actions" role="group" aria-labelledby="end-question">
           <p id="end-question" className="dock-question">End for both of you?</p>
-          <button ref={confirmButton} type="button" className="action stage-primary" onClick={() => end('end')}>End for both of you</button>
+          <button ref={confirmButton} type="button" className="action stage-primary" onClick={() => end('end')}>{ending ? 'Ending…' : 'End for both of you'}</button>
           {started && partner && <button type="button" className="action stage-quiet" onClick={() => setConfirming('concede')}>Concede the motion</button>}
           {canAskTime && <button type="button" className="action stage-quiet"
             onClick={() => { setConfirming(undefined); more.act('REQUEST'); }}>Ask for 2 more minutes</button>}
@@ -388,7 +374,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         : confirming === 'concede' ? <div key="concede" className="dock-actions" role="group" aria-labelledby="concede-question">
           <p id="concede-question" className="dock-question">You accept {partner?.display_name}&apos;s side of the motion. The debate ends for both of you.</p>
           {/* Conceding cannot be undone, so the second click of a double click does not count. */}
-          <button type="button" className="action stage-primary" onClick={event => { if (event.detail < 2) end('concede'); }}>Concede the motion</button>
+          <button type="button" className="action stage-primary" onClick={event => { if (event.detail < 2) end('concede'); }}>{ending ? 'Ending…' : 'Concede the motion'}</button>
           <button ref={confirmButton} type="button" className="action stage-quiet" onClick={() => setConfirming(undefined)}>Keep debating</button>
         </div>
         : <div className="dock-actions">
@@ -402,7 +388,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
         </div>}
       {audioOpen && settingsAudio && <AudioPanel audio={settingsAudio} publishMic={publishMic} stopped={micStopped}
         muted={muted} turnMuted={turnMuted} onToggleMute={toggleMute} anchor={gear} onClose={closeAudio}>
-        {partner && <PartnerVolume name={partner.display_name} value={volume}
+        {partner && <PartnerVolume label={`${partner.display_name}'s volume`} value={volume}
           onChange={next => { setVolume(next); settingsAudio.setPartnerVolume(next / 100); }} />}
         {room.captions && <label className="report-also"><input type="checkbox" checked={showCaptions} onChange={event => setShowCaptions(event.target.checked)} />Show captions</label>}
         {room.can_report && partner && <button type="button" className="action action-text report-open"
@@ -415,7 +401,7 @@ export function LiveStage({ room, onChange, rejoined, deviceId, report, onReport
       </div>}
     </div>
    </div>
-    {panelOpen && <TypePanel turns={typed.turns} participants={room.participants} meId={me?.user_id} send={sendTyped}
+    {panelOpen && <TypePanel turns={typed.turns} participants={room.participants} meId={me?.user_id} text={draft} onText={setDraft} send={sendTyped}
       sending={typed.sending} locked={typingLocked ? "You can send when it's your turn" : undefined} error={typed.error} onClose={() => { setPanelOpen(false); setTypeFocus(false); }} autoFocus={typeFocus} />}
   </div>;
 }
