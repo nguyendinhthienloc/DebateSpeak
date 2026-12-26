@@ -22,7 +22,7 @@ A judge may leave out a single dimension (for example Counterarguments) when the
 
 *Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
-1. FG09-01: Judge calls have distinct identities, stable rubric, bounded timeout and schema validation. Reject speaker/identity substitution and unsupported quotations.
+1. FG09-01: Judge calls have distinct identities, stable rubric, bounded timeout and schema validation. Reject speaker/identity substitution and unsupported quotations. A rejected item goes alone: a dimension with a wrong quote, no quote or a made-up fluency score has no score from that judge, a wrong quote for the overall score is dropped while another valid one is left, and unknown extra fields are ignored. A judge whose answer is still unusable is asked once more; after that the stage fails.
 2. FG09-02: Aggregate numeric values deterministically after finite validation/clamping. A successful result preserves the validated complete panel; any unavailable member fails the stage with a sanitized error and a retry path. Provider failure is not a zero score.
 3. FG09-03: Median and spread are calculated per speaker on the same scoring scale. Test odd/even sets, ties, boundary 15/above 15 and out-of-range values. Empty sets produce no score.
 4. FG09-04: `contested` means meaningful panel disagreement, not a fact-check verdict or certainty estimate. Expose disagreement to the learner instead of hiding it behind the median.

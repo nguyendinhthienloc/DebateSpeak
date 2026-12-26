@@ -365,6 +365,9 @@ async def coach(
 
 def require_evidence(
     request: AnalysisRequest, speaker_id: str, citations: list[Evidence]
-):
-    if not checked_evidence(request, speaker_id, citations):
+) -> list[Evidence]:
+    """The citations that hold. An assessment without any cannot be used."""
+    kept = [c for c in citations if checked_evidence(request, speaker_id, [c])]
+    if not kept:
         raise GroundingError("assessment contains ungrounded or misattributed evidence")
+    return kept

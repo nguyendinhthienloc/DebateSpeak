@@ -276,7 +276,7 @@ def test_malformed_schema_and_provider_failure_do_not_become_empty_success():
         run(
             coach(
                 request(),
-                ScriptedLLM(lambda *_: {"items": [], "unexpected": True}),
+                ScriptedLLM(lambda *_: {"unexpected": True}),
                 "language",
             )
         )
@@ -377,7 +377,7 @@ def test_judge_makes_three_distinct_calls_and_rejects_hallucinations():
         run(judge_debate(request(), ScriptedLLM(script)))
 
 
-def test_learning_report_requires_three_distinct_grounded_recommendations():
+def test_a_bad_recommendation_is_dropped_not_the_report():
     snapshot, llm = request(), ScriptedLLM()
     language = run(coach(snapshot, llm, "language"))
     argument = run(coach(snapshot, llm, "argument"))
@@ -399,25 +399,54 @@ def test_learning_report_requires_three_distinct_grounded_recommendations():
     output = get(default_output)
     assert all(len(s.recommendations) >= 3 for s in output.speakers)
 
-    for problem in ("too_few", "duplicate", "invented", "missing_speaker"):
+    notes = {n.speaker_id: n.feedback_id for n in language.feedback}
 
-        def script(role, payload, problem=problem):
+    def changed(problem):
+        def script(role, payload):
             result = default_output(role, payload)
             speaker = result["speakers"][0]
-            if problem == "too_few":
-                speaker["recommendations"].pop()
-            elif problem == "duplicate":
-                speaker["recommendations"][1] = copy.deepcopy(
-                    speaker["recommendations"][0]
-                )
+            first, second = speaker["recommendations"][:2]
+            if problem == "blank":
+                first["text"] = " "
+            elif problem == "empty":
+                first["text"] = ""
+            elif problem == "repeated":
+                second["text"] = first["text"].upper()
             elif problem == "invented":
-                speaker["recommendations"][0]["citations"][0]["quote"] = "fabricated"
+                first["citations"][0]["quote"] = "fabricated"
+            elif problem == "no quote":
+                first["citations"] = []
+            elif problem == "their note":
+                first["note_id"] = notes["B"]
+            elif problem == "summary quote":
+                speaker["citations"].append({"segment_id": "sA", "quote": "invented"})
+            elif problem == "no summary quote":
+                speaker["citations"][0]["quote"] = "fabricated"
+            elif problem == "blank summary":
+                speaker["summary"] = " "
             else:
                 speaker["speaker_id"] = "X"
             return result
 
+        return get(script)
+
+    for problem in (
+        "blank",
+        "empty",
+        "repeated",
+        "invented",
+        "no quote",
+        "their note",
+    ):
+        first, second = changed(problem).speakers
+        assert len(first.recommendations) == 2, problem
+        assert len(second.recommendations) == 3, problem
+
+    first, _ = changed("summary quote").speakers
+    assert [c.model_dump() for c in first.citations] == evidence("A")
+    for problem in ("no summary quote", "blank summary", "missing speaker"):
         with pytest.raises((ValidationError, GroundingError)):
-            get(script)
+            changed(problem)
 
 
 class TinySchema(BaseModel):

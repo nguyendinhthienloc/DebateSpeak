@@ -3,8 +3,14 @@
 from statistics import median
 
 from app.adapters.llm import LLMAdapter, validate_completion
+from pydantic import ValidationError
 
-from .coaches import gather_cancel_on_error, language_evidence_allowed, require_evidence
+from .coaches import (
+    checked_evidence,
+    gather_cancel_on_error,
+    language_evidence_allowed,
+    require_evidence,
+)
 from .models import (
     AnalysisRequest,
     ConsensusReport,
@@ -15,6 +21,7 @@ from .models import (
     SpeakerConsensus,
 )
 from .prompts import COMMON, data_prompt
+from .provider import InvalidOutputError
 
 RUBRIC = """Score each speaker 0..100 on language, argument and evidence (equal weight).
 0: absent or unusable; 25: major unsupported errors; 50: mixed competence;
@@ -42,6 +49,11 @@ Keep the answer short so that it is never cut off: one or two sentences for each
 field; one or two citations for each score or dimension, each quote at most 12 words
 copied exactly. A dimension has only name, score, reason and citations: no remediation.
 Return compact JSON without indentation."""
+REPAIR = (
+    "\nYour previous answer was not valid. Return exactly the requested schema, score each "
+    "participant exactly once and each dimension at most once, and copy every quote exactly "
+    "from a segment of the speaker you are scoring."
+)
 JUDGE_FOCI = (
     "Independently examine structure: claim, supporting reasons and relevance of rebuttal.",
     "Independently examine evidence quality and whether conclusions exceed stated premises.",
@@ -122,66 +134,77 @@ def consensus(
     return ConsensusReport(assessments=assessments, speakers=speakers)
 
 
+def checked_draft(request: AnalysisRequest, draft: JudgeDraft) -> JudgeDraft:
+    """Drop what the transcript does not support; raise when the rest is unusable."""
+    if {s.speaker_id for s in draft.scores} != set(request.participants):
+        raise GroundingError("judge did not assess both participants exactly once")
+    for score in draft.scores:
+        if not score.rationale.strip() or not score.remediation.strip():
+            raise GroundingError("judge rationale and remediation must be meaningful")
+        score.citations = require_evidence(request, score.speaker_id, score.citations)
+        if len({d.name for d in score.dimensions}) != len(score.dimensions):
+            raise GroundingError("judge repeated a score dimension")
+        for dimension in score.dimensions:
+            problem = dimension_problem(request, score.speaker_id, dimension)
+            if problem:
+                dimension.score = None
+                dimension.reason = problem
+            if dimension.score is None:
+                dimension.citations = []
+    return draft
+
+
+def dimension_problem(request, speaker_id, dimension) -> str | None:
+    """Why this one score cannot be used, or None."""
+    if dimension.name == "RELEVANCE" and not request.motion.strip():
+        return "Motion not supplied; topic relevance is unavailable."
+    if dimension.score is None:
+        return None
+    if dimension.name == "FLUENCY":
+        return "Fluency cannot be assessed without speech metrics."
+    if not dimension.reason.strip():
+        return "The judge gave no reason for this score."
+    if not checked_evidence(request, speaker_id, dimension.citations):
+        return "The judge quoted words that are not in the transcript."
+    if dimension.name in {
+        "GRAMMAR",
+        "VOCABULARY",
+        "CLARITY",
+    } and not language_evidence_allowed(request, dimension.citations):
+        return "The cited words were not heard clearly."
+    return None
+
+
 async def judge_debate(request: AnalysisRequest, llm: LLMAdapter) -> ConsensusReport:
+    user = data_prompt(
+        {
+            "participants": request.participants,
+            "cefr_levels": request.cefr_levels,
+            "motion": request.motion,
+            "segments": [s.model_dump() for s in request.segments],
+            "unclear_segment_ids": [
+                key for key, spans in request.unclear_spans.items() if spans
+            ],
+        },
+        JudgeDraft,
+    )
+
     async def one(index, focus):
-        result = await llm.complete_json(
-            system=f"ROLE: DEBATE_JUDGE_{index}\n{COMMON}\n{RUBRIC}\n{focus}",
-            user=data_prompt(
-                {
-                    "participants": request.participants,
-                    "cefr_levels": request.cefr_levels,
-                    "motion": request.motion,
-                    "segments": [s.model_dump() for s in request.segments],
-                    "unclear_segment_ids": [
-                        key for key, spans in request.unclear_spans.items() if spans
-                    ],
-                },
-                JudgeDraft,
-            ),
-            schema=JudgeDraft,
-            temperature=0.0,
-            max_tokens=8000,
-        )
-        draft = validate_completion(result, JudgeDraft)
-        if {s.speaker_id for s in draft.scores} != set(request.participants):
-            raise GroundingError("judge did not assess both participants exactly once")
-        for score in draft.scores:
-            if not score.rationale.strip() or not score.remediation.strip():
-                raise GroundingError(
-                    "judge rationale and remediation must be meaningful"
+        system = f"ROLE: DEBATE_JUDGE_{index}\n{COMMON}\n{RUBRIC}\n{focus}"
+        for attempt in range(2):
+            try:
+                result = await llm.complete_json(
+                    system=system + (REPAIR if attempt else ""),
+                    user=user,
+                    schema=JudgeDraft,
+                    temperature=0.0,
+                    max_tokens=8000,
                 )
-            require_evidence(request, score.speaker_id, score.citations)
-            if len({d.name for d in score.dimensions}) != len(score.dimensions):
-                raise GroundingError("judge repeated a score dimension")
-            for dimension in score.dimensions:
-                if dimension.name == "RELEVANCE" and not request.motion.strip():
-                    dimension.score = None
-                    dimension.reason = (
-                        "Motion not supplied; topic relevance is unavailable."
-                    )
-                    dimension.citations = []
-                if dimension.citations:
-                    require_evidence(request, score.speaker_id, dimension.citations)
-                if dimension.score is not None:
-                    if dimension.name == "FLUENCY":
-                        raise GroundingError(
-                            "fluency cannot be assessed without speech metrics"
-                        )
-                    if not dimension.reason.strip():
-                        raise GroundingError(
-                            "a dimension requires an evidenced rationale"
-                        )
-                    require_evidence(request, score.speaker_id, dimension.citations)
-                    if dimension.name in {
-                        "GRAMMAR",
-                        "VOCABULARY",
-                        "CLARITY",
-                    } and not language_evidence_allowed(request, dimension.citations):
-                        # Drop this score only; the rest of the assessment is valid.
-                        dimension.score = None
-                        dimension.reason = "The cited words were not heard clearly."
-                        dimension.citations = []
-        return JudgeAssessment(judge_id=f"judge-{index}", scores=draft.scores)
+                draft = checked_draft(request, validate_completion(result, JudgeDraft))
+                return JudgeAssessment(judge_id=f"judge-{index}", scores=draft.scores)
+            except (InvalidOutputError, ValidationError, GroundingError):
+                if attempt:
+                    raise
 
     assessments = await gather_cancel_on_error(
         *(one(i + 1, focus) for i, focus in enumerate(JUDGE_FOCI))

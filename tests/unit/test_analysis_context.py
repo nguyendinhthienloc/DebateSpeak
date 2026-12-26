@@ -10,7 +10,6 @@ from tests.unit.test_analysis_engine import ScriptedLLM, request
 from tests.unit.test_analysis_golden import BenchmarkLLM, scripted_evidence
 from tests.unit.test_analysis_projection import structured_output
 from workers.analysis.judging import judge_debate
-from workers.analysis.models import GroundingError
 from workers.analysis.prompts import BOUNDARY_END, BOUNDARY_START
 
 
@@ -24,10 +23,15 @@ async def test_unavailable_dimension_cannot_cite_partner_even_without_numeric_sc
             fluency["citations"] = partner["citations"]
         return result
 
-    with pytest.raises(GroundingError, match="ungrounded or misattributed"):
-        await judge_debate(
-            request(motion="Improve public transport"), ScriptedLLM(wrong_owner)
+    result = await judge_debate(
+        request(motion="Improve public transport"), ScriptedLLM(wrong_owner)
+    )
+    for assessment in result.assessments:
+        fluency = next(
+            d for d in assessment.scores[0].dimensions if d.name == "FLUENCY"
         )
+        assert fluency.score is None
+        assert fluency.citations == []
 
 
 @pytest.mark.asyncio

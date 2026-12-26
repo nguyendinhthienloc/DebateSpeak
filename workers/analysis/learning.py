@@ -2,7 +2,7 @@
 
 from app.adapters.llm import LLMAdapter, validate_completion
 
-from .coaches import require_evidence
+from .coaches import checked_evidence, require_evidence
 from .models import (
     AnalysisRequest,
     ClaimReport,
@@ -64,7 +64,9 @@ async def synthesize_report(
     for speaker in report.speakers:
         if not speaker.summary.strip():
             raise GroundingError("summary must not be blank")
-        require_evidence(request, speaker.speaker_id, speaker.citations)
+        speaker.citations = require_evidence(
+            request, speaker.speaker_id, speaker.citations
+        )
         # The model cannot reintroduce a rejected diagnosis by attaching an otherwise
         # valid generic quote. Only accepted coach feedback becomes a report issue.
         speaker.key_issues = [
@@ -78,20 +80,22 @@ async def synthesize_report(
             for item in [*language.feedback, *argument.feedback]
             if item.speaker_id == speaker.speaker_id
         ][:20]
-        if len({r.text.strip().casefold() for r in speaker.recommendations}) != len(
-            speaker.recommendations
-        ):
-            raise GroundingError("recommendations must be distinct")
-        for item in [*speaker.key_issues, *speaker.recommendations]:
-            if not item.text.strip():
-                raise GroundingError("report content must not be blank")
-            require_evidence(request, speaker.speaker_id, item.citations)
-            if item.note_id is not None and item.note_id not in {
-                note.feedback_id
-                for note in [*language.feedback, *argument.feedback]
-                if note.speaker_id == speaker.speaker_id
-            }:
-                raise GroundingError(
-                    "recommendation references a missing or other speaker's note"
-                )
+        own_notes = {
+            note.feedback_id
+            for note in [*language.feedback, *argument.feedback]
+            if note.speaker_id == speaker.speaker_id
+        }
+        kept, seen = [], set()
+        for item in speaker.recommendations:
+            text = item.text.strip().casefold()
+            if (
+                not text
+                or text in seen
+                or (item.note_id is not None and item.note_id not in own_notes)
+                or not checked_evidence(request, speaker.speaker_id, item.citations)
+            ):
+                continue  # Drop the bad one, not the report.
+            seen.add(text)
+            kept.append(item)
+        speaker.recommendations = kept
     return report

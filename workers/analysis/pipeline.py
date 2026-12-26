@@ -31,29 +31,41 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
-def lost_all_items(payload):
-    """True when rejections left a speaker with no accepted note or point.
+def speakers_without_items(payload) -> set[str] | None:
+    """The speakers whose notes or points were all rejected. None: not known whose.
 
-    An empty section would wrongly read as "nothing found" for that speaker.
+    An empty section would wrongly read as "nothing found" for them.
     """
     if payload.get("rejected_count", 0) <= 0:
-        return False
+        return set()
     rejections = payload.get("rejections") or []
     if len(rejections) != payload["rejected_count"]:
-        return True  # Unknown whose items were rejected.
+        return None
     accepted = {("feedback", i["speaker_id"]) for i in payload.get("feedback", [])}
     accepted |= {("point", i["speaker_id"]) for i in payload.get("points", [])}
-    return any(
-        (r["component"], r["expected_speaker_id"]) not in accepted for r in rejections
-    )
+    return {
+        r["expected_speaker_id"]
+        for r in rejections
+        if (r["component"], r["expected_speaker_id"]) not in accepted
+    }
+
+
+def usable_part(name, output):
+    """True when an unfinished stage still holds results to keep and pass on."""
+    if not output:
+        return False
+    if name == "fact_check":
+        # Claims that failed are passed on as not checked.
+        return has_evidence_outcome(output)
+    if name in {"language", "argument"}:
+        lost = speakers_without_items(output)
+        return lost is not None and len(lost) == 1 and not output.get("truncated_count")
+    return False
 
 
 def dependency_ready(name, stage):
-    # Claims that failed are passed on as not checked; the rest stay usable.
     return stage["status"] == "succeeded" or (
-        name == "fact_check"
-        and stage["status"] == "partial"
-        and has_evidence_outcome(stage["output"])
+        stage["status"] == "partial" and usable_part(name, stage["output"])
     )
 
 
@@ -197,12 +209,8 @@ class AnalysisPipeline:
                     await checkpoint()
                     return
                 # Kept in the checkpoint during a retry, so that neither a failed
-                # retry nor a crash loses finished verdicts.
-                kept = (
-                    stage["output"]
-                    if name == "fact_check" and has_evidence_outcome(stage["output"])
-                    else None
-                )
+                # retry nor a crash loses finished verdicts or one speaker's notes.
+                kept = stage["output"] if usable_part(name, stage["output"]) else None
                 async with slots:
                     await self._raise_if_stopped(job_id)
                     stage.update(
@@ -228,15 +236,20 @@ class AnalysisPipeline:
                         if payload.get("demo") is True:
                             record["demo"] = True
                         partial = (
-                            lost_all_items(payload)
+                            speakers_without_items(payload) != set()
                             or payload.get("truncated_count", 0) > 0
                             or payload.get("available") is False
                         )
+                        if kept and partial and not usable_part(name, payload):
+                            payload = kept  # The new try is worse.
                         stage.update(
                             status="partial" if partial else "succeeded", output=payload
                         )
-                        if kept and payload["results"] != kept["results"]:
-                            # The report was written from the old evidence.
+                        if kept and any(
+                            payload.get(key) != kept.get(key)
+                            for key in ("results", "feedback", "points")
+                        ):
+                            # The report was written from the old results.
                             record["stages"]["report"].update(
                                 status="pending", output=None
                             )

@@ -39,6 +39,12 @@ class AnalysisModel(BaseModel):
     )
 
 
+class ProviderModel(AnalysisModel):
+    """What the AI returns. An extra field is no reason to refuse the answer."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
 class AnalysisRequest(AnalysisModel):
     debate_id: str = Field(min_length=1, max_length=200)
     motion: str = Field(default="", max_length=4000)
@@ -125,12 +131,12 @@ class AnalysisRequest(AnalysisModel):
         return self
 
 
-class Evidence(AnalysisModel):
+class Evidence(ProviderModel):
     segment_id: str = Field(min_length=1, max_length=200)
     quote: str = Field(min_length=1, max_length=20000)
 
 
-class CoachItem(AnalysisModel):
+class CoachItem(ProviderModel):
     speaker_id: str = Field(min_length=1)
     explanation: str = Field(min_length=1, max_length=4000)
     remediation: str = Field(min_length=1, max_length=4000)
@@ -140,7 +146,7 @@ class CoachItem(AnalysisModel):
     intelligibility_impact: int = Field(default=1, ge=1, le=5, strict=True)
 
 
-class ArgumentPoint(AnalysisModel):
+class ArgumentPoint(ProviderModel):
     point_id: str = Field(default="", max_length=200)
     speaker_id: str = Field(min_length=1)
     quote: Evidence
@@ -149,7 +155,7 @@ class ArgumentPoint(AnalysisModel):
     comment: str = Field(default="", max_length=4000)
 
 
-class CoachDraft(AnalysisModel):
+class CoachDraft(ProviderModel):
     items: list[CoachItem] = Field(max_length=100)
     points: list[ArgumentPoint] = Field(default_factory=list, max_length=100)
     points_assessed: bool = Field(default=False, strict=True)
@@ -235,7 +241,7 @@ class CoachReport(AnalysisModel):
         ]
 
 
-class ClaimCandidate(AnalysisModel):
+class ClaimCandidate(ProviderModel):
     speaker_id: str = Field(min_length=1)
     segment_id: str = Field(min_length=1)
     quote: str = Field(min_length=1, max_length=20000)
@@ -251,7 +257,7 @@ class ClaimCandidate(AnalysisModel):
         return value
 
 
-class ClaimDraft(AnalysisModel):
+class ClaimDraft(ProviderModel):
     claims: list[ClaimCandidate] = Field(max_length=100)
 
 
@@ -264,7 +270,7 @@ class ClaimReport(AnalysisModel):
     rejected_count: int = Field(ge=0)
 
 
-class JudgeScore(AnalysisModel):
+class JudgeScore(ProviderModel):
     speaker_id: str = Field(min_length=1)
     language: float
     argument: float
@@ -282,7 +288,7 @@ class JudgeScore(AnalysisModel):
         return float(max(0, min(100, value)))
 
 
-class DimensionAssessment(AnalysisModel):
+class DimensionAssessment(ProviderModel):
     name: DimensionName
     score: float | None
     reason: str = Field(min_length=1, max_length=4000)
@@ -308,7 +314,7 @@ class DimensionConsensus(AnalysisModel):
     assessed_by: int = 0
 
 
-class JudgeDraft(AnalysisModel):
+class JudgeDraft(ProviderModel):
     scores: list[JudgeScore] = Field(min_length=2, max_length=2)
 
 
@@ -332,21 +338,22 @@ class ConsensusReport(AnalysisModel):
     speakers: list[SpeakerConsensus]
 
 
-class GroundedText(AnalysisModel):
-    text: str = Field(min_length=1, max_length=4000)
-    citations: list[Evidence] = Field(min_length=1, max_length=20)
+class GroundedText(ProviderModel):
+    # May be empty: one bad item is dropped later instead of failing the report.
+    text: str = Field(max_length=4000)
+    citations: list[Evidence] = Field(default_factory=list, max_length=20)
     note_id: str | None = None
 
 
-class SpeakerLearningReport(AnalysisModel):
+class SpeakerLearningReport(ProviderModel):
     speaker_id: str = Field(min_length=1)
     summary: str = Field(min_length=1, max_length=4000)
     citations: list[Evidence] = Field(min_length=1, max_length=20)
     key_issues: list[GroundedText] = Field(max_length=20)
-    recommendations: list[GroundedText] = Field(min_length=3, max_length=10)
+    recommendations: list[GroundedText] = Field(max_length=10)
 
 
-class LearningReport(AnalysisModel):
+class LearningReport(ProviderModel):
     speakers: list[SpeakerLearningReport] = Field(min_length=2, max_length=2)
 
 

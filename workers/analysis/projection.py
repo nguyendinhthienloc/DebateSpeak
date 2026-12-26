@@ -22,7 +22,7 @@ from .models import (
     Evidence,
     LearningReport,
 )
-from .pipeline import dependency_ready
+from .pipeline import dependency_ready, speakers_without_items
 
 ARGUMENT_DIMENSIONS = (
     "ARGUMENT_QUALITY",
@@ -56,15 +56,22 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
     if viewer_id not in request.participants:
         raise PermissionError("viewer is not a participant in this analysis")
     stages = record["stages"]
+    unfinished = record["status"] in {"queued", "running"}
 
     def status(name):
-        stage = stages[name]
-        waiting = {"pending", "running", "blocked"}
+        waiting = {"pending", "running", "blocked", "partial"}
         if record["status"] == "queued":
-            waiting = waiting | {"failed", "partial"}  # A retry will run them again.
-        if stage["status"] in waiting and record["status"] in {"queued", "running"}:
+            waiting = waiting | {"failed"}  # A retry will run it again.
+        if unfinished and stages[name]["status"] in waiting:
             return {"status": "PROCESSING"}
         return {"status": "UNAVAILABLE"}
+
+    def usable(name):
+        # While another try is coming, a partial stage must not look final: the API
+        # saves a report as soon as no part is being written.
+        return stages[name]["status"] == "succeeded" or (
+            not unfinished and dependency_ready(name, stages[name])
+        )
 
     def valid_quote(evidence, speaker=viewer_id, language=False):
         citations = [evidence]
@@ -100,7 +107,9 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
     coaches = {}
     notes_by_id = {}
     for kind in ("language", "argument"):
-        if stages[kind]["status"] != "succeeded":
+        if not usable(kind) or viewer_id in speakers_without_items(
+            stages[kind]["output"]
+        ):
             continue
         report = CoachReport.model_validate(stages[kind]["output"])
         coaches[kind] = report
@@ -221,16 +230,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
             if drills:
                 result["practice"] = {"status": "READY", "drills": drills}
 
-    if (
-        record["status"] in {"queued", "running"}
-        and stages["fact_check"]["status"] == "partial"
-    ):
-        # Another try is coming. READY here would make the API save this as final.
-        result["evidence"] = {"status": "PROCESSING"}
-    elif (
-        dependency_ready("fact_check", stages["fact_check"])
-        and stages["claims"]["status"] == "succeeded"
-    ):
+    if usable("fact_check") and stages["claims"]["status"] == "succeeded":
         source_claims = {c["claim_id"]: c for c in stages["claims"]["output"]["claims"]}
         claims = []
         for item in stages["fact_check"]["output"].get("results", []):
