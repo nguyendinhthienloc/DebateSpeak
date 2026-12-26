@@ -160,14 +160,15 @@ public class RoomService {
         RoomEntity room = rooms.findByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         applyTime(room, Instant.now());
-        if (!Set.of("LOBBY", "READY").contains(room.getStatus())) {
+        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
+        boolean seated = seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()));
+        if (!Set.of("LOBBY", "READY").contains(room.getStatus()) && !(seated && "LIVE".equals(room.getStatus()))) {
             if ("EXPIRED".equals(room.getEndReason())) {
                 throw expiredRoom();
             }
             throw missing("room_not_found");
         }
-        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
-        if (seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()))) {
+        if (seated) {
             return new RoomResponses.Preview(
                     room.getId(),
                     room.getOriginalMotion() == null ? topic(room).getMotion() : room.getOriginalMotion(),

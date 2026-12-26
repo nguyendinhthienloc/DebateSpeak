@@ -238,6 +238,22 @@ class PostDebateTests {
         assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
     }
 
+    @Test void aDebaterFindsTheirLiveRoomWithTheInviteCode() throws Exception {
+        ready("VOICE");
+        String code = rooms.findById(id).orElseThrow().getCode();
+        for (var debater : List.of(a,b))
+            assertThat(mapper.readTree(change("POST","/rooms/lookup",debater,Map.of("code",code),200)).get("room_id").asString())
+                    .isEqualTo(id.toString());
+        timeIsUp();
+        change("POST","/rooms/lookup",a,Map.of("code",code),404);
+    }
+
+    @Test void aStrangerStillCannotFindALiveRoom() throws Exception {
+        ready("VOICE");
+        String code = rooms.findById(id).orElseThrow().getCode();
+        change("POST","/rooms/lookup",learner("stranger"),Map.of("code",code),404);
+    }
+
     @Test void anOldInviteClosesByItself() {
         UUID invite = service.create(learner("host"),new RoomRequests.Create("topic-1","FREE_FLOW",10,"FOR")).id();
         var room = rooms.findById(invite).orElseThrow();

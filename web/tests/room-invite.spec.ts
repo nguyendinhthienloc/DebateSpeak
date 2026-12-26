@@ -62,6 +62,16 @@ test('someone already seated goes straight to the room', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`#/rooms/${roomId}$`));
 });
 
+test('the invite link takes a debater back to their live debate', async ({ page }) => {
+  await signInAs(page, 'Sam');
+  await mockHome(page);
+  await mockLookup(page, { room_id: roomId });
+  await mockRoom(page, snapshot({ status: 'LIVE' }));
+  await page.goto('/#/join/K7Q2M9XA');
+  await expect(page).toHaveURL(new RegExp(`#/rooms/${roomId}$`));
+  await expect(page.getByTestId('room-view')).toHaveAttribute('data-status', 'LIVE');
+});
+
 for (const [status, code, message] of [
   [404, 'invite_invalid', 'This invite no longer works'],
   [409, 'room_full', 'This room already has two debaters'],

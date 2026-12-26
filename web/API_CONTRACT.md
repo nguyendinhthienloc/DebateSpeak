@@ -81,7 +81,7 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 - **Invalid moves return 409.** Join and Ready run under a row lock on the room.
 - **Join:** the second person moves the room to `READY` and sides are assigned
   (the opposite of the creator's choice, or random). A third account gets 409.
-  Nobody ever gets a second seat; lookup gives a seated caller their `room_id`.
+  Nobody ever gets a second seat; lookup gives a seated caller their `room_id`, also while the debate is `LIVE`.
 - **Ready:** needs `consent: true`. The second Ready moves the room to `LIVE`
   with `started_at` = now + 3 s, creating exactly one debate session.
 - **Leave:** a guest leaving `READY` reopens the seat, clears both ready flags and
