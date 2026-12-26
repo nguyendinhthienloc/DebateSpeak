@@ -140,7 +140,8 @@ async def test_old_generic_scores_and_untyped_notes_do_not_become_fake_ui_assess
     record["stages"]["argument"]["output"]["points_assessed"] = False
     record["stages"]["language"]["output"]["note_kinds"] = {}
     projected = project_feedback(record, "A")
-    assert projected["summary"] == {"status": "UNAVAILABLE"}
+    assert projected["summary"]["text"] == "SUMMARY_A_OWN"
+    assert projected["summary"]["scores"] == []
     assert projected["language"] == {"status": "UNAVAILABLE"}
     assert projected["argument"] == {"status": "UNAVAILABLE"}
     assert projected["practice"] == {"status": "UNAVAILABLE"}
@@ -322,28 +323,67 @@ async def test_language_dimension_cannot_penalize_unclear_source_words():
     assert any(d.score is not None for d in unclear.dimensions)
 
 
-def test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians():
+def reasoning(values):
+    """Both speakers' consensus on REASONING; None means that judge left it out."""
     panel = []
-    for index, value in enumerate((40, 50, 70)):
+    for index, value in enumerate(values):
         own = scores(80)
         for score in own:
             score["dimensions"] = [
                 DimensionAssessment(
                     name="REASONING",
                     score=value,
-                    reason="Quote-supported reasoning assessment",
-                    citations=evidence(score["speaker_id"]),
+                    reason=f"Reason of judge {index}.",
+                    citations=[] if value is None else evidence(score["speaker_id"]),
                 )
             ]
         panel.append(JudgeAssessment(judge_id=f"judge{index}", scores=own))
-    result = consensus(panel, ("A", "B"))
-    assert result.speakers[0].median == 80
-    assert result.speakers[0].dimensions[0].score == 50
-    assert result.speakers[0].dimensions[0].contested is True
+    return panel, consensus(panel, ("A", "B")).speakers[0]
+
+
+def test_a_dimension_score_is_its_own_median_with_one_reason():
+    _, speaker = reasoning([40, 70, 50])
+    assert speaker.median == 80
+    dimension = speaker.dimensions[0]
+    assert (dimension.score, dimension.spread, dimension.contested) == (50, 30, True)
+    assert dimension.assessed_by == 3
+    assert dimension.reason == "Reason of judge 2."
+
+
+def test_a_score_needs_two_of_three_judges():
+    _, speaker = reasoning([70, None, 80])
+    dimension = speaker.dimensions[0]
+    assert (dimension.score, dimension.spread, dimension.contested) == (75, 10, False)
+    assert dimension.assessed_by == 2
+    assert dimension.reason == "Reason of judge 0. Scored by 2 of 3 judges."
+
+    _, speaker = reasoning([70, None, None])
+    assert speaker.dimensions[0].score is None
+    assert speaker.dimensions[0].assessed_by == 1
+
+
+def test_a_dimension_a_judge_never_mentions_counts_as_not_scored():
+    panel, _ = reasoning([40, 50, 70])
     panel[0].scores[0].dimensions = []
-    result = consensus(panel, ("A", "B"))
-    assert result.speakers[0].dimensions[0].score is None
-    assert result.speakers[1].dimensions[0].score == 50
+    first, second = consensus(panel, ("A", "B")).speakers
+    assert (first.dimensions[0].score, first.dimensions[0].assessed_by) == (60, 2)
+    assert (second.dimensions[0].score, second.dimensions[0].assessed_by) == (50, 3)
+
+
+@pytest.mark.asyncio
+async def test_the_summary_survives_a_missing_argument_score():
+    record = await completed_record()
+    speakers = record["stages"]["judge"]["output"]["speakers"]
+    own = next(s for s in speakers if s["speaker_id"] == "A")
+    for dimension in own["dimensions"]:
+        dimension.pop("assessed_by", None)  # Reports saved before this rule lack it.
+        if dimension["name"] == "COUNTERARGUMENTS":
+            dimension["score"] = None
+    summary = project_feedback(record, "A")["summary"]
+    assert summary["status"] == "READY"
+    assert summary["text"] == "SUMMARY_A_OWN"
+    names = [s["name"] for s in summary["scores"]]
+    assert names == [n for n in ARGUMENT_DIMENSIONS if n != "COUNTERARGUMENTS"]
 
 
 @pytest.mark.asyncio

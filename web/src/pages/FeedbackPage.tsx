@@ -63,6 +63,8 @@ function Rating({ result }: { result: RatingResult }) {
   </section>;
 }
 
+const summaryScores = 6;
+
 type Jump = (quote: Quote, from: HTMLElement) => void;
 
 function Quoted({ quote, who, onJump }: { quote: Quote; who?: string; onJump: Jump }) {
@@ -201,7 +203,8 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
     {rating && <Rating result={rating} />}
     <Part id="summary" title="Summary" status={summary.status} className="feedback-summary">
       {summary.status === 'READY' && <><p className="feedback-lead">{summary.text}</p>
-        <Scores scores={summary.scores}> {summary.evaluators === 1 ? `One AI judge (${summary.judge}) gave these. Another could score differently.` : `${summary.evaluators} AI judges (${summary.judge}) gave these.`}</Scores></>}
+        <Scores scores={summary.scores}> {summary.evaluators === 1 ? `One AI judge (${summary.judge}) gave these. Another could score differently.` : `${summary.evaluators} AI judges (${summary.judge}) gave these.`}</Scores>
+        {summary.scores.length < summaryScores && <p className="small muted">{summary.scores.length === 0 ? 'There are no scores' : 'Some scores are missing'} because there was too little evidence.</p>}</>}
     </Part>
     <Part id="language" title="Language" status={language.status}>
       {language.status === 'READY' && <>

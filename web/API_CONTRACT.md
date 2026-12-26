@@ -177,7 +177,8 @@ The browser never receives provider keys or raw job records. Older servers may l
   When the analysis service cannot be reached, the API tries again for about half an hour before it gives up.
 - `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or
   `"READY"` with every field below. `Quote` is `{"line_id","text"}`.
-  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`.
+  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`. `scores` holds up to six; one is left out
+    when fewer than two judges found enough evidence for it, and the page says that some are missing.
   - `language`: `metrics`, `notes`, `scores`. `metrics`: `words`, `words_per_minute`, `fillers_per_100_words`, `pauses`,
     `longest_pause_ms`, `talk_share` (0 to 1), `lexical_diversity` (0 to 1), `words_per_sentence`. Each is a number, or `null`
     for "not enough data", never 0 in its place.

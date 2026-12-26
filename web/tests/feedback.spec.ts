@@ -140,6 +140,23 @@ test('scores wait until asked for, are only your own, and say what they are not'
   expect(await page.locator('main').innerText()).not.toMatch(/winner|you won|you lost|total score/i);
 });
 
+test('the summary says when some scores are missing', async ({ page }) => {
+  const names = ['ARGUMENT_QUALITY', 'RELEVANCE', 'EVIDENCE', 'REASONING', 'REBUTTAL', 'COUNTERARGUMENTS'];
+  const summary = part(page, 'Summary');
+  const server = await open(page, { summary: { ...feedback.summary, scores: names.slice(0, 5).map(name => score(name, 60)) } });
+  await expect(summary).toContainText('Your position was clear.');
+  await expect(summary.getByText('Some scores are missing because there was too little evidence.')).toBeVisible();
+
+  server.body = { ...feedback, summary: { ...feedback.summary, scores: [] } };
+  await page.reload();
+  await expect(summary.getByText('There are no scores because there was too little evidence.')).toBeVisible();
+
+  server.body = { ...feedback, summary: { ...feedback.summary, scores: names.map(name => score(name, 60)) } };
+  await page.reload();
+  await expect(summary.getByText('Show scores', { exact: true })).toBeVisible();
+  await expect(summary).not.toContainText('too little evidence');
+});
+
 test('an invented quote is left out and the page says so', async ({ page }) => {
   const notes = [...feedback.language.notes, { id: 'n9', kind: 'GRAMMAR', quote: { line_id: 'l1', text: 'I never said this' }, problem: 'x', repair: 'y' }];
   await open(page, { language: { ...feedback.language, notes } });

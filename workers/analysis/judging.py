@@ -79,24 +79,32 @@ def consensus(
                 next((d for d in score.dimensions if d.name == name), None)
                 for score in scores
             ]
-            if any(d is None or d.score is None for d in panel):
+            given = [d for d in panel if d is not None and d.score is not None]
+            if len(given) < 2:
                 dimensions.append(
                     DimensionConsensus(
                         name=name,
                         score=None,
-                        reason="Not assessed with sufficient evidence by every judge.",
+                        reason="Fewer than two judges found enough evidence for a score.",
+                        assessed_by=len(given),
                     )
                 )
                 continue
-            values = [d.score for d in panel]
+            values = [d.score for d in given]
+            middle = median(values)
             dimension_spread = max(values) - min(values)
+            # One judge's own words: joined reasons could contradict each other.
+            reason = min(given, key=lambda d: abs(d.score - middle)).reason
+            if len(given) < len(panel):
+                reason += f" Scored by {len(given)} of {len(panel)} judges."
             dimensions.append(
                 DimensionConsensus(
                     name=name,
-                    score=median(values),
+                    score=middle,
                     spread=dimension_spread,
-                    reason=" ".join(dict.fromkeys(d.reason for d in panel)),
+                    reason=reason,
                     contested=dimension_spread > 15,
+                    assessed_by=len(given),
                 )
             )
         speakers.append(

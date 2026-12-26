@@ -304,6 +304,8 @@ class DimensionConsensus(AnalysisModel):
     reason: str
     spread: float | None = None
     contested: bool = False
+    # Judges who gave a score. 0 in reports saved before this field.
+    assessed_by: int = 0
 
 
 class JudgeDraft(AnalysisModel):

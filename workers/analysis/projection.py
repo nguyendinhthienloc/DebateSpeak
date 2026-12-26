@@ -191,13 +191,15 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
         report = LearningReport.model_validate(stages["report"]["output"])
         own = next((s for s in report.speakers if s.speaker_id == viewer_id), None)
         if own and all(valid_quote(c) for c in own.citations):
-            if consensus and all(name in scores for name in ARGUMENT_DIMENSIONS):
+            if consensus:
                 result["summary"] = {
                     "status": "READY",
                     "text": own.summary,
                     "judge": "DebateSpeak grounded judge v1",
                     "evaluators": len(consensus.assessments),
-                    "scores": [scores[name] for name in ARGUMENT_DIMENSIONS],
+                    "scores": [
+                        scores[name] for name in ARGUMENT_DIMENSIONS if name in scores
+                    ],
                 }
             drills = []
             for index, item in enumerate(own.recommendations):
