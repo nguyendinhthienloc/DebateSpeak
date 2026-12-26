@@ -486,6 +486,27 @@ async def test_one_failed_search_keeps_the_other_verdict_and_the_report(monkeypa
 
 
 @pytest.mark.asyncio
+async def test_a_job_that_arrives_after_its_deletion_is_refused():
+    """The API sends jobs and deletions on different threads."""
+    store, queue = MemoryStore(), []
+
+    async def enqueue(*args, **kwargs):
+        queue.append(args)
+
+    app = create_app(store, enqueue, token="unit-test-service-token")
+    headers = {"Authorization": "Bearer unit-test-service-token"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        path = "/internal/analysis/late-job"
+        assert (await client.delete(path, headers=headers)).status_code == 204
+        late = await client.put(path, json=snapshot(), headers=headers)
+        assert late.status_code == 409
+        assert await store.get("late-job") is None
+        assert queue == []
+
+
+@pytest.mark.asyncio
 async def test_an_opinion_says_no_search_was_made(monkeypatch):
     from workers.analysis.projection import project_feedback
 

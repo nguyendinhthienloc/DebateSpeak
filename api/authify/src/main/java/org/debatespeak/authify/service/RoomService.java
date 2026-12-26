@@ -11,7 +11,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -37,6 +40,8 @@ public class RoomService {
     private final FeedbackReportStore feedbackReports;
     private final ObjectMapper objectMapper;
     private final TranscriptionService speech;
+    private final AfterCommit afterCommit;
+    private final TransactionTemplate ownTransaction;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.livekit.url:}")
@@ -61,7 +66,9 @@ public class RoomService {
             RoomListenerRepository listeners,
             FeedbackReportStore feedbackReports,
             ObjectMapper objectMapper,
-            TranscriptionService speech
+            TranscriptionService speech,
+            AfterCommit afterCommit,
+            PlatformTransactionManager transactions
     ) {
         this.topics = topics;
         this.rooms = rooms;
@@ -73,6 +80,9 @@ public class RoomService {
         this.feedbackReports = feedbackReports;
         this.objectMapper = objectMapper;
         this.speech = speech;
+        this.afterCommit = afterCommit;
+        this.ownTransaction = new TransactionTemplate(transactions);
+        this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @PostConstruct
@@ -446,13 +456,7 @@ public class RoomService {
             room.setAudienceAllowed(false);
             room.setAudienceStoppedBy(user.getId());
             rooms.save(room);
-            if (!deactivateListeners(room, true)) {
-                throw new ApiException(
-                        HttpStatus.SERVICE_UNAVAILABLE,
-                        "audience_removal_pending",
-                        "Audience media removal is pending"
-                );
-            }
+            deactivateListeners(room, true);
         }
         return snapshot(room, now, user.getId());
     }
@@ -638,42 +642,32 @@ public class RoomService {
         return seats.size() == 2 && seats.stream().allMatch(seat -> Boolean.TRUE.equals(seat.getAudienceConsent()));
     }
 
-    private boolean deactivateListeners(RoomEntity room, boolean removeMedia) {
-        boolean allRemoved = true;
+    /** The room lock is held here, so LiveKit is called only after the commit. */
+    private void deactivateListeners(RoomEntity room, boolean removeMedia) {
         boolean mediaConfigured = liveKitUrl != null && !liveKitUrl.isBlank()
                 && liveKitKey != null && !liveKitKey.isBlank()
                 && liveKitSecret != null && !liveKitSecret.isBlank();
-        for (RoomListenerEntity listener : listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId())) {
+        List<RoomListenerEntity> active = listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId());
+        for (RoomListenerEntity listener : active) {
             listener.setActive(false);
             listener.setMediaRemovalPending(removeMedia && mediaConfigured);
             if (removeMedia && mediaConfigured) listener.setRemovedAt(Instant.now());
             listeners.save(listener);
-            if (removeMedia && mediaConfigured) {
-                if (removeLiveKitListener(room.getId(), listener.getUserId())) {
-                    listener.setMediaRemovalPending(false);
-                    listeners.save(listener);
-                } else {
-                    allRemoved = false;
-                }
-            }
         }
-        return allRemoved;
+        if (removeMedia && mediaConfigured && !active.isEmpty()) afterCommit.run(this::reconcileAudienceRemovals);
     }
 
     @Scheduled(fixedDelay = 5000)
-    @Transactional
     public void reconcileAudienceRemovals() {
         for (RoomListenerEntity listener : listeners.findByMediaRemovalPendingTrue()) {
             if (removeLiveKitListener(listener.getRoomId(), listener.getUserId())) {
-                listener.setMediaRemovalPending(false);
-                listeners.save(listener);
+                listeners.mediaRemoved(listener.getId());
             }
         }
     }
 
     /** Removal does not cancel a LiveKit token, so keep a removed listener out until every token has expired. */
     @Scheduled(fixedDelay = 5000)
-    @Transactional
     public void recheckRemovedListeners() {
         Instant since = Instant.now().minusSeconds(LISTENER_TOKEN_LIFETIME_SECONDS);
         for (RoomListenerEntity listener
@@ -773,13 +767,38 @@ public class RoomService {
         );
     }
 
-    private void applyTime(RoomEntity r, Instant now) {
+    /** Time limits must also work when nobody has the room open. */
+    @Scheduled(fixedDelay = 15000, initialDelay = 15000)
+    public void closeOverdueRooms() {
+        Instant now = Instant.now();
+        for (RoomEntity room : rooms.findByStatusIn(List.of("LOBBY", "LIVE"))) {
+            if (!overdue(room, now)) continue;
+            try {
+                closeIfOverdue(room.getId());
+            } catch (RuntimeException failure) {
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn("Room {} could not be closed", room.getId(), failure);
+            }
+        }
+    }
+
+    /** Saved in its own transaction, so it stays when the caller's request fails. */
+    void closeIfOverdue(UUID id) {
+        ownTransaction.executeWithoutResult(status ->
+                rooms.findLockedById(id).ifPresent(room -> applyTime(room, Instant.now())));
+    }
+
+    private boolean overdue(RoomEntity r, Instant now) {
+        return "LOBBY".equals(r.getStatus()) ? !r.getExpiresAt().isAfter(now)
+                : "LIVE".equals(r.getStatus()) && r.getStartedAt() != null
+                        && !r.getStartedAt().plusSeconds(r.getDurationSeconds()).isAfter(now);
+    }
+
+    void applyTime(RoomEntity r, Instant now) {
         expireExtension(r, now);
-        if ("LOBBY".equals(r.getStatus()) && !r.getExpiresAt().isAfter(now)) {
+        if (!overdue(r, now)) return;
+        if ("LOBBY".equals(r.getStatus())) {
             end(r, "EXPIRED", null, now);
-        } else if ("LIVE".equals(r.getStatus())
-                && r.getStartedAt() != null
-                && !r.getStartedAt().plusSeconds(r.getDurationSeconds()).isAfter(now)) {
+        } else {
             end(r, "TIMER", null, r.getStartedAt().plusSeconds(r.getDurationSeconds()));
         }
     }

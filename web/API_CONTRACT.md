@@ -88,7 +88,7 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
   restarts the 30-minute expiry (`LOBBY`). The creator leaving cancels the room.
 - **Expiry:** a `LOBBY` room past `expires_at` becomes `CANCELLED`, `EXPIRED`.
 - **Time limit:** the server ends the room at `started_at + duration_seconds`
-  (`TIMER`). Applying expiry and the time limit on every read is enough.
+  (`TIMER`). Expiry and the time limit are applied on every read, and every 15 seconds for rooms that nobody reads.
 - **Disconnect:** the UI calls end with `DISCONNECT` after the partner has been
   gone from LiveKit for 60 s.
 - **Polling:** each open room polls `GET /rooms/{id}` every 2 s before the debate
@@ -151,7 +151,8 @@ The browser never receives provider keys or raw job records. Older servers may l
   `context`: `[{"name","text"}]`, at most the last 10 transcript lines before the report.
 - `END_DEBATE` ends a `LIVE` room with the new `end_reason` `MODERATED`, `ended_by: null`. `SUSPEND` uses the
   existing suspension and also ends the room if it is `LIVE`. Both must stop the audio on the server
-  (delete the LiveKit room). `reason` is 1 to 500 characters and is kept with the admin who decided.
+  (delete the LiveKit room). A debate whose time is already up ends as `TIMER` and keeps its report; `END_DEBATE` then
+  answers 409. Suspending an account from the accounts page also ends its `LIVE` debate as `MODERATED`. `reason` is 1 to 500 characters and is kept with the admin who decided.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
   `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`), `report_can_retry`. No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
@@ -265,7 +266,8 @@ through for spoken debates; keep `null` where there is no real timing, as in a t
 - `WatchPreview`: `{"room_id","motion","format","duration_seconds","debaters":[names],"state":"OPEN"|"FULL"|"CLOSED"}`.
   `room_id` is set only when the caller is a debater there.
 - **At the start,** listeners stay only if both debaters consented. `consent: false` in `LIVE` sets `stopped_by`
-  and removes every listener for the rest of the debate.
+  and removes every listener for the rest of the debate. The answer does not wait for LiveKit: the server removes them
+  from the audio right after it, and tries again every 5 seconds until that worked.
 - **Cancelled or expired:** a former listener's `GET /rooms/{id}` returns the `CANCELLED` snapshot with its
   `end_reason`. Their place and the listener code end.
 - Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,

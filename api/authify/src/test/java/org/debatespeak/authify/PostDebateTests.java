@@ -121,6 +121,7 @@ class PostDebateTests {
     static volatile int sendStatus = 202;
     static volatile int retryStatus = 202;
     static volatile String sentJob;
+    static volatile long deleteMillis;
     static final AtomicInteger retries = new AtomicInteger();
     static {
         try {
@@ -149,6 +150,7 @@ class PostDebateTests {
                     retries.incrementAndGet();
                     exchange.sendResponseHeaders(retryStatus,-1);
                 } else {
+                    if (exchange.getRequestMethod().equals("DELETE")) pause(deleteMillis);
                     if (exchange.getRequestMethod().equals("PUT")) sentJob = new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
                     exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:sendStatus,-1);
                 }
@@ -159,6 +161,144 @@ class PostDebateTests {
     }
 
     @AfterAll static void stop() { server.stop(0); }
+
+    static void pause(long millis) {
+        try { Thread.sleep(millis); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+    }
+
+    interface MediaTest { void run(List<String> calls) throws Exception; }
+
+    /** A local server in place of LiveKit. Each call takes `millis`. */
+    void withLiveKit(long millis, MediaTest test) throws Exception {
+        var calls = new CopyOnWriteArrayList<String>();
+        var media = HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        media.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
+        media.createContext("/twirp/livekit.RoomService/", exchange -> {
+            String method = exchange.getRequestURI().getPath().replaceFirst(".*/","");
+            calls.add(method + " " + new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
+            pause(millis);
+            exchange.sendResponseHeaders(200,-1);
+            exchange.close();
+        });
+        media.start();
+        String url = "http://127.0.0.1:" + media.getAddress().getPort();
+        var settings = Map.of("liveKitUrl",url,"liveKitKey","test-key","liveKitSecret","test-secret","mediaAdminUrl",url);
+        var old = new HashMap<String,Object>();
+        try {
+            settings.forEach((name,value) -> {
+                old.put(name,ReflectionTestUtils.getField(service,name));
+                ReflectionTestUtils.setField(service,name,value);
+            });
+            test.run(calls);
+        } finally {
+            old.forEach((name,value) -> ReflectionTestUtils.setField(service,name,value));
+            media.stop(0);
+        }
+    }
+
+    static void within(long millis, java.util.function.BooleanSupplier done) {
+        long limit = System.nanoTime() + millis * 1_000_000;
+        while (!done.getAsBoolean() && System.nanoTime() < limit) pause(20);
+        assertThat(done.getAsBoolean()).as("within " + millis + " ms").isTrue();
+    }
+
+    boolean audioClosed(List<String> calls) {
+        return calls.stream().anyMatch(call -> call.startsWith("DeleteRoom") && call.contains(id.toString()));
+    }
+
+    /** The debate has just used up its ten minutes. */
+    void timeIsUp() {
+        var room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(Instant.now().minusSeconds(601));
+        rooms.save(room);
+    }
+
+    UserEntity moderator() {
+        var admin = learner("moderator");
+        admin.setRole("ADMIN");
+        return users.save(admin);
+    }
+
+    /** Reports the debate and answers with the path that decides on it. */
+    String complaint() throws Exception {
+        String report = change("POST","/rooms/"+id+"/reports",a,Map.of("reason","OTHER","note","review"),200);
+        return "/admin/reports/" + mapper.readTree(report).get("id").asString() + "/resolve";
+    }
+
+    @Test void anAbandonedDebateEndsAndIsSentForAnalysis() {
+        ready("VOICE");
+        service.closeOverdueRooms();
+        assertThat(rooms.findById(id).orElseThrow().getStatus()).isEqualTo("LIVE");
+        timeIsUp();
+        service.closeOverdueRooms();
+        var room = rooms.findById(id).orElseThrow();
+        assertThat(room.getStatus()).isEqualTo("ENDED");
+        assertThat(room.getEndReason()).isEqualTo("TIMER");
+        assertThat(room.getEndedAt()).isEqualTo(room.getStartedAt().plusSeconds(600));
+        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
+    }
+
+    @Test void anOldInviteClosesByItself() {
+        UUID invite = service.create(learner("host"),new RoomRequests.Create("topic-1","FREE_FLOW",10,"FOR")).id();
+        var room = rooms.findById(invite).orElseThrow();
+        room.setExpiresAt(Instant.now().minusSeconds(1));
+        rooms.save(room);
+        service.closeOverdueRooms();
+        room = rooms.findById(invite).orElseThrow();
+        assertThat(room.getStatus()).isEqualTo("CANCELLED");
+        assertThat(room.getEndReason()).isEqualTo("EXPIRED");
+        assertThat(room.getCode()).isNull();
+    }
+
+    @Test void endingADebateDoesNotWaitForLiveKit() throws Exception {
+        String code = service.audience(a,id,new RoomRequests.Audience(true)).audience().code();
+        for (int i = 0; i < 3; i++) service.watch(learner("listener-"+i),code);
+        service.audienceConsent(a,id,new RoomRequests.AudienceConsent(true));
+        service.audienceConsent(b,id,new RoomRequests.AudienceConsent(true));
+        ready("VOICE");
+        withLiveKit(2000,calls -> {
+            long start = System.nanoTime();
+            service.end(a,id,new RoomRequests.End("MANUAL"));
+            assertThat(System.nanoTime() - start).isLessThan(1_000_000_000L);
+            within(1000,() -> calls.stream().anyMatch(call -> call.startsWith("RemoveParticipant")));
+            within(15000,() -> listenerRows.findByMediaRemovalPendingTrue().stream().noneMatch(l -> l.getRoomId().equals(id)));
+            assertThat(calls.stream().distinct().filter(call -> call.contains(id.toString()))).hasSize(3);
+        });
+    }
+
+    @Test void moderatingAFinishedDebateKeepsItsReport() throws Exception {
+        ready("VOICE");
+        String resolve = complaint();
+        timeIsUp();
+        change("POST",resolve,moderator(),Map.of("action","END_DEBATE","reason","Review"),409);
+        assertThat(rooms.findById(id).orElseThrow().getEndReason()).isEqualTo("TIMER");
+        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
+    }
+
+    @Test void suspendingSomeoneEndsTheirLiveDebate() throws Exception {
+        ready("VOICE");
+        withLiveKit(0,calls -> {
+            change("POST","/admin/users/"+b.getId()+"/suspend",moderator(),Map.of("reason","Abuse"),200);
+            var room = rooms.findById(id).orElseThrow();
+            assertThat(room.getStatus()).isEqualTo("ENDED");
+            assertThat(room.getEndReason()).isEqualTo("MODERATED");
+            assertThat(session().getAnalysisDispatch()).isNull();
+            within(2000,() -> audioClosed(calls));
+        });
+    }
+
+    @Test void aSlowAnalysisServiceDoesNotDelayTheEndOfTheAudio() throws Exception {
+        ready("VOICE");
+        String resolve = complaint();
+        deleteMillis = 4000;
+        purges.save(new PurgeEntity(UUID.randomUUID(),"analysis"));
+        withLiveKit(0,calls -> {
+            change("POST",resolve,moderator(),Map.of("action","END_DEBATE","reason","Review"),200);
+            within(2000,() -> audioClosed(calls));
+        });
+        deleteMillis = 0;
+        within(15000,() -> purges.findAll().isEmpty());
+    }
 
     String token(UserEntity user) { return "Bearer "+jwt.generateToken(user); }
 
@@ -243,6 +383,7 @@ class PostDebateTests {
     }
 
     @AfterEach void resetAnalysis() {
+        deleteMillis = 0;
         partStatus = "READY";
         parts = Map.of();
         canRetry = true;
@@ -725,9 +866,8 @@ class PostDebateTests {
             assertThat(video.path("canPublishData").asBoolean()).isFalse();
             assertThat(video.path("hidden").asBoolean()).isTrue();
 
-            assertThatThrownBy(() -> service.audienceConsent(a, id, new RoomRequests.AudienceConsent(false)))
-                    .isInstanceOf(ApiException.class)
-                    .hasMessage("Audience media removal is pending");
+            service.audienceConsent(a, id, new RoomRequests.AudienceConsent(false));
+            within(2000, () -> attempts.get() > 0); // It starts at once, and the first call fails.
             var pending = listenerRows.findByRoomIdAndUserId(id, listener.getId()).orElseThrow();
             assertThat(pending.isActive()).isFalse();
             assertThat(pending.isMediaRemovalPending()).isTrue();

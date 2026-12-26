@@ -49,7 +49,7 @@ All endpoints require `Authorization: Bearer <ANALYSIS_SERVICE_TOKEN>`. This is 
 | `PUT /internal/analysis/{job_id}` | Validate/freeze snapshot and enqueue; 202; reuse ID+same snapshot idempotently; changed snapshot 409 |
 | `GET /internal/analysis/{job_id}` | Return private request, per-stage status, validated outputs and demo marker; 404 absent |
 | `POST /internal/analysis/{job_id}/retry` | Requeue pending/partial/failed job; completed job does not dispatch again |
-| `DELETE /internal/analysis/{job_id}` | Atomically tombstone and delete private data, including active jobs; idempotent 204; worker cancels outstanding calls and cannot recreate the record |
+| `DELETE /internal/analysis/{job_id}` | Atomically tombstone and delete private data, including active jobs; idempotent 204, also for an unknown job, so that one that arrives later is refused; worker cancels outstanding calls and cannot recreate the record |
 | `POST /internal/analysis/{job_id}/cancel` | Cancel pending/active work, optionally `{"reason":"consent_revoked"}`; retries are rejected |
 | `GET /internal/analysis/{job_id}/feedback?viewer_id=...` | Project only the authenticated upstream caller's sections; outsiders denied; upstream derives viewer_id from its session |
 | `GET /health`, `GET /ready` | Public liveness; authenticated Redis readiness |

@@ -11,6 +11,9 @@ public interface RoomRepository extends JpaRepository<RoomEntity, UUID> {
   List<RoomEntity> ready(@Param("user") UUID user, org.springframework.data.domain.Pageable page);
   List<RoomEntity> findByTopicId(String topicId);
   List<RoomEntity> findByStatus(String status);
+  List<RoomEntity> findByStatusIn(Collection<String> statuses);
+  @Query("select r.id from RoomEntity r where r.status='LIVE' and exists (select p.id from RoomParticipantEntity p where p.roomId=r.id and p.userId=:user) order by r.id")
+  List<UUID> liveRoomsOf(@Param("user") UUID user);
   List<RoomEntity> findByStatusAndEndedAtAfter(String status, java.time.Instant after);
   Optional<RoomEntity> findByCode(String code);
   Optional<RoomEntity> findByAudienceCode(String code);

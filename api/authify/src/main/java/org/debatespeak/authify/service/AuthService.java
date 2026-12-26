@@ -460,6 +460,7 @@ public class AuthService {
         if (reason.codePointCount(0, reason.length()) > 500) {
             throw new ValidationException("reason", "Suspension reason must be at most 500 characters");
         }
+        privacy.endLiveDebates(targetId); // Before the user's lock: a moderator's decision locks the room first too.
         UserEntity target = lockedUser(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
