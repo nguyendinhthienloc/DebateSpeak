@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { installFakeLiveKit } from './helpers/fakeLiveKit';
 import { openLiveRoom, roomId, samId } from './helpers/rooms';
 
@@ -88,6 +88,107 @@ test('someone else in the call is never taken for the partner', async ({ page })
   await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.')).toHaveCount(0);
   await send(samId, 'ParticipantDisconnected');
   await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.')).toBeVisible();
+});
+
+const samIsGone = 'Sam lost connection. Waiting up to 60 seconds.';
+
+/** Sends LiveKit's events in one go. Sam enters and leaves the newest call with his own two events. */
+const livekitSays = (page: Page, ...events: string[]) => page.evaluate(([id, ...names]) => {
+  type Room = { remoteParticipants: Map<string, { identity: string; isMicrophoneEnabled: boolean }>; emit(event: string, ...args: unknown[]): void };
+  const room = window.__lk.rooms.at(-1) as unknown as Room;
+  const sam = { identity: id, isMicrophoneEnabled: true };
+  for (const name of names) {
+    if (name === 'ParticipantConnected') room.remoteParticipants.set(id, sam);
+    if (name === 'ParticipantDisconnected') room.remoteParticipants.delete(id);
+    room.emit(name, sam);
+  }
+}, [samId, ...events]);
+
+test('a partner who never connects gets the 60-second limit', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  const calls = await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await page.clock.fastForward(8_000);
+  await expect(page.getByTestId('partner-chip')).toContainText('Connecting…');
+  await expect(page.getByText(samIsGone)).toHaveCount(0);
+  await page.clock.fastForward(3_000);
+  await expect(page.getByText(samIsGone)).toBeVisible();
+  await page.clock.fastForward(61_000);
+  await expect.poll(() => calls.endReason()).toBe('DISCONNECT');
+});
+
+test('a partner who connects a little later is not shown as gone', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await page.clock.fastForward(5_000);
+  await livekitSays(page, 'ParticipantConnected');
+  await page.clock.fastForward(6_000);
+  await expect(page.getByTestId('partner-chip')).toContainText('Live');
+  await expect(page.getByText(samIsGone)).toHaveCount(0);
+});
+
+test('after Try again, a partner who left is shown as gone', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await livekitSays(page, 'ParticipantConnected');
+  await expect(page.getByTestId('partner-chip')).toContainText('Live');
+  await livekitSays(page, 'Disconnected');
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__lk.connected)).toBe(2);
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText(samIsGone)).toBeVisible();
+});
+
+test('a partner who leaves while the browser still asks for my microphone is shown as gone', async ({ page }) => {
+  await installFakeLiveKit(page, { prompt: true });
+  await openLiveRoom(page, { liveKit: true });
+  await expect.poll(() => page.evaluate(() => window.__lk.connected)).toBe(1);
+  await livekitSays(page, 'ParticipantConnected');
+  await expect(page.getByTestId('partner-chip')).toContainText('Live');
+  await livekitSays(page, 'ParticipantDisconnected');
+  await expect(page.getByText(samIsGone)).toBeVisible();
+});
+
+// LiveKit lets everyone go when it starts over, before or after it says so.
+for (const events of [['Reconnecting', 'ParticipantDisconnected'], ['ParticipantDisconnected', 'Reconnecting']]) {
+  test(`my own reconnect does not blame the partner (${events.join(', ')})`, async ({ page }) => {
+    await page.clock.install();
+    await installFakeLiveKit(page);
+    const calls = await openLiveRoom(page, { liveKit: true });
+    await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+    await livekitSays(page, 'ParticipantConnected');
+    await expect(page.getByTestId('partner-chip')).toContainText('Live');
+    await livekitSays(page, ...events);
+    await expect(page.getByText('Weak connection', { exact: true })).toBeVisible();
+    await page.clock.fastForward(11_000);
+    await expect(page.getByText(samIsGone)).toHaveCount(0);
+    await livekitSays(page, 'ParticipantConnected', 'Reconnected');
+    await page.clock.fastForward(61_000);
+    await expect(page.getByTestId('partner-chip')).toContainText('Live');
+    expect(calls.ended()).toBe(0);
+  });
+}
+
+test('after my reconnect, a partner who really left is shown as gone', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await livekitSays(page, 'ParticipantConnected');
+  await expect(page.getByTestId('partner-chip')).toContainText('Live');
+  await livekitSays(page, 'ParticipantDisconnected', 'Reconnecting');
+  await expect(page.getByText('Weak connection', { exact: true })).toBeVisible();
+  await livekitSays(page, 'Reconnected');
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(page.getByText(samIsGone)).toHaveCount(0);
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText(samIsGone)).toBeVisible();
 });
 
 test('when LiveKit drops the call, Try again reconnects', async ({ page }) => {

@@ -57,6 +57,9 @@ export interface DebateAudio {
 
 type LiveKit = typeof import('livekit-client');
 
+/** How long the partner has to appear once our own link is up, before they count as gone. */
+const partnerArrivesMs = 10_000;
+
 /** Wires a LiveKit room to the stage's events. Loaded on demand so LiveKit stays out of the main bundle. */
 function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => boolean, volume: () => number, deviceId?: string, partnerId?: string): Room {
   const { ConnectionQuality, Room: LiveKitRoom, RoomEvent, Track } = kit;
@@ -69,8 +72,8 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
   // The lobby's mic is a default, not a connect option: off-turn the mic first opens minutes later.
   const room = new LiveKitRoom({ audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId && { deviceId }) } });
   // Someone else in the call, such as a listener, must never be taken for the partner.
-  const partnerState = (person: Participant, present = true) => {
-    if (person.identity === partnerId) emit({ type: 'partner', present, muted: present && !person.isMicrophoneEnabled });
+  const partnerState = (person: Participant) => {
+    if (person.identity === partnerId) emit({ type: 'partner', present: true, muted: !person.isMicrophoneEnabled });
   };
 
   room
@@ -83,7 +86,6 @@ function wire(kit: LiveKit, emit: (event: AudioEvent) => void, userMuted: () => 
     .on(RoomEvent.Reconnected, () => emit({ type: 'connection', quality: 'good' }))
     .on(RoomEvent.Disconnected, () => emit({ type: 'dropped' }))
     .on(RoomEvent.ParticipantConnected, person => partnerState(person))
-    .on(RoomEvent.ParticipantDisconnected, person => partnerState(person, false))
     // LiveKit reports our own mic here too, including when it mutes a track whose device went away.
     .on(RoomEvent.TrackMuted, (publication, participant) => {
       if (!participant.isLocal) partnerState(participant);
@@ -137,9 +139,23 @@ function liveKitAudio(): DebateAudio {
   let volume = 1;
   let closed = false;
   let partnerIs: string | undefined;
+  /** Our own link to the call is up. While it is not, nobody can be seen, so nobody is reported gone. */
+  let linked = false;
+  let arrival: number | undefined;
   const partner = () => [...room?.remoteParticipants.values() ?? []].find(person => person.identity === partnerIs);
   // After our own disconnect, LiveKit's events are not news.
   const emit = (event: AudioEvent) => { if (!closed) listeners.forEach(listener => listener(event)); };
+  const tellPartner = () => {
+    if (!linked || !partnerIs) return;
+    const here = partner();
+    emit({ type: 'partner', present: Boolean(here), muted: Boolean(here && !here.isMicrophoneEnabled) });
+  };
+  const linkUp = () => {
+    linked = true;
+    window.clearTimeout(arrival);
+    if (partner()) tellPartner();
+    else arrival = window.setTimeout(tellPartner, partnerArrivesMs);
+  };
   const micTrack = () => (kit ? room?.localParticipant.getTrackPublication(kit.Track.Source.Microphone)?.track?.mediaStreamTrack : undefined);
 
   return {
@@ -149,6 +165,12 @@ function liveKitAudio(): DebateAudio {
       kit = await import('livekit-client');
       if (closed) return;
       room = wire(kit, emit, () => muted, () => volume, deviceId, partnerId);
+      room
+        .on(kit.RoomEvent.Reconnecting, () => { linked = false; })
+        .on(kit.RoomEvent.Disconnected, () => { linked = false; })
+        .on(kit.RoomEvent.Reconnected, linkUp)
+        // When our own link starts over, LiveKit lets everyone go just before it says Reconnecting: look after that.
+        .on(kit.RoomEvent.ParticipantDisconnected, person => { if (person.identity === partnerId) window.setTimeout(tellPartner); });
       // The browser may hand over the microphone after the debate is over (a late answer to its question). LiveKit would
       // keep it open for another 15 s while it waits to publish.
       const me = room.localParticipant;
@@ -165,14 +187,13 @@ function liveKitAudio(): DebateAudio {
       };
       await room.connect(url, token);
       if (closed) { await room.disconnect(true); return; }
+      linkUp();
       publishing = publishMic;
       // Mute may have been pressed while connecting.
       if (publishMic && !muted) {
         // Without a microphone the debater can still hear the partner and type, so the connection stands.
         try { await me.setMicrophoneEnabled(true); } catch { emit({ type: 'mic', state: 'stopped' }); }
       }
-      const here = partner();
-      if (here) emit({ type: 'partner', present: true, muted: !here.isMicrophoneEnabled });
       if (!room.canPlaybackAudio) emit({ type: 'playback-blocked' });
     },
     async setMuted(next) {
@@ -195,6 +216,7 @@ function liveKitAudio(): DebateAudio {
     },
     async disconnect() {
       closed = true;
+      window.clearTimeout(arrival);
       await room?.disconnect(true);
       document.querySelectorAll('audio[data-remote]').forEach(element => element.remove());
     },

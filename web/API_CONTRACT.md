@@ -90,7 +90,8 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 - **Time limit:** the server ends the room at `started_at + duration_seconds`
   (`TIMER`). Expiry and the time limit are applied on every read, and every 15 seconds for rooms that nobody reads.
 - **Disconnect:** the UI calls end with `DISCONNECT` after the partner has been
-  gone from LiveKit for 60 s.
+  gone from LiveKit for 60 s. A partner who is not in the call 10 s after our own
+  connection came up counts as gone. Nobody counts as gone while our own connection restarts.
 - **Polling:** each open room polls `GET /rooms/{id}` every 2 s before the debate
   and every 5 s during it. Keep it cheap.
 
