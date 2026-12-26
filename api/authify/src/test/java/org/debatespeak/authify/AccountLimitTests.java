@@ -139,6 +139,13 @@ class AccountLimitTests {
         assertThat(refused.body()).contains("slow_down");
     }
 
+    @Test void aNewPasswordEndsTheSignInWait() {
+        for (int i = 0; i < 10; i++) assertThat(login(email, "wrong password 1")).isEqualTo(401);
+        assertThat(login(email, OLD)).isEqualTo(429);
+        assertThat(reset(email, requestReset(email), NEW)).isEqualTo(200);
+        assertThat(login(email, NEW)).isEqualTo(200);
+    }
+
     @Test void aGoodSignInStartsTheCountAgain() {
         for (int i = 0; i < 9; i++) assertThat(login(email, "wrong password 1")).isEqualTo(401);
         assertThat(login(email, OLD)).isEqualTo(200);

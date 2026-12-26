@@ -101,7 +101,7 @@ Over a request or sign-in limit the answer is 429 with `"code": "slow_down"`. It
 same for known and unknown emails. Limits are per email, not per address: behind a
 tunnel or proxy all visitors can share one address. The counts live in the API
 process and start again when it restarts; wrong tries on a code are stored with it.
-A person who knows an email can therefore block its sign-in for 15 minutes.
+A person who knows an email can therefore block its sign-in for 15 minutes. A password reset ends that wait.
 
 ## Integration notes
 

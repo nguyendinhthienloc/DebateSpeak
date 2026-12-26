@@ -257,6 +257,7 @@ public class AuthService {
         userRepository.save(user);
 
         revokeAllSessionsForUser(user.getId());
+        limiter.clear("SIGN_IN:" + email);
         return new StatusResponse("reset");
     }
 
