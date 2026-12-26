@@ -164,6 +164,20 @@ test('a refused microphone says so, and the partner and the sound still work', a
   await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
 });
 
+test('a microphone allowed after Mute is muted before it is published', async ({ page }) => {
+  await installFakeLiveKit(page, { prompt: true });
+  await openLiveRoom(page, { liveKit: true });
+  await expect.poll(() => page.evaluate(() => window.__lk.connected)).toBe(1);
+  // The browser is still asking for the microphone.
+  await page.getByRole('button', { name: 'Mute', exact: true }).click();
+  await page.evaluate(() => window.__lk.allowMic());
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => [window.__lk.tracksMuted, window.__lk.micEverOn])).toEqual([1, false]);
+  await page.getByRole('button', { name: 'Unmute', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__lk.mic)).toBe(true);
+});
+
 test('a microphone granted after leaving is stopped at once', async ({ page }) => {
   await installFakeLiveKit(page);
   await openLiveRoom(page, { liveKit: true });

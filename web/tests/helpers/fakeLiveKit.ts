@@ -5,7 +5,7 @@ type FakeRoom = { emit(event: string, ...args: unknown[]): void; options: { audi
 declare global {
   interface Window {
     __lk: {
-      rooms: FakeRoom[]; connected: number; mic: boolean; refuseMic?: boolean; tracksStopped: number; micEverOn: boolean; open(): void;
+      rooms: FakeRoom[]; connected: number; mic: boolean; refuseMic?: boolean; tracksStopped: number; tracksMuted: number; micEverOn: boolean; open(): void; allowMic(): void;
       devices: { deviceId: string; label: string; kind: string }[]; switched: [string, string][];
       /** setVolume calls on remote participants, as [identity, volume]. */
       volumes: [string, number][];
@@ -30,8 +30,8 @@ export class Room {
     this.canPlaybackAudio = true;
     this.active = { audioinput: 'default', audiooutput: 'default' };
     this.localParticipant = {
-      async createTracks() { return [{ stop() { lk.tracksStopped += 1; } }]; },
-      async setMicrophoneEnabled(on) { if (on && lk.refuseMic) throw new Error('NotAllowedError'); if (on) await this.createTracks({ audio: true }); lk.mic = on; if (on) lk.micEverOn = true; },
+      async createTracks() { await lk.prompt; return [{ isMuted: false, stop() { lk.tracksStopped += 1; }, async mute() { this.isMuted = true; lk.tracksMuted += 1; } }]; },
+      async setMicrophoneEnabled(on) { if (on && lk.refuseMic) throw new Error('NotAllowedError'); const tracks = on ? await this.createTracks({ audio: true }) : []; lk.mic = tracks.some(track => !track.isMuted); if (lk.mic) lk.micEverOn = true; },
       async publishData(bytes, { topic }) { lk.sent.push([topic, JSON.parse(new TextDecoder().decode(bytes))]); },
       getTrackPublication() { return undefined; },
     };
@@ -49,18 +49,21 @@ export class Room {
 
 /**
  * Serves the fake module in place of Vite's pre-bundled livekit-client. With `hold`, LiveKit's connect waits
- * until the test calls `window.__lk.open()`.
+ * until the test calls `window.__lk.open()`. With `prompt`, the browser's microphone question stays open until
+ * `window.__lk.allowMic()`.
  */
-export async function installFakeLiveKit(page: Page, { hold = false } = {}) {
-  await page.addInitScript(holdConnect => {
+export async function installFakeLiveKit(page: Page, { hold = false, prompt = false } = {}) {
+  await page.addInitScript(([holdConnect, holdMic]) => {
     let release = () => {};
     const gate = holdConnect ? new Promise<void>(resolve => { release = resolve; }) : Promise.resolve();
+    let allowMic = () => {};
+    const answered = holdMic ? new Promise<void>(resolve => { allowMic = resolve; }) : Promise.resolve();
     const devices = [
       { deviceId: 'mic-1', label: 'Built-in microphone', kind: 'audioinput' }, { deviceId: 'mic-2', label: 'USB headset', kind: 'audioinput' },
       { deviceId: 'spk-1', label: 'Speakers', kind: 'audiooutput' }, { deviceId: 'spk-2', label: 'Headphones', kind: 'audiooutput' },
     ];
-    Object.assign(window, { __lk: { rooms: [], connected: 0, mic: false, micEverOn: false, tracksStopped: 0, gate, open: () => release(), devices, switched: [], volumes: [], sent: [] } });
-  }, hold);
+    Object.assign(window, { __lk: { rooms: [], connected: 0, mic: false, micEverOn: false, tracksStopped: 0, tracksMuted: 0, gate, open: () => release(), prompt: answered, allowMic: () => allowMic(), devices, switched: [], volumes: [], sent: [] } });
+  }, [hold, prompt]);
   await page.route('**/node_modules/.vite/deps/livekit-client.js*', route =>
     route.fulfill({ contentType: 'text/javascript', body: fakeModule }));
 }

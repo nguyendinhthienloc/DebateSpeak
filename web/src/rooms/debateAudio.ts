@@ -155,7 +155,11 @@ function liveKitAudio(): DebateAudio {
       const createTracks = me.createTracks.bind(me);
       me.createTracks = async options => {
         const tracks = await createTracks(options);
-        if (!closed) return tracks;
+        if (!closed) {
+          // LiveKit forgets a mute pressed more than 10 s before the microphone is allowed.
+          if (muted) await Promise.all(tracks.map(track => track.mute()));
+          return tracks;
+        }
         tracks.forEach(track => track.stop());
         throw new Error('The debate is over');
       };
