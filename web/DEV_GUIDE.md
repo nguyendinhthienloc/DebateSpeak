@@ -220,6 +220,7 @@ $env:APP_JWT_SECRET="<any random string of 32+ characters>"
 
 Wait for `Started AuthifyApplication`, then open
 `http://localhost:8000/api/v1/health`. Needs JDK 17+ (`java -version`).
+Without `APP_JWT_SECRET` (or `JWT_SECRET`) the API does not start.
 
 **Terminal 2, frontend:** add this line to `.env` in your repository root (copy
 `.env.example` if there is none; never commit `.env`), then from `web/` run

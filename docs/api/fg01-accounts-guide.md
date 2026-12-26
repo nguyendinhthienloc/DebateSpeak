@@ -78,7 +78,7 @@ Response shapes the frontend validates are the type guards in
 | `VITE_API_BASE_URL` | repo-root `.env`, read by `web/` | e.g. `http://localhost:8000/api/v1`. Restart Vite after changing it. |
 | `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | API environment | JDBC URL, e.g. `jdbc:postgresql://localhost:5432/debatespeak` to match `docker-compose.yml`. |
 | `FRONTEND_URL` | API environment | Exact web origin for CORS and the Origin check; default `http://localhost:5173`. |
-| `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_SECONDS` | API environment | Must not be committed. Architecture says 15-minute access tokens. |
+| `JWT_SECRET` or `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_SECONDS` | API environment | Must not be committed. `JWT_SECRET` is used first. The API does not start without a key of at least 32 characters. Architecture says 15-minute access tokens. |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | API environment | SMTP sender for codes. Must not be committed. |
 
 ## 3. Tokens and sessions

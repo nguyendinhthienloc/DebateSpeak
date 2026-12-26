@@ -20,10 +20,13 @@ public class JwtService {
     private final long expirationSeconds;
 
     public JwtService(
-            @Value("${JWT_SECRET:default-dev-secret-key-at-least-32-bytes-long!}") String secret,
+            @Value("${JWT_SECRET:${APP_JWT_SECRET:}}") String secret,
             @Value("${ACCESS_TOKEN_EXPIRE_SECONDS:900}") long expirationSeconds
     ) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32)
+            throw new IllegalStateException("Set JWT_SECRET (or APP_JWT_SECRET) to a random value of at least 32 characters");
+        this.key = Keys.hmacShaKeyFor(bytes);
         this.expirationSeconds = expirationSeconds;
     }
 
