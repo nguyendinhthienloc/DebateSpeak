@@ -105,7 +105,8 @@ public class TranscriptionService {
         Instant now = Instant.now();
         var candidates = new ArrayList<>(rooms.findByStatus("LIVE"));
         candidates.addAll(rooms.findByStatusAndEndedAtAfter("ENDED", now.minus(LAST_LINES)));
-        var current = candidates.stream().flatMap(r -> eligible(r, now).stream()).toList();
+        // A room that ends between the two queries is in both.
+        var current = candidates.stream().distinct().flatMap(r -> eligible(r, now).stream()).toList();
         latest = new Poll(now, current.stream().map(Assignment::room_id)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet()), Set.copyOf(interrupted));
         return current;

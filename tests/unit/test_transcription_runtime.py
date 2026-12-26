@@ -187,11 +187,13 @@ async def test_no_room_starts_from_an_old_snapshot(monkeypatch, room):
 class OpenMicrophone:
     """A LiveKit audio stream that gives one frame, then waits until it is closed."""
 
+    sound = bytes(1024)
+
     def __init__(self, *args, **kwargs):
         from types import SimpleNamespace
 
         self.items = asyncio.Queue()
-        frame = SimpleNamespace(data=bytes(1024))
+        frame = SimpleNamespace(data=self.sound)
         self.items.put_nowait(SimpleNamespace(frame=frame))
 
     def __aiter__(self):
@@ -207,8 +209,8 @@ class OpenMicrophone:
         self.items.put_nowait(None)
 
 
-async def run_agent(monkeypatch, room, process_live, **options):
-    """Run the real room agent against a stand-in LiveKit room with one microphone."""
+async def run_agent(monkeypatch, room, process_live, *, microphones=1, **options):
+    """Run the real room agent against a stand-in LiveKit room."""
     from dataclasses import replace
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
@@ -225,12 +227,15 @@ async def run_agent(monkeypatch, room, process_live, **options):
     fake.remote_participants = {}
     fake.disconnect = AsyncMock()
 
+    fake.local_participant.publish_data = AsyncMock()
+
     async def connect(*args):
-        handlers["track_subscribed"](
-            SimpleNamespace(kind=rtc.TrackKind.KIND_AUDIO, sid="mic"),
-            SimpleNamespace(source=rtc.TrackSource.SOURCE_MICROPHONE),
-            SimpleNamespace(identity=next(iter(assignment.identities))),
-        )
+        for speaker in list(assignment.identities)[:microphones]:
+            handlers["track_subscribed"](
+                SimpleNamespace(kind=rtc.TrackKind.KIND_AUDIO, sid="mic " + speaker),
+                SimpleNamespace(source=rtc.TrackSource.SOURCE_MICROPHONE),
+                SimpleNamespace(identity=speaker),
+            )
 
     fake.connect = connect
     monkeypatch.setattr(rtc, "Room", lambda: fake)
@@ -248,9 +253,11 @@ async def run_agent(monkeypatch, room, process_live, **options):
                 livekit_api_key=uuid4().hex,
                 livekit_api_secret=uuid4().hex,
             ),
-            primary_adapter=Mock(live_streaming=True),
-            transcript_sink=Mock(),
-            **options,
+            **{
+                "primary_adapter": Mock(live_streaming=True),
+                "transcript_sink": Mock(),
+                **options,
+            },
         ),
         timeout=4,
     )
@@ -276,6 +283,47 @@ async def test_a_room_job_ends_when_it_needs_a_restart(monkeypatch, room):
         self.needs_restart.set()
 
     await run_agent(monkeypatch, room, process_live)
+
+
+@pytest.mark.asyncio
+async def test_a_restart_lets_the_other_microphone_finish(monkeypatch, room):
+    first, second = (speaker["user_id"] for speaker in room["speakers"])
+    finished = []
+
+    async def process_live(self, speaker, stance, sid, chunks, now_ms):
+        if speaker == first:
+            await asyncio.sleep(0.02)
+            self.needs_restart.set()  # Its line came just after the end.
+            return
+        async for _ in chunks:
+            pass
+        await asyncio.sleep(0.05)  # The provider writes its last line.
+        finished.append(speaker)
+
+    await run_agent(monkeypatch, room, process_live, microphones=2)
+    assert finished == [second]
+
+
+@pytest.mark.asyncio
+async def test_a_buffered_line_that_cannot_be_saved_restarts_the_room_job(
+    monkeypatch, room
+):
+    from unittest.mock import AsyncMock, Mock
+
+    from app.adapters.stt import STTEvent
+
+    async def heard():
+        yield STTEvent(text="hello", is_final=True, words=[], confidence=None)
+
+    stream = Mock(send_audio=AsyncMock(), close=AsyncMock(), events=heard)
+    adapter = Mock(live_streaming=False, open_stream=AsyncMock(return_value=stream))
+    sink = Mock(save_final_segment=AsyncMock(side_effect=ConnectionError("offline")))
+    # Four seconds of a loud tone: one full window.
+    monkeypatch.setattr(OpenMicrophone, "sound", b"\x00\x10" * 64_000)
+    await run_agent(
+        monkeypatch, room, None, primary_adapter=adapter, transcript_sink=sink
+    )
+    sink.save_final_segment.assert_awaited_once()
 
 
 @pytest.mark.asyncio

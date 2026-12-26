@@ -674,3 +674,51 @@ async def test_an_installed_fallback_starts_with_the_sound_that_was_not_sent():
     )
     assert await _speak(session, _Microphone(20)) == {"hello": 60_000}
     assert session.interrupted == set()
+
+
+class _SlowSink(InMemoryTranscriptSink):
+    """Answers late, before and after the line is stored."""
+
+    async def save_final_segment(self, segment):
+        await asyncio.sleep(0.01)
+        await super().save_final_segment(segment)
+        await asyncio.sleep(0.01)
+
+
+@pytest.mark.asyncio
+async def test_lines_on_their_way_to_the_api_survive_a_dropped_stream(quick_reconnect):
+    sink = _SlowSink()
+    session = _live_session(_FlakySTT(5), sink)
+    lines = await _speak(session, _Microphone(40))
+    assert set(lines) == {str(1000 + i) for i in range(40) if i != 5}
+    assert [line.seq for line in sink.segments] == list(range(1, 40))
+    assert not session.needs_restart.is_set()
+
+
+@pytest.mark.asyncio
+async def test_lines_on_their_way_to_the_api_survive_a_failed_close():
+    class Stream(_FlakyStream):
+        async def close(self):
+            await super().close()
+            raise ConnectionError("already closed")
+
+    class Adapter(_FlakySTT):
+        async def open_stream(self, **kwargs):
+            return Stream(self, 10_000)
+
+    lines = await _speak(_live_session(Adapter(), _SlowSink()), _Microphone(20))
+    assert len(lines) == 20
+
+
+@pytest.mark.asyncio
+async def test_a_fallback_line_that_cannot_be_saved_restarts_the_room_job():
+    class Refusing(InMemoryTranscriptSink):
+        async def save_final_segment(self, segment):
+            raise ConnectionError("API offline")
+
+    session = _live_session(_FlakySTT(ConnectionError("refused")), Refusing())
+    session.pipeline.fallback_adapter = _ScriptedSTTAdapter(
+        [STTEvent(text="hello", is_final=True, words=[], confidence=None)]
+    )
+    await _speak(session, _Microphone(20))
+    assert session.needs_restart.is_set()

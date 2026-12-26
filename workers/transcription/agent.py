@@ -36,7 +36,7 @@ BYTES_PER_MS = 32  # 16 kHz, 16 bit, one channel
 RECONNECT_DELAYS_S = (0.5, 1.0, 2.0, 5.0)
 RECONNECT_BUFFER_MS = 5000
 FINISH_S = 5
-LAST_LINES_S = 6  # For the last lines of all microphones after a normal end.
+LAST_LINES_S = 6  # For the last lines of all microphones when a room job ends.
 ROOM_FAULT = "room"  # Marks a room that the worker could not join.
 
 TranscriptHealth = Literal["ACTIVE", "PARTIAL", "UNAVAILABLE"]
@@ -196,6 +196,14 @@ class TranscriptionRoomSession:
             await consumer
             self._tasks.pop(track_sid, None)
 
+    async def deliver(self, segment: SpeakerTranscriptSegment) -> None:
+        try:
+            await self.publisher.handle_segment(segment)
+        except Exception as exc:
+            raise _DeliveryError(type(exc).__name__) from exc
+        if segment.is_final and segment.text.strip():
+            self._persisted_any = True
+
     async def process_live(
         self,
         speaker: str,
@@ -248,12 +256,17 @@ class TranscriptionRoomSession:
                     confidence=event.confidence,
                     words=words,
                 )
-                try:
-                    await self.publisher.handle_segment(segment)
-                except Exception as exc:
-                    raise _DeliveryError(type(exc).__name__) from exc
-                if event.is_final and event.text.strip():
-                    self._persisted_any = True
+                await self.deliver(segment)
+
+        async def settle():
+            """After a provider failure, let the lines it already sent be saved."""
+            if reader is None:
+                return
+            await asyncio.wait({reader}, timeout=FINISH_S)
+            if not reader.done():
+                raise _DeliveryError("TimeoutError")
+            if isinstance(reader.exception(), _DeliveryError):
+                raise reader.exception()
 
         def attach(opened):
             nonlocal stream, reader, sent_ms
@@ -309,6 +322,7 @@ class TranscriptionRoomSession:
                     logger.warning(
                         "Live recognition interrupted (%s)", type(exc).__name__
                     )
+                    await settle()
                     await detach()
                     if self.pipeline.fallback_adapter is not None:
                         self.interrupted.discard(sid)
@@ -332,12 +346,16 @@ class TranscriptionRoomSession:
                 if not waiting:
                     return
                 attach(await asyncio.wait_for(asyncio.shield(opening), FINISH_S))
-            await send_frames()
-            if waiting and vad.push_pcm16(
-                bytes(waiting) + bytes(FRAME_BYTES - len(waiting))
-            ):
-                await stream.send_audio(bytes(waiting))
-            await stream.close()
+            try:
+                await send_frames()
+                if waiting and vad.push_pcm16(
+                    bytes(waiting) + bytes(FRAME_BYTES - len(waiting))
+                ):
+                    await stream.send_audio(bytes(waiting))
+                await stream.close()
+            except Exception:
+                await settle()
+                raise
             await asyncio.wait_for(reader, FINISH_S)
         except _DeliveryError as exc:
             # The API may hold other sequence numbers now. A new job asks for them.
@@ -415,7 +433,7 @@ class TranscriptionRoomSession:
                             )
                             for w in seg.words
                         ]
-                        await self.publisher.handle_segment(
+                        await self.deliver(
                             seg.model_copy(
                                 update={
                                     "words": words,
@@ -424,8 +442,6 @@ class TranscriptionRoomSession:
                                 }
                             )
                         )
-                        if seg.is_final and seg.text.strip():
-                            self._persisted_any = True
                     break
                 else:
                     self._failed_tracks.add(sid)
@@ -510,6 +526,7 @@ async def run_livekit_room_agent(
     origin = loop.time() - elapsed_ms / 1000
     pumps: dict[str, asyncio.Task] = {}
     streams: set[rtc.AudioStream] = set()
+    finishing = asyncio.Event()
 
     def permitted(pub, participant):
         return (
@@ -526,6 +543,8 @@ async def run_livekit_room_agent(
         return int((loop.time() - origin) * 1000)
 
     async def pump(track, speaker):
+        if finishing.is_set():
+            return
         stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1, capacity=500)
         streams.add(stream)
         chunks = (bytes(event.frame.data) async for event in stream)
@@ -541,6 +560,7 @@ async def run_livekit_room_agent(
 
     async def finish():
         """Stop listening. Each microphone then ends as when its track ends."""
+        finishing.set()
         closing = [stream.aclose() for stream in streams]
         await asyncio.gather(*closing, return_exceptions=True)
         await asyncio.gather(*pumps.values(), return_exceptions=True)
@@ -549,7 +569,7 @@ async def run_livekit_room_agent(
     def subscribed(track, pub, participant):
         if not permitted(pub, participant) or track.kind != rtc.TrackKind.KIND_AUDIO:
             return
-        if stop_event and stop_event.is_set():
+        if finishing.is_set():
             return
         speaker = participant.identity
         previous = pumps.get(speaker)
@@ -564,6 +584,8 @@ async def run_livekit_room_agent(
             except Exception as exc:
                 session._failed_tracks.add(track.sid)
                 logger.error("Microphone transcription failed (%s)", type(exc).__name__)
+                if isinstance(exc, _DeliveryError):
+                    session.needs_restart.set()
 
         pumps[speaker] = asyncio.create_task(replace())
 
@@ -581,7 +603,7 @@ async def run_livekit_room_agent(
         if stop_event:
             waiters.append(asyncio.create_task(stop_event.wait()))
         await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
-        if stop_event and stop_event.is_set():
+        if session.needs_restart.is_set() or (stop_event and stop_event.is_set()):
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(finish(), LAST_LINES_S)
     finally:

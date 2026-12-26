@@ -177,6 +177,15 @@ class SpeechIntegrationTests {
         call("/internal/rooms/" + id + "/transcript/segments", KEY, spoken(1, 1_000), 200);
     }
 
+    @Test void aRoomThatEndsDuringThePollIsNamedOnce() {
+        ready("VOICE");
+        // The end commits between the two queries. Both then give the same loaded room.
+        var room = List.of(rooms.findById(id).orElseThrow());
+        var changing = org.mockito.Mockito.mock(RoomRepository.class, call -> room);
+        var api = new TranscriptionService(changing, participants, sessions, lines, users, topics, mapper);
+        assertThat(api.assignments(Set.of())).hasSize(1);
+    }
+
     @Autowired RoomParticipantRepository participants;
     @Autowired TopicRepository topics;
 
