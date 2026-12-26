@@ -149,6 +149,28 @@ async def test_partial_output_cannot_be_promoted_to_successful_final_report(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "rejected_speaker, expected",
+    [("learner-a", "succeeded"), ("learner-b", "partial")],
+)
+async def test_rejected_notes_only_hide_a_speaker_with_no_accepted_note(
+    rejected_speaker, expected
+):
+    output = {
+        "feedback": [{"speaker_id": "learner-a"}],
+        "rejected_count": 1,
+        "rejections": [
+            {"component": "feedback", "expected_speaker_id": rejected_speaker}
+        ],
+    }
+    pipeline = FaultInjectedPipeline(outputs={"language": output})
+    await pipeline.submit("rejected-job", valid_request())
+    result = await pipeline.run("rejected-job")
+    assert result["stages"]["language"]["status"] == expected
+    assert pipeline.calls["report"] == (1 if expected == "succeeded" else 0)
+
+
+@pytest.mark.asyncio
 async def test_unavailable_fact_check_blocks_report_instead_of_inventing_evidence():
     pipeline = FaultInjectedPipeline(
         outputs={"fact_check": {"available": False, "results": []}}
