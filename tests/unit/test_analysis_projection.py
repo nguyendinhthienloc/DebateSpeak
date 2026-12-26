@@ -312,10 +312,14 @@ async def test_judge_rejects_fabricated_numeric_fluency_without_real_speech_metr
 
 @pytest.mark.asyncio
 async def test_language_dimension_cannot_penalize_unclear_source_words():
-    with pytest.raises(GroundingError):
-        await judge_debate(
-            request(unclear_spans={"sA": [(0, 6)]}), ScriptedLLM(structured_output)
-        )
+    report = await judge_debate(
+        request(unclear_spans={"sA": [(0, 6)]}), ScriptedLLM(structured_output)
+    )
+    owner = next(s.speaker_id for s in request().segments if s.segment_id == "sA")
+    unclear = next(s for s in report.speakers if s.speaker_id == owner)
+    language = {"GRAMMAR", "VOCABULARY", "CLARITY"}
+    assert all(d.score is None for d in unclear.dimensions if d.name in language)
+    assert any(d.score is not None for d in unclear.dimensions)
 
 
 def test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians():
