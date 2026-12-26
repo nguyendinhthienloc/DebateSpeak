@@ -6,6 +6,7 @@ import org.debatespeak.authify.entity.*;
 import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.exception.ValidationException;
 import org.debatespeak.authify.repository.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,12 @@ public class AuthService {
     private final EmailService emailService;
     private final DebatePrivacy privacy;
 
+    // Development only. An empty password means that the built-in account is not created.
+    @Value("${SEED_LEARNER_PASSWORD:}")
+    private String seedLearnerPassword;
+    @Value("${SEED_ADMIN_PASSWORD:}")
+    private String seedAdminPassword;
+
     public AuthService(
             UserRepository userRepository,
             AuthSessionRepository sessionRepository,
@@ -61,11 +68,12 @@ public class AuthService {
 
     @PostConstruct
     public void initMockData() {
-        if (!userRepository.existsByEmail("learner@example.com")) {
+        if (!seedLearnerPassword.isBlank() && !userRepository.existsByEmail("learner@example.com")) {
+            validatePassword(seedLearnerPassword);
             UserEntity learner = new UserEntity();
             learner.setId(UUID.fromString("d817b684-08e9-49c0-806a-a045fb7f060c"));
             learner.setEmail("learner@example.com");
-            learner.setPasswordHash(encodePassword("Password123456"));
+            learner.setPasswordHash(encodePassword(seedLearnerPassword));
             learner.setDisplayName("Linh");
             learner.setCefrLevel("B1");
             learner.setRole("LEARNER");
@@ -77,11 +85,12 @@ public class AuthService {
             userRepository.save(learner);
         }
 
-        if (!userRepository.existsByEmail("admin@debatespeak.org")) {
+        if (!seedAdminPassword.isBlank() && !userRepository.existsByEmail("admin@debatespeak.org")) {
+            validatePassword(seedAdminPassword);
             UserEntity admin = new UserEntity();
             admin.setId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
             admin.setEmail("admin@debatespeak.org");
-            admin.setPasswordHash(encodePassword("AdminPassword123"));
+            admin.setPasswordHash(encodePassword(seedAdminPassword));
             admin.setDisplayName("System Admin");
             admin.setCefrLevel("C1");
             admin.setRole("ADMIN");
