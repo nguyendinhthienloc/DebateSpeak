@@ -21,6 +21,19 @@
 - Web tests: from `web`, `npx playwright test <file>`. **Stop the demo's web container first.** Playwright reuses whatever answers on port 5173, so it would test the old build.
 - Before each pull request: the whole suite of every part it touches, `npm run lint` and `npm run build` in `web`, and `ruff check .`
 
+## Status, 26 December 2026
+
+Tasks 1 to 5 are done on `feature/SCRUM-xx-account-limits` (Task 1) and `feature/SCRUM-xx-live-audio` (Tasks 2 to 5, built on the first). One independent review found five more faults; they are fixed on the second branch. Task 4 still needs the check with two real people and the real speech service.
+
+Small points left from the review:
+
+- Two code requests at the same moment can leave two working codes. Call `consumeAll` after a successful code too.
+- Someone who knows an email can also use up its five code requests per hour. The auth contract names only the sign-in block.
+- `AttemptLimiter` checks its whole map on every call above 10,000 entries. Clean it at most once a minute.
+- Update the API before the speech worker: a new worker with an old API transcribes nothing. The worker README should say so.
+- Spec 008 says a line is tried three times. A 4xx answer is not tried again.
+- `process_live` is long. Split it when it is next changed.
+
 ## Branches and order
 
 | Order | Branch (`feature/SCRUM-<nn>-…`) | Tasks | Areas |
@@ -53,11 +66,11 @@ Create the Jira issues first and use their numbers. Tasks 1 to 5 should be in be
 **Interfaces:**
 - Produces: `boolean AttemptLimiter.allow(String key, int limit, Duration window, Instant now)`, `void clear(String key)`; column `auth_codes.failed_attempts` (nullable integer, null means 0).
 
-- [ ] **Step 1: Write the limits in the auth contract**
+- [x] **Step 1: Write the limits in the auth contract**
 
   5 wrong tries end a code. Only the newest code works. 5 code requests per email per hour, for each purpose. 10 wrong passwords per email in 15 minutes. Over a limit: 429 with code `slow_down`, the same for known and unknown emails.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
   Set the class up like `PostDebateTests` (random port, H2). Replace the mail service with `@MockitoBean EmailService` and read codes from `sendPasswordResetCode`. The helpers `reset`, `forgot` and `login` call the real endpoints and return the status code; `requestReset` returns the code that was mailed.
 
@@ -86,13 +99,13 @@ Create the Jira issues first and use their numbers. Tasks 1 to 5 should be in be
 }
 ```
 
-- [ ] **Step 3: Run them.** `./mvnw -o -B test -Dtest=AccountLimitTests`. Expected: all four fail.
-- [ ] **Step 4: Implement `AttemptLimiter`** as a `@Component` with an in-memory map. One API process runs, so this is enough. Drop expired keys when the map passes 10,000.
-- [ ] **Step 5: Count failures on the code.** In `consumeValidCode`, load the row through a new locked query, add 1 to `failed_attempts` on a wrong code, and set `consumed_at` at 5. `resetPassword` and `verifyEmail` need `@Transactional(noRollbackFor = ResponseStatusException.class)`.
-- [ ] **Step 6: Make older codes useless.** `issueCode` sets `consumed_at` on every open code for that email and purpose before it saves the new one.
-- [ ] **Step 7: Use the limiter** in `login` (clear the key after a correct password), `forgotPassword` and `resendVerification`.
-- [ ] **Step 8: Run the class again, then the whole backend suite.** Expected: all pass.
-- [ ] **Step 9: Commit** `fix(auth): limit guesses on codes and passwords`
+- [x] **Step 3: Run them.** `./mvnw -o -B test -Dtest=AccountLimitTests`. Expected: all four fail.
+- [x] **Step 4: Implement `AttemptLimiter`** as a `@Component` with an in-memory map. One API process runs, so this is enough. Drop expired keys when the map passes 10,000.
+- [x] **Step 5: Count failures on the code.** In `consumeValidCode`, load the row through a new locked query, add 1 to `failed_attempts` on a wrong code, and set `consumed_at` at 5. `resetPassword` and `verifyEmail` need `@Transactional(noRollbackFor = ResponseStatusException.class)`.
+- [x] **Step 6: Make older codes useless.** `issueCode` sets `consumed_at` on every open code for that email and purpose before it saves the new one.
+- [x] **Step 7: Use the limiter** in `login` (clear the key after a correct password), `forgotPassword` and `resendVerification`.
+- [x] **Step 8: Run the class again, then the whole backend suite.** Expected: all pass.
+- [x] **Step 9: Commit** `fix(auth): limit guesses on codes and passwords`
 
 ---
 
@@ -106,8 +119,8 @@ Create the Jira issues first and use their numbers. Tasks 1 to 5 should be in be
 - Produces (JSON and Java): `Assignment(UUID room_id, UUID session_id, String status, long elapsed_ms, List<Speaker> speakers)`. `elapsed_ms` is the time since `started_at` when the API answered. Sending a length, not a time of day, avoids trouble when two clocks differ.
 - Produces (Python): `Assignment.elapsed_ms: int`; `run_livekit_room_agent(..., elapsed_ms: int)`; `SNAPSHOT_GRACE_S = 5.0`.
 
-- [ ] **Step 1: Update the architecture spec and the worker README.** After a network error, a timeout or a 5xx answer, the worker keeps its rooms for up to 5 seconds. A valid answer without the room, a 4xx answer or a malformed answer stops the room at once. The API still refuses lines it does not allow.
-- [ ] **Step 2: Write the failing tests.** Add `elapsed_ms=0` to the `room` fixture.
+- [x] **Step 1: Update the architecture spec and the worker README.** After a network error, a timeout or a 5xx answer, the worker keeps its rooms for up to 5 seconds. A valid answer without the room, a 4xx answer or a malformed answer stops the room at once. The API still refuses lines it does not allow.
+- [x] **Step 2: Write the failing tests.** Add `elapsed_ms=0` to the `room` fixture.
 
 ```python
 async def test_one_failed_poll_keeps_the_room(monkeypatch, room):
@@ -126,10 +139,10 @@ async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
 
   Keep `test_snapshot_loss_cancels_room`, with `SNAPSHOT_GRACE_S` set to 0 in it. In `SpeechIntegrationTests.consentAndAccess`, assert that `elapsed_ms` is between 3,000 and 10,000 for a room started 3 seconds ago.
 
-- [ ] **Step 3: Run them.** Expected: the new tests fail.
-- [ ] **Step 4: Implement.** Raise the poll timeout from 1 to 3 seconds. In `supervise`, keep the last good `wanted` while less than `SNAPSHOT_GRACE_S` has passed since it arrived. In the agent, `origin = loop.time() - elapsed_ms / 1000`.
-- [ ] **Step 5: Run both test files.** Expected: pass.
-- [ ] **Step 6: Commit** `fix(captions): keep rooms through a failed poll and time lines from the debate start`
+- [x] **Step 3: Run them.** Expected: the new tests fail.
+- [x] **Step 4: Implement.** Raise the poll timeout from 1 to 3 seconds. In `supervise`, keep the last good `wanted` while less than `SNAPSHOT_GRACE_S` has passed since it arrived. In the agent, `origin = loop.time() - elapsed_ms / 1000`.
+- [x] **Step 5: Run both test files.** Expected: pass.
+- [x] **Step 6: Commit** `fix(captions): keep rooms through a failed poll and time lines from the debate start`
 
 ---
 
@@ -143,8 +156,8 @@ async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
 - Consumes: `origin` from Task 2.
 - Produces: `process_live(speaker, stance, sid, chunks, now_ms: Callable[[], int])`, replacing `offset_ms`; `RECONNECT_DELAYS_S = (0.5, 1.0, 2.0, 5.0)`, the last value repeats; `GET /internal/transcription/rooms?interrupted=<room id>` (repeatable); `TranscriptionService.assignments(Set<UUID> interrupted)`.
 
-- [ ] **Step 1: Update spec 008:** the worker reconnects until the room ends, never sends the same audio twice, and reports the room as interrupted meanwhile.
-- [ ] **Step 2: Write the failing tests** with a scripted adapter:
+- [x] **Step 1: Update spec 008:** the worker reconnects until the room ends, never sends the same audio twice, and reports the room as interrupted meanwhile.
+- [x] **Step 2: Write the failing tests** with a scripted adapter:
 
 ```python
 async def test_a_dropped_stream_is_reopened_and_later_speech_is_saved():
@@ -165,8 +178,8 @@ async def test_a_line_that_cannot_be_saved_restarts_the_room_job():
 
   In Java: when a room is in `interrupted`, its snapshot has `captions: "UNAVAILABLE"`; the next poll without it gives `"ON"`.
 
-- [ ] **Step 3: Run them.** Expected: fail.
-- [ ] **Step 4: Implement the reconnect.** The audio queue holds only 5 seconds, so keep reading it while disconnected:
+- [x] **Step 3: Run them.** Expected: fail.
+- [x] **Step 4: Implement the reconnect.** The audio queue holds only 5 seconds, so keep reading it while disconnected:
 
 ```text
 stream = none; connecting = open_stream task
@@ -181,9 +194,9 @@ for chunk in chunks:
 
   Word times are `offset` plus the provider's time, with a new `offset` for each stream.
 
-- [ ] **Step 5: Handle a line that cannot be saved.** Set `session.needs_restart` and let the room job end. The next poll starts it again with the right `next_seq` from the API. Without this, the API refuses every later line from that speaker.
-- [ ] **Step 6: Run both test files.** Expected: pass.
-- [ ] **Step 7: Commit** `fix(captions): reconnect after the speech service drops`
+- [x] **Step 5: Handle a line that cannot be saved.** Set `session.needs_restart` and let the room job end. The next poll starts it again with the right `next_seq` from the API. Without this, the API refuses every later line from that speaker.
+- [x] **Step 6: Run both test files.** Expected: pass.
+- [x] **Step 7: Commit** `fix(captions): reconnect after the speech service drops`
 
 ---
 
@@ -199,8 +212,8 @@ Uses decision 1.
 - Consumes: `Assignment` from Task 2.
 - Produces: assignment `status` is `"LIVE"` or `"ENDING"`. A room is `ENDING` for 8 seconds after a normal end (`TIMER`, `MANUAL`, `CONCEDED`, `DISCONNECT`). `List<RoomEntity> findByStatusAndEndedAtAfter(String status, Instant after)`.
 
-- [ ] **Step 1: Make both specs agree:** on a normal end the worker stops listening, lets the provider finish, and has up to 5 seconds to save. On `MODERATED`, or when the room is missing from the answer, it stops at once without saving.
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Make both specs agree:** on a normal end the worker stops listening, lets the provider finish, and has up to 5 seconds to save. On `MODERATED`, or when the room is missing from the answer, it stops at once without saving.
+- [x] **Step 2: Write the failing tests.**
 
 ```java
 @Test void aLineSpokenBeforeTheEndIsSavedJustAfterIt()     // End, then ingest at_ms before ended_at: 200
@@ -215,12 +228,12 @@ async def test_an_ending_room_finishes_its_stream_and_is_not_started_again():
     assert launches == 1
 ```
 
-- [ ] **Step 3: Run them.** Expected: fail.
-- [ ] **Step 4: API.** `eligible` also returns `ENDING` rooms, including a room that is still `LIVE` in the database but past its time. `ingest` refuses lines that start after the end. `sendPending` leaves a voice debate `PENDING` until 10 seconds after `ended_at`. The helper `finishedDebate()` in `PostDebateTests` must set `ended_at` 11 seconds back.
-- [ ] **Step 5: Worker.** Accept `ENDING` in `Assignment.authorized`. For such a room, never start a job; tell a running one to stop through `stop_event`. The agent then closes its audio streams, which ends the loop in `process_live` the normal way, and waits up to 6 seconds before cleaning up.
-- [ ] **Step 6: Run all four test files.** Expected: pass.
+- [x] **Step 3: Run them.** Expected: fail.
+- [x] **Step 4: API.** `eligible` also returns `ENDING` rooms, including a room that is still `LIVE` in the database but past its time. `ingest` refuses lines that start after the end. `sendPending` leaves a voice debate `PENDING` until 10 seconds after `ended_at`. The helper `finishedDebate()` in `PostDebateTests` must set `ended_at` 11 seconds back.
+- [x] **Step 5: Worker.** Accept `ENDING` in `Assignment.authorized`. For such a room, never start a job; tell a running one to stop through `stop_event`. The agent then closes its audio streams, which ends the loop in `process_live` the normal way, and waits up to 6 seconds before cleaning up.
+- [x] **Step 6: Run all four test files.** Expected: pass.
 - [ ] **Step 7: Check by hand** with two people: say a sentence, press End at once, and find it in the transcript.
-- [ ] **Step 8: Commit** `fix(captions): save the last sentence after a normal end`
+- [x] **Step 8: Commit** `fix(captions): save the last sentence after a normal end`
 
 ---
 
@@ -230,8 +243,8 @@ async def test_an_ending_room_finishes_its_stream_and_is_not_started_again():
 - Modify: `web/src/rooms/debateAudio.ts` (the `createTracks` wrapper in `connect`), `web/tests/helpers/fakeLiveKit.ts`
 - Test: `web/tests/room-audio.spec.ts`
 
-- [ ] **Step 1: Extend the fake.** Its tracks get `mute()`, which adds 1 to `window.__lk.tracksMuted`. `createTracks` waits for `window.__lk.prompt` when a test sets it.
-- [ ] **Step 2: Write the failing test.**
+- [x] **Step 1: Extend the fake.** Its tracks get `mute()`, which adds 1 to `window.__lk.tracksMuted`. `createTracks` waits for `window.__lk.prompt` when a test sets it.
+- [x] **Step 2: Write the failing test.**
 
 ```ts
 test('a microphone allowed after Mute is muted before it is published', async ({ page }) => {
@@ -241,11 +254,11 @@ test('a microphone allowed after Mute is muted before it is published', async ({
 });
 ```
 
-- [ ] **Step 3: Run it.** `npx playwright test tests/room-audio.spec.ts`. Expected: 0 instead of 1.
-- [ ] **Step 4: Implement.** In the wrapper, if `muted` is true when the tracks arrive, await `mute()` on each one before returning them. This also covers the turn mute, and no sound leaves before the mute.
-- [ ] **Step 5: Run the audio, turn-mute and speaking specs.** Expected: pass.
-- [ ] **Step 6: Check by hand** with a real browser and LiveKit: press Mute, wait 12 seconds, allow the microphone. The partner hears nothing. Then Unmute works.
-- [ ] **Step 7: Commit** `fix(room): keep the microphone muted when it is allowed late`
+- [x] **Step 3: Run it.** `npx playwright test tests/room-audio.spec.ts`. Expected: 0 instead of 1.
+- [x] **Step 4: Implement.** In the wrapper, if `muted` is true when the tracks arrive, await `mute()` on each one before returning them. This also covers the turn mute, and no sound leaves before the mute.
+- [x] **Step 5: Run the audio, turn-mute and speaking specs.** Expected: pass.
+- [x] **Step 6: Check by hand** with a real browser and LiveKit: press Mute, wait 12 seconds, allow the microphone. The partner hears nothing. Then Unmute works.
+- [x] **Step 7: Commit** `fix(room): keep the microphone muted when it is allowed late`
 
 ---
 
