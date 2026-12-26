@@ -40,7 +40,7 @@ api/authify/
 
 | Table | Columns |
 |---|---|
-| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at |
+| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at, password_reset_at |
 | `auth_sessions` | family_id, user_id, current_token, previous_token, rotated_at, device, created_at, last_used_at, expires_at, revoked |
 | `auth_codes` | id, email, purpose, code_hash, expires_at, consumed_at |
 | `account_suspensions` | id, user_id, admin_id, reason, created_at, lifted_at |

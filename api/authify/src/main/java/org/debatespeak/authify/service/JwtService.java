@@ -52,6 +52,11 @@ public class JwtService {
         }
     }
 
+    /** When a valid token was issued, in whole seconds. */
+    public Instant extractIssuedAt(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getIssuedAt().toInstant();
+    }
+
     public long getExpirationSeconds() {
         return expirationSeconds;
     }

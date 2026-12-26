@@ -895,7 +895,8 @@ CREATE TABLE users (
   role user_role NOT NULL DEFAULT 'LEARNER',
   is_suspended BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  deleted_at TIMESTAMPTZ
+  deleted_at TIMESTAMPTZ,
+  password_reset_at TIMESTAMPTZ -- access tokens issued earlier are refused
 );
 
 CREATE TABLE user_profiles (

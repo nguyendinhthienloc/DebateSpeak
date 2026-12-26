@@ -1,12 +1,15 @@
 package org.debatespeak.authify.service;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.debatespeak.authify.dto.*;
 import org.debatespeak.authify.entity.*;
 import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.exception.ValidationException;
 import org.debatespeak.authify.repository.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,7 @@ public class AuthService {
     private static final Set<String> VALID_CEFR = Set.of("A2", "B1", "B2", "C1");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final long REFRESH_DAYS = 7;
+    private static final long REFRESH_REUSE_SECONDS = 30;
     private static final long CODE_EXPIRE_MINUTES = 15;
     private static final int BCRYPT_MAX_INPUT_BYTES = 72;
     private static final int MAX_WRONG_CODES = 5;
@@ -46,6 +50,9 @@ public class AuthService {
     private final EmailService emailService;
     private final DebatePrivacy privacy;
     private final AttemptLimiter limiter;
+
+    @PersistenceContext
+    private EntityManager entities;
 
     // Development only. An empty password means that the built-in account is not created.
     @Value("${SEED_LEARNER_PASSWORD:}")
@@ -151,7 +158,11 @@ public class AuthService {
         newUser.setGoals(new ArrayList<>());
         newUser.setCreatedAt(Instant.now());
 
-        userRepository.save(newUser);
+        try {
+            userRepository.saveAndFlush(newUser);
+        } catch (DataIntegrityViolationException taken) { // Someone registered it a moment ago.
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        }
         issueCode(email, "VERIFY");
         return toUserResponse(newUser);
     }
@@ -169,7 +180,7 @@ public class AuthService {
         String tries = "SIGN_IN:" + email;
         limit(tries, SIGN_INS_PER_WINDOW, SIGN_IN_WINDOW);
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email).orElse(null);
         if (user == null || !passwordMatches(user, req.password())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong sign-in details");
         }
@@ -228,7 +239,7 @@ public class AuthService {
         String email = validateAndNormalizeEmail(req.email());
         String code = validateCodeFormat(req.code());
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email)
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code"));
 
         VerificationCodeEntity codeEntity = consumeValidCode(email, "VERIFY", code);
@@ -247,13 +258,14 @@ public class AuthService {
         String code = validateCodeFormat(req.code());
         validatePassword(req.password());
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email)
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired reset code"));
 
         VerificationCodeEntity codeEntity = consumeValidCode(email, "RESET", code);
         codeRepository.save(codeEntity);
 
         user.setPasswordHash(encodePassword(req.password()));
+        user.setPasswordResetAt(Instant.now());
         userRepository.save(user);
 
         revokeAllSessionsForUser(user.getId());
@@ -279,9 +291,9 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account unavailable");
         }
 
-        // Reuse grace window (10s)
+        // The browser gives up on a refresh after 15 s and asks again 5 s later.
         if (matchesRefreshSecret(parsed.secret(), session.getPreviousToken())
-                && session.getRotatedAt() != null && session.getRotatedAt().plusSeconds(10).isAfter(now)) {
+                && session.getRotatedAt() != null && session.getRotatedAt().plusSeconds(REFRESH_REUSE_SECONDS).isAfter(now)) {
             String nextSecret = jwtService.deriveRefreshSecret(
                     session.getFamilyId(), parsed.secret(), session.getRotatedAt());
             if (!matchesRefreshSecret(nextSecret, session.getCurrentToken())) {
@@ -335,11 +347,12 @@ public class AuthService {
     }
 
     @Transactional
-    public ProfileResponse updateProfile(UserEntity user, UpdateProfileRequest req) {
+    public ProfileResponse updateProfile(UserEntity caller, UpdateProfileRequest req) {
         if (req == null) throw new ValidationException("display_name", "Request body is required");
         if (req.email() != null || req.role() != null) {
             throw new ValidationException("email", "Email and role cannot be updated here");
         }
+        UserEntity user = lockedCaller(caller);
 
         if (req.displayName() != null) {
             if (req.displayName().isBlank()) throw new ValidationException("display_name", "Display name cannot be blank");
@@ -390,7 +403,8 @@ public class AuthService {
     }
 
     @Transactional
-    public StatusResponse deleteAccount(UserEntity user, DeleteAccountRequest req) {
+    public StatusResponse deleteAccount(UserEntity caller, DeleteAccountRequest req) {
+        UserEntity user = lockedCaller(caller);
         if (req == null || req.password() == null || !passwordMatches(user, req.password())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "invalid_password", "Wrong password");
         }
@@ -446,8 +460,7 @@ public class AuthService {
         if (reason.codePointCount(0, reason.length()) > 500) {
             throw new ValidationException("reason", "Suspension reason must be at most 500 characters");
         }
-        UserEntity target = userRepository.findById(targetId)
-                .filter(u -> u.getDeletedAt() == null)
+        UserEntity target = lockedUser(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         target.setSuspended(true);
@@ -467,8 +480,7 @@ public class AuthService {
 
     @Transactional
     public AdminUserResponse reactivateUser(UUID targetId) {
-        UserEntity target = userRepository.findById(targetId)
-                .filter(u -> u.getDeletedAt() == null)
+        UserEntity target = lockedUser(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         target.setSuspended(false);
@@ -497,7 +509,23 @@ public class AuthService {
         if (user == null || user.getDeletedAt() != null || user.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User unavailable");
         }
+        if (user.getPasswordResetAt() != null
+                && jwtService.extractIssuedAt(token).isBefore(user.getPasswordResetAt().truncatedTo(ChronoUnit.SECONDS))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "The password has changed");
+        }
         return user;
+    }
+
+    /** The user row as it is now, locked, so that an older copy cannot undo a suspension or a reset. */
+    private Optional<UserEntity> lockedUser(UUID id) {
+        var row = userRepository.findLockedById(id);
+        row.ifPresent(entities::refresh); // One web request keeps one session, which would return the copy it read earlier.
+        return row.filter(user -> user.getDeletedAt() == null);
+    }
+
+    private UserEntity lockedCaller(UserEntity caller) {
+        return lockedUser(caller.getId()).filter(user -> !user.isSuspended())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User unavailable"));
     }
 
     public UserEntity requireAdmin(String authHeader) {

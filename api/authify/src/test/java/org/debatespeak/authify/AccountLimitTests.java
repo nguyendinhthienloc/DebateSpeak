@@ -6,18 +6,23 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 
+import jakarta.persistence.EntityManagerFactory;
+import org.debatespeak.authify.dto.*;
 import org.debatespeak.authify.entity.UserEntity;
 import org.debatespeak.authify.repository.UserRepository;
-import org.debatespeak.authify.service.EmailService;
+import org.debatespeak.authify.service.*;
 import org.junit.jupiter.api.*;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.*;
 import tools.jackson.databind.ObjectMapper;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -34,13 +39,23 @@ class AccountLimitTests {
 
     @Autowired UserRepository users;
     @Autowired PasswordEncoder encoder;
+    @Autowired AuthService auth;
+    @Autowired JwtService jwt;
+    @Autowired EntityManagerFactory factory;
+    @Autowired PlatformTransactionManager transactions;
     @Autowired ObjectMapper mapper;
     @MockitoBean EmailService mail;
     @Value("${local.server.port}") int port;
     final HttpClient http = HttpClient.newHttpClient();
     String email;
+    UUID id;
 
     @BeforeEach void start() {
+        email = learner().getEmail();
+        id = users.findByEmailAndDeletedAtIsNull(email).orElseThrow().getId();
+    }
+
+    UserEntity learner() {
         var user = new UserEntity();
         user.setId(UUID.randomUUID());
         user.setEmail(user.getId() + "@example.test");
@@ -50,8 +65,7 @@ class AccountLimitTests {
         user.setRole("LEARNER");
         user.setEmailVerified(false);
         user.setCreatedAt(Instant.now());
-        users.save(user);
-        email = user.getEmail();
+        return users.save(user);
     }
 
     HttpResponse<String> post(String path, Map<String, ?> body) {
@@ -151,5 +165,100 @@ class AccountLimitTests {
         assertThat(login(email, OLD)).isEqualTo(200);
         for (int i = 0; i < 9; i++) assertThat(login(email, "wrong password 1")).isEqualTo(401);
         assertThat(login(email, OLD)).isEqualTo(200);
+    }
+
+    /** One database session for the whole request, as in the web layer: a user read early stays in use. */
+    void inOneRequest(Runnable work) {
+        var session = factory.createEntityManager();
+        TransactionSynchronizationManager.bindResource(factory, new EntityManagerHolder(session));
+        try {
+            work.run();
+        } finally {
+            TransactionSynchronizationManager.unbindResource(factory);
+            session.close();
+        }
+    }
+
+    static void inAnotherRequest(Runnable work) { CompletableFuture.runAsync(work).join(); }
+
+    static UpdateProfileRequest rename(String name) { return new UpdateProfileRequest(name, null, null, null, null, null); }
+
+    int me(String token) {
+        try {
+            return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/users/me"))
+                    .header("Authorization", "Bearer " + token).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+        } catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+
+    @Test void anOldProfileCopyCannotUndoASuspension() {
+        var admin = learner();
+        inOneRequest(() -> {
+            var old = users.findById(id).orElseThrow();
+            inAnotherRequest(() -> auth.suspendUser(admin, id, new SuspendRequest("test")));
+            assertThatThrownBy(() -> auth.updateProfile(old, rename("New name"))).hasMessageContaining("401");
+        });
+        assertThat(users.findById(id).orElseThrow().isSuspended()).isTrue();
+    }
+
+    @Test void anOldProfileCopyCannotUndoAPasswordReset() {
+        String code = requestReset(email);
+        inOneRequest(() -> {
+            var old = users.findById(id).orElseThrow();
+            inAnotherRequest(() -> assertThat(reset(email, code, NEW)).isEqualTo(200));
+            assertThat(auth.updateProfile(old, rename("New name")).displayName()).isEqualTo("New name");
+        });
+        assertThat(login(email, NEW)).isEqualTo(200);
+        assertThat(login(email, OLD)).isEqualTo(401);
+    }
+
+    @Test void theOldPasswordCannotDeleteTheAccountAfterAReset() {
+        String code = requestReset(email);
+        inOneRequest(() -> {
+            var old = users.findById(id).orElseThrow();
+            inAnotherRequest(() -> assertThat(reset(email, code, NEW)).isEqualTo(200));
+            assertThatThrownBy(() -> auth.deleteAccount(old, new DeleteAccountRequest(OLD))).hasMessageContaining("Wrong password");
+        });
+        assertThat(users.findById(id).orElseThrow().getDeletedAt()).isNull();
+    }
+
+    @Test void aSignInWaitsForAResetThatIsBeingSaved() throws Exception {
+        var signIn = new CompletableFuture<Integer>();
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var user = users.findById(id).orElseThrow();
+            user.setPasswordHash(encoder.encode(NEW));
+            users.saveAndFlush(user);
+            signIn.completeAsync(() -> login(email, OLD));
+            sleep(700);
+        });
+        assertThat(signIn.get(10, TimeUnit.SECONDS)).isEqualTo(401);
+    }
+
+    static void sleep(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException ex) { throw new IllegalStateException(ex); }
+    }
+
+    @Test void aTokenFromBeforeAResetIsRefused() {
+        String token = jwt.generateToken(users.findById(id).orElseThrow());
+        assertThat(me(token)).isEqualTo(200);
+        String code = requestReset(email);
+        sleep(1100); // Tokens carry whole seconds.
+        assertThat(reset(email, code, NEW)).isEqualTo(200);
+        assertThat(me(token)).isEqualTo(401);
+        assertThat(me(jwt.generateToken(users.findById(id).orElseThrow()))).isEqualTo(200);
+    }
+
+    @Test void aSecondRegistrationOfTheSameEmailIs409() throws Exception {
+        String wanted = UUID.randomUUID() + "@example.test";
+        var second = new CompletableFuture<Integer>();
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var first = users.findById(id).orElseThrow();
+            first.setEmail(wanted);
+            users.saveAndFlush(first); // Not committed yet, so the second registration cannot see it.
+            second.completeAsync(() -> post("register",
+                    Map.of("email", wanted, "password", NEW, "display_name", "Second", "cefr_level", "B1")).statusCode());
+            sleep(700);
+        });
+        assertThat(second.get(10, TimeUnit.SECONDS)).isEqualTo(409);
+        verify(mail, never()).sendVerificationCode(eq(wanted), anyString());
     }
 }

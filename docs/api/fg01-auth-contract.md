@@ -106,7 +106,8 @@ A person who knows an email can therefore block its sign-in for 15 minutes. A pa
 ## Integration notes
 
 The backend handles password hashing, email delivery, rate limits, expiring
-single-use codes and session revocation after reset. Both code-request endpoints
+single-use codes and session revocation after reset. Access tokens from before a
+reset are refused with 401. Both code-request endpoints
 must return the same 202 response for known and unknown emails.
 
 Registration returns to sign-in. Verification/reset do not sign in automatically.
