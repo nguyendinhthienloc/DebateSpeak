@@ -7,6 +7,7 @@ import pytest
 from app.adapters.llm import LLMResult
 
 from scripts.analysis_evaluate import evaluate_golden, evaluate_real_provider, main
+from tests.fixtures.analysis_prompts import prompt_lines
 from workers.analysis.prompts import BOUNDARY_END, BOUNDARY_START
 
 
@@ -64,7 +65,9 @@ class BenchmarkLLM:
         )
 
         def citation(speaker):
-            segment = next(s for s in payload["segments"] if s["speaker_id"] == speaker)
+            segment = next(
+                s for s in prompt_lines(payload) if s["speaker_id"] == speaker
+            )
             return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
         if schema.__name__ in {"LanguageCoachDraft", "ArgumentCoachDraft"}:
@@ -86,7 +89,7 @@ class BenchmarkLLM:
             }
         elif schema.__name__ == "ClaimDraft":
             segment = next(
-                s for s in payload["segments"] if s["segment_id"] == "factual-claim"
+                s for s in prompt_lines(payload) if s["text"].startswith("Water boils")
             )
             parsed = {
                 "claims": [

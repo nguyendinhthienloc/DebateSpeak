@@ -320,7 +320,8 @@ async def test_tc_06_01_32_delimiter_spoof_roundtrips_but_cannot_authorize_inven
     assert len(judged.assessments) == 3
     assert [speaker.median for speaker in judged.speakers] == [100, 0]
     assert all(
-        call["payload"]["segments"][0]["text"] == attack for call in judges.calls
+        call["payload"]["turns"][0]["lines"][0]["text"] == attack
+        for call in judges.calls
     )
     # This tests the finite-score boundary, not the truth of a scripted score.
 

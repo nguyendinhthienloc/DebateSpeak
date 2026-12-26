@@ -18,7 +18,7 @@ from .models import (
     GroundingError,
     LanguageCoachDraft,
 )
-from .prompts import COMMON, data_prompt
+from .prompts import COMMON, SKIP_TALK, data_prompt
 from .provider import InvalidOutputError
 
 LANGUAGE_KINDS = {"GRAMMAR", "VOCABULARY", "CLARITY", "SENTENCE_STRUCTURE"}
@@ -155,7 +155,8 @@ async def coach(
             "Use the opposing turns as context for whether the target speaker answered the argument. "
             "Critique only speaker_id, and cite only that target speaker's own words. "
             "Never attribute the opponent's words to the target. Do not mistake disagreement for a fallacy. "
-            "Do not diagnose grammar or vocabulary: those belong to Language Coach."
+            "Do not diagnose grammar or vocabulary: those belong to Language Coach. "
+            f"{SKIP_TALK}"
         )
         task += (
             f" Rank notes by frequency times intelligibility_impact; retain at most {CEFR_NOTE_LIMITS[level]} "
@@ -212,6 +213,7 @@ async def coach(
                     "motion": request.motion,
                     "unclear_spans": request.unclear_spans,
                     "segments": chunk,
+                    **({"sides": request.sides} if kind == "argument" else {}),
                 },
                 draft_schema,
             )

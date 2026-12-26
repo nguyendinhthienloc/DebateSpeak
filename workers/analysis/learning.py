@@ -14,6 +14,7 @@ from .models import (
     LearningReport,
 )
 from .prompts import COMMON, data_prompt
+from .turns import TURNS, prompt_turns, restore_ids, shorten_ids
 
 
 async def synthesize_report(
@@ -25,9 +26,10 @@ async def synthesize_report(
     fact_check: dict,
     consensus: ConsensusReport,
 ) -> LearningReport:
+    turns, ids = prompt_turns(request)
     result = await llm.complete_json(
         system=(
-            f"ROLE: LEARNING_COACH\n{COMMON}\nFor each participant produce a concise summary, "
+            f"ROLE: LEARNING_COACH\n{COMMON}\n{TURNS}\nFor each participant produce a concise summary, "
             "the main evidenced issues and at least three distinct, actionable practice recommendations "
             "suited to their CEFR level. Cite exact transcript evidence for summary, each issue and "
             "each recommendation. Do not manufacture errors to fill a quota; when no error is established, "
@@ -42,15 +44,20 @@ async def synthesize_report(
         ),
         user=data_prompt(
             {
-                "participants": request.participants,
-                "cefr_levels": request.cefr_levels,
                 "motion": request.motion,
-                "segments": [s.model_dump() for s in request.segments],
-                "language": language.model_dump(mode="json"),
-                "argument": argument.model_dump(mode="json"),
-                "claims": claims.model_dump(mode="json"),
-                "fact_check": fact_check,
-                "consensus": consensus.model_dump(mode="json"),
+                "turns": turns,
+                **shorten_ids(
+                    {
+                        "participants": request.participants,
+                        "cefr_levels": request.cefr_levels,
+                        "language": language.model_dump(mode="json"),
+                        "argument": argument.model_dump(mode="json"),
+                        "claims": claims.model_dump(mode="json"),
+                        "fact_check": fact_check,
+                        "consensus": consensus.model_dump(mode="json"),
+                    },
+                    ids,
+                ),
             },
             LearningReport,
         ),
@@ -58,7 +65,7 @@ async def synthesize_report(
         temperature=0.0,
         max_tokens=7000,
     )
-    report = validate_completion(result, LearningReport)
+    report = restore_ids(validate_completion(result, LearningReport), ids, request)
     if {s.speaker_id for s in report.speakers} != set(request.participants):
         raise GroundingError("report must include both participants exactly once")
     for speaker in report.speakers:

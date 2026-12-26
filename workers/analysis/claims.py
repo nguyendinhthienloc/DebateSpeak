@@ -7,24 +7,24 @@ from app.adapters.llm import LLMAdapter, validate_completion
 from .coaches import checked_evidence
 from .models import AnalysisRequest, ClaimDraft, ClaimReport, DetectedClaim, Evidence
 from .prompts import COMMON, data_prompt
+from .turns import TURNS, prompt_turns, restore_ids
 
 
 async def detect_claims(request: AnalysisRequest, llm: LLMAdapter) -> ClaimReport:
+    turns, ids = prompt_turns(request)
     result = await llm.complete_json(
         system=(
-            f"ROLE: CLAIM_DETECTOR\n{COMMON}\nSelect check-worthy externally verifiable assertions. "
+            f"ROLE: CLAIM_DETECTOR\n{COMMON}\n{TURNS}\nSelect check-worthy externally verifiable assertions. "
             "Normalize each into a self-contained statement without changing its meaning. "
             "Preserve the exact source quote. Rank checkworthiness from 0 to 1. "
             "Classify factual/opinion/prediction accurately; do not present opinion as fact."
         ),
-        user=data_prompt(
-            {"segments": [s.model_dump() for s in request.segments]}, ClaimDraft
-        ),
+        user=data_prompt({"turns": turns}, ClaimDraft),
         schema=ClaimDraft,
         temperature=0.0,
         max_tokens=5000,
     )
-    draft = validate_completion(result, ClaimDraft)
+    draft = restore_ids(validate_completion(result, ClaimDraft), ids, request)
     valid, rejected = [], 0
     for item in draft.claims:
         if not item.normalized_text.strip() or not checked_evidence(

@@ -51,6 +51,7 @@ class AnalysisRequest(AnalysisModel):
     participants: tuple[str, str]
     consent: dict[str, bool]
     cefr_levels: dict[str, CEFR]
+    sides: dict[str, Literal["FOR", "AGAINST"]] = Field(default_factory=dict)
     segments: tuple[TranscriptSegment, ...] = Field(min_length=2, max_length=2000)
     top_n: int = Field(default=8, ge=1, le=8, strict=True)
     flagged_segment_ids: tuple[str, ...] = ()
@@ -98,6 +99,8 @@ class AnalysisRequest(AnalysisModel):
             raise ValueError("explicit consent from both participants is required")
         if set(self.cefr_levels) != identities:
             raise ValueError("one CEFR level per participant is required")
+        if not set(self.sides) <= identities:
+            raise ValueError("only participants have a side")
         if len({s.segment_id for s in self.segments}) != len(self.segments):
             raise ValueError("segment IDs must be unique")
         if any(

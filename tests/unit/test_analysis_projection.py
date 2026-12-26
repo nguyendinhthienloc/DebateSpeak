@@ -368,8 +368,8 @@ async def test_a_wrong_citation_removes_only_that_dimension():
 @pytest.mark.asyncio
 async def test_a_wrong_overall_citation_goes_when_a_right_one_is_left():
     def misquote(result, call):
-        wrong = {"segment_id": "sB", "quote": "He go to school."}
-        result["scores"][0]["citations"].append(wrong)
+        # The other person's words.
+        result["scores"][0]["citations"].extend(evidence("B"))
 
     llm = judge_script(misquote)
     report = await judge_debate(request(motion="Buses"), llm)

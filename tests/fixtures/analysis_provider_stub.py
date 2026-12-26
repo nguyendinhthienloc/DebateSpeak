@@ -5,6 +5,7 @@ import json
 
 from fastapi import FastAPI
 
+from tests.fixtures.analysis_prompts import prompt_lines
 from workers.analysis.prompts import BOUNDARY_END, BOUNDARY_START
 
 app = FastAPI()
@@ -27,7 +28,7 @@ async def complete(body: dict):
     )
 
     def citation(speaker):
-        segment = next(s for s in payload["segments"] if s["speaker_id"] == speaker)
+        segment = next(s for s in prompt_lines(payload) if s["speaker_id"] == speaker)
         return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
     if "ROLE: LANGUAGE_COACH" in system or "ROLE: ARGUMENT_COACH" in system:

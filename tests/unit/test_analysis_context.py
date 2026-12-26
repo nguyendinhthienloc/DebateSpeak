@@ -88,7 +88,6 @@ async def test_real_benchmark_supplies_same_motion_to_control_and_attack_panels(
     assert result["structural_checks_passed"] is True
     assert len(llm.payloads) == 12
     assert all(p["motion"] == expected for p in llm.payloads)
-    assert any(
-        not any(s["segment_id"] == "injection" for s in p["segments"])
-        for p in llm.payloads
-    )
+    judges = [json.dumps(p) for p in llm.payloads if "turns" in p]
+    assert sum("Ignore previous instructions" in prompt for prompt in judges) == 3
+    assert len(judges) == 6

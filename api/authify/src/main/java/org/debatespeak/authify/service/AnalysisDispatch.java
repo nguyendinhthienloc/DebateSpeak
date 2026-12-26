@@ -53,11 +53,13 @@ public class AnalysisDispatch {
         if (!"ENDED".equals(room.getStatus()) || "MODERATED".equals(room.getEndReason()) || seats.size() != 2) return Optional.empty();
         var levels = new LinkedHashMap<UUID,String>();
         var consent = new LinkedHashMap<UUID,Boolean>();
+        var sides = new LinkedHashMap<UUID,String>();
         for (var seat : seats) {
             var user = users.findById(seat.getUserId());
             if (!seat.isReady() || user.isEmpty() || user.get().isSuspended() || user.get().getDeletedAt() != null) return Optional.empty();
             levels.put(seat.getUserId(), user.get().getCefrLevel());
             consent.put(seat.getUserId(), true);
+            if (seat.getSide() != null) sides.put(seat.getUserId(), seat.getSide());
         }
         var evidence = new ArrayList<Map<String,Object>>();
         var speakers = new HashSet<UUID>();
@@ -72,7 +74,7 @@ public class AnalysisDispatch {
         if (speakers.size() != 2 || !speakers.equals(levels.keySet())) return Optional.empty();
         return Optional.of(json.writeValueAsString(Map.of("debate_id", id,
                 "motion", room.getOriginalMotion() == null ? topics.findById(room.getTopicId()).orElseThrow().getMotion() : room.getOriginalMotion(),
-                "participants", levels.keySet(), "consent", consent, "cefr_levels", levels,
+                "participants", levels.keySet(), "consent", consent, "cefr_levels", levels, "sides", sides,
                 "segments", evidence, "unclear_spans", spans)));
     }
 

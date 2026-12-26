@@ -120,6 +120,7 @@ class PostDebateTests {
     static volatile UUID brokenJob;
     static volatile int sendStatus = 202;
     static volatile int retryStatus = 202;
+    static volatile String sentJob;
     static final AtomicInteger retries = new AtomicInteger();
     static {
         try {
@@ -147,7 +148,10 @@ class PostDebateTests {
                 } else if (exchange.getRequestURI().getPath().endsWith("/retry")) {
                     retries.incrementAndGet();
                     exchange.sendResponseHeaders(retryStatus,-1);
-                } else exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:sendStatus,-1);
+                } else {
+                    if (exchange.getRequestMethod().equals("PUT")) sentJob = new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:sendStatus,-1);
+                }
                 exchange.close();
             });
             server.start();
@@ -376,6 +380,14 @@ class PostDebateTests {
         var session = session();
         ReflectionTestUtils.setField(session,"nextAttemptAt",Instant.now().minusSeconds(1));
         sessions.save(session);
+    }
+
+    @Test void theJobSaysWhoArguedForAndAgainst() {
+        finishedDebate();
+        var sides = mapper.readTree(sentJob).get("sides");
+        assertThat(sides.size()).isEqualTo(2);
+        assertThat(sides.get(a.getId().toString()).asString()).isEqualTo("FOR");
+        assertThat(sides.get(b.getId().toString()).asString()).isEqualTo("AGAINST");
     }
 
     @Test void anAnalysisOutageOfAMinuteDoesNotLoseTheReport() {

@@ -10,6 +10,7 @@ import httpx
 import pytest
 from app.adapters.llm import LLMResult
 
+from tests.fixtures.analysis_prompts import prompt_lines
 from workers.analysis.factcheck_bridge import build_fact_checker
 from workers.analysis.models import AnalysisRequest, ClaimReport, CoachReport
 from workers.analysis.pipeline import AnalysisPipeline
@@ -57,7 +58,7 @@ class ScriptedLLM:
         )
 
         def citations(speaker):
-            segment = next(s for s in data["segments"] if s["speaker_id"] == speaker)
+            segment = next(s for s in prompt_lines(data) if s["speaker_id"] == speaker)
             return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
         if schema.__name__ in {"LanguageCoachDraft", "ArgumentCoachDraft"}:

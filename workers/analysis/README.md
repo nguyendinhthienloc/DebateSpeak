@@ -64,6 +64,7 @@ Example submission body (example consent represents an already authorized upstre
   "participants": ["learner-a", "learner-b"],
   "consent": {"learner-a": true, "learner-b": true},
   "cefr_levels": {"learner-a": "A2", "learner-b": "B2"},
+  "sides": {"learner-a": "FOR", "learner-b": "AGAINST"},
   "top_n": 8,
   "segments": [
     {"segment_id": "s1", "debate_id": "debate-1", "speaker_id": "learner-a", "text": "He go to school by bus.", "is_final": true},
@@ -71,6 +72,8 @@ Example submission body (example consent represents an already authorized upstre
   ]
 }
 ```
+
+`sides` is optional. The service refuses unknown fields, so start a new analysis service before, or together with, an API that sends a new field.
 
 Exactly two distinct participants, explicit boolean consent, one valid CEFR level each, unique nonempty final segments and evidence from both speakers are mandatory. Limits: 2,000 segments, 20,000 characters per segment, 200,000 characters total, and claim budget 1–8. Analyze small finalized snapshots to fit provider context limits.
 
