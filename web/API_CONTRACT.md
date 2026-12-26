@@ -83,15 +83,18 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
   (the opposite of the creator's choice, or random). A third account gets 409.
   Nobody ever gets a second seat; lookup gives a seated caller their `room_id`, also while the debate is `LIVE`.
 - **Ready:** needs `consent: true`. The second Ready moves the room to `LIVE`
-  with `started_at` = now + 3 s, creating exactly one debate session.
+  with `started_at` = now + 3 s, creating exactly one debate session. It answers 409 when
+  one of the two has been suspended in the meantime.
 - **Leave:** a guest leaving `READY` reopens the seat, clears both ready flags and
   restarts the 30-minute expiry (`LOBBY`). The creator leaving cancels the room.
 - **Expiry:** a `LOBBY` room past `expires_at` becomes `CANCELLED`, `EXPIRED`.
 - **Time limit:** the server ends the room at `started_at + duration_seconds`
   (`TIMER`). Expiry and the time limit are applied on every read, and every 15 seconds for rooms that nobody reads.
+  When the time ran out more than a day ago, no report starts by itself: `report_can_retry` is `true`.
 - **Disconnect:** the UI calls end with `DISCONNECT` after the partner has been
   gone from LiveKit for 60 s. A partner who is not in the call 10 s after our own
   connection came up counts as gone. Nobody counts as gone while our own connection restarts.
+  Typing works without LiveKit: a typing partner who never joined it is not gone, and a typed turn stops the wait.
 - **Polling:** each open room polls `GET /rooms/{id}` every 2 s before the debate
   and every 5 s during it. Keep it cheap.
 

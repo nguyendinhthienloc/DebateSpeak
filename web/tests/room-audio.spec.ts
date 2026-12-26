@@ -155,6 +155,35 @@ test('a partner who leaves while the browser still asks for my microphone is sho
   await expect(page.getByText(samIsGone)).toBeVisible();
 });
 
+test('a typing partner who never joins the call can go on debating', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  const calls = await openLiveRoom(page, { liveKit: true, myInput: 'TYPE', partnerInput: 'TYPE' });
+  await expect.poll(() => page.evaluate(() => window.__lk.connected)).toBe(1);
+  await page.clock.fastForward(11_000);
+  await page.clock.fastForward(61_000);
+  await expect(page.getByTestId('partner-chip')).toContainText('Typing');
+  await expect(page.getByText(samIsGone)).toHaveCount(0);
+  expect(calls.ended()).toBe(0);
+});
+
+test('the wait for a lost partner stops while my own link is down', async ({ page }) => {
+  await page.clock.install();
+  await installFakeLiveKit(page);
+  const calls = await openLiveRoom(page, { liveKit: true });
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await livekitSays(page, 'ParticipantConnected');
+  await livekitSays(page, 'ParticipantDisconnected');
+  await expect(page.getByText(samIsGone)).toBeVisible();
+  await livekitSays(page, 'Reconnecting');
+  await expect(page.getByText(samIsGone)).toHaveCount(0);
+  await page.clock.fastForward(61_000);
+  expect(calls.ended()).toBe(0);
+  await livekitSays(page, 'Reconnected');
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText(samIsGone)).toBeVisible();
+});
+
 // LiveKit lets everyone go when it starts over, before or after it says so.
 for (const events of [['Reconnecting', 'ParticipantDisconnected'], ['ParticipantDisconnected', 'Reconnecting']]) {
   test(`my own reconnect does not blame the partner (${events.join(', ')})`, async ({ page }) => {

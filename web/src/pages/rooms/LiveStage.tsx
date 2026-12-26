@@ -57,6 +57,8 @@ export function LiveStage({ room, onChange, onRefresh, rejoined, deviceId, repor
   const [attempt, setAttempt] = useState(0);
   const [partnerPresent, setPartnerPresent] = useState<boolean>();
   const [partnerMuted, setPartnerMuted] = useState(false);
+  // Typing works without the call, so a typing partner who was never in it is not lost.
+  const inCall = useRef(partner?.input !== 'TYPE');
   const [blocked, setBlocked] = useState(false);
   const [spot, setSpot] = useState(initialSpotlight);
   const [showCaptions, setShowCaptions] = useState(false);
@@ -109,7 +111,11 @@ export function LiveStage({ room, onChange, onRefresh, rejoined, deviceId, repor
   const typed = useTypedTurns(room.id, {
     meId: me?.user_id,
     announce: seq => { audio.current?.announceTurn(seq).catch(() => { /* the partner's next poll finds the turn */ }); },
-    onArrive: turn => setSpot(state => nextSpotlight(state, { type: 'typed', id: turn.user_id, text: turn.text }, Date.now())),
+    onArrive: turn => {
+      setSpot(state => nextSpotlight(state, { type: 'typed', id: turn.user_id, text: turn.text }, Date.now()));
+      // Whoever types is still here, even when their call is gone.
+      if (turn.user_id === partnerId) setPartnerPresent(present => present === false ? undefined : present);
+    },
   });
   const refreshTurns = typed.refresh;
 
@@ -139,7 +145,13 @@ export function LiveStage({ room, onChange, onRefresh, rejoined, deviceId, repor
         speakers.current = event.ids;
         setSpot(state => nextSpotlight(state, event, Date.now()));
       } else if (event.type === 'connection') setConnection(event.quality);
-      else if (event.type === 'partner') { setPartnerPresent(event.present); setPartnerMuted(event.muted); if (!event.present) onRefresh(); }
+      else if (event.type === 'partner') {
+        if (event.present) inCall.current = true;
+        else if (!inCall.current) return;
+        setPartnerPresent(event.present);
+        setPartnerMuted(event.muted);
+        if (event.present === false) onRefresh();
+      }
       else if (event.type === 'playback-blocked') setBlocked(true);
       else if (event.type === 'turn') refreshTurns();
       else if (event.type === 'point') receivePoint(event.action, event.turn);

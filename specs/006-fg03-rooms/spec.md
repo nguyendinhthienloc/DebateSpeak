@@ -46,7 +46,7 @@ In spoken educational debate, unstructured voice rooms or ad-hoc video conferenc
 * **Acceptance Criteria (AC-4.1):** When the debate timer elapses or both debaters conclude their speeches, the room transitions from `LIVE` to `ENDED`.
 * **AC-4.2:** A departing guest before LIVE returns the room to LOBBY. Creator cancellation or expiry of an empty guest slot ends the room as CANCELLED.
 * **AC-4.3:** Tokens and new turns require LIVE.
-* **AC-4.4:** The server closes expired lobbies and debates whose time is up by itself, within 15 seconds, also when nobody has the room open. Its report then starts as usual.
+* **AC-4.4:** The server closes expired lobbies and debates whose time is up by itself, within 15 seconds, also when nobody has the room open. Its report then starts as usual. If the time ran out more than a day ago, the report starts only when a debater asks for it.
 * **AC-4.5:** Ending a room never waits for LiveKit. The calls that remove people from the audio start after the change is saved.
 
 ## 3. Edge cases

@@ -238,6 +238,48 @@ class PostDebateTests {
         assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
     }
 
+    @Test void aDebateAbandonedDaysAgoIsAnalysedOnlyWhenSomeoneAsks() throws Exception {
+        ready("TYPE");
+        service.turn(a,id,new RoomRequests.Turn("First statement"));
+        service.turn(b,id,new RoomRequests.Turn("Second statement"));
+        var room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(Instant.now().minus(java.time.Duration.ofDays(3)));
+        rooms.save(room);
+        service.closeOverdueRooms();
+        assertThat(rooms.findById(id).orElseThrow().getEndReason()).isEqualTo("TIMER");
+        assertThat(session().getAnalysisDispatch()).isEqualTo("FAILED");
+        assertThat(offersRetry()).isTrue();
+        retryStatus = 404;
+        retry();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
+    }
+
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+
+    @Test void lookingUpARoomDoesNotUndoItsEnd() throws Exception {
+        ready("VOICE");
+        var room = rooms.findById(id).orElseThrow();
+        room.setExtensionStatus("PENDING");
+        room.setExtensionRequestedBy(a.getId());
+        room.setExtensionExpiresAt(Instant.now().minusSeconds(1));
+        rooms.save(room);
+        var lookup = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Void>>();
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            service.end(a,id,new RoomRequests.End("MANUAL"));
+            rooms.flush();
+            lookup.set(java.util.concurrent.CompletableFuture.runAsync(() -> service.lookup(a,room.getCode())));
+            pause(400);
+        });
+        lookup.get().handle((done,refused) -> done).get(5,TimeUnit.SECONDS);
+        assertThat(rooms.findById(id).orElseThrow().getStatus()).isEqualTo("ENDED");
+    }
+
+    @Test void aSuspendedPersonCannotEnterANewDebate() throws Exception {
+        change("POST","/admin/users/"+a.getId()+"/suspend",moderator(),Map.of("reason","Abuse"),200);
+        change("PUT","/rooms/"+id+"/ready",b,Map.of("consent",true,"input","VOICE"),409);
+        assertThat(rooms.findById(id).orElseThrow().getStatus()).isEqualTo("READY");
+    }
+
     @Test void aDebaterFindsTheirLiveRoomWithTheInviteCode() throws Exception {
         ready("VOICE");
         String code = rooms.findById(id).orElseThrow().getCode();

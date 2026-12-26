@@ -8,7 +8,8 @@ const pointActions: unknown[] = ['offer', 'accept', 'decline'];
 export type AudioEvent =
   | { type: 'speakers'; ids: string[] }
   | { type: 'connection'; quality: 'good' | 'poor' | 'lost' }
-  | { type: 'partner'; present: boolean; muted: boolean }
+  /** `present` is undefined while our own link is down: nobody can be seen then. */
+  | { type: 'partner'; present: boolean | undefined; muted: boolean }
   | { type: 'playback-blocked' }
   | { type: 'turn'; seq: number }
   | { type: 'point'; action: PointAction; turn: number }
@@ -139,7 +140,7 @@ function liveKitAudio(): DebateAudio {
   let volume = 1;
   let closed = false;
   let partnerIs: string | undefined;
-  /** Our own link to the call is up. While it is not, nobody can be seen, so nobody is reported gone. */
+  /** Our own link to the call is up. */
   let linked = false;
   let arrival: number | undefined;
   const partner = () => [...room?.remoteParticipants.values() ?? []].find(person => person.identity === partnerIs);
@@ -156,6 +157,10 @@ function liveKitAudio(): DebateAudio {
     if (partner()) tellPartner();
     else arrival = window.setTimeout(tellPartner, partnerArrivesMs);
   };
+  const linkDown = () => {
+    linked = false;
+    if (partnerIs) emit({ type: 'partner', present: undefined, muted: false });
+  };
   const micTrack = () => (kit ? room?.localParticipant.getTrackPublication(kit.Track.Source.Microphone)?.track?.mediaStreamTrack : undefined);
 
   return {
@@ -166,8 +171,8 @@ function liveKitAudio(): DebateAudio {
       if (closed) return;
       room = wire(kit, emit, () => muted, () => volume, deviceId, partnerId);
       room
-        .on(kit.RoomEvent.Reconnecting, () => { linked = false; })
-        .on(kit.RoomEvent.Disconnected, () => { linked = false; })
+        .on(kit.RoomEvent.Reconnecting, linkDown)
+        .on(kit.RoomEvent.Disconnected, linkDown)
         .on(kit.RoomEvent.Reconnected, linkUp)
         // When our own link starts over, LiveKit lets everyone go just before it says Reconnecting: look after that.
         .on(kit.RoomEvent.ParticipantDisconnected, person => { if (person.identity === partnerId) window.setTimeout(tellPartner); });

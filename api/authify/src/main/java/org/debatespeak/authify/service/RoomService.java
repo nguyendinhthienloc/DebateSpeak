@@ -20,6 +20,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -157,7 +158,7 @@ public class RoomService {
 
     @Transactional(noRollbackFor = RoomExpiredException.class)
     public RoomResponses.Preview lookup(UserEntity user, String rawCode) {
-        RoomEntity room = rooms.findByCode(normalizeCode(rawCode))
+        RoomEntity room = rooms.findLockedByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         applyTime(room, Instant.now());
         List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
@@ -319,6 +320,10 @@ public class RoomService {
 
         List<RoomParticipantEntity> all = participants.findByRoomIdOrderByCreatorDesc(id);
         if (all.size() == 2 && all.stream().allMatch(RoomParticipantEntity::isReady)) {
+            // Someone may have been suspended after they pressed Ready.
+            if (all.stream().anyMatch(p -> users.findById(p.getUserId()).map(UserEntity::isSuspended).orElse(true))) {
+                throw conflict("invalid_room_state");
+            }
             room.setStatus("LIVE");
             room.setStartedAt(now.plusSeconds(3));
             rooms.save(room);
@@ -815,7 +820,9 @@ public class RoomService {
         r.setEndedBy(by);
         r.setEndedAt(now);
         if ("ENDED".equals(r.getStatus()) && !"MODERATED".equals(reason) && !analysisUrl.isBlank() && !analysisToken.isBlank()) {
-            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch("PENDING"));
+            // A debate that was left open for days would start a paid run that nobody waits for. Its report can still be asked for.
+            boolean old = now.isBefore(Instant.now().minus(Duration.ofDays(1)));
+            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch(old ? "FAILED" : "PENDING"));
         }
         rooms.save(r);
     }
