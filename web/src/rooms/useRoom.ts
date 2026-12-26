@@ -45,13 +45,14 @@ export function useRoom(roomId: string) {
 
   const status = room?.status;
   const waiting = room?.extension?.status === 'PENDING';
+  const writing = room?.status === 'ENDED' && room.report_status === 'PROCESSING';
   useEffect(() => {
     // Someone is waiting for an answer about more time, so a live room is read more often.
-    const delay = status === 'LIVE' && waiting ? 2000 : status ? pollEvery[status] : error ? 2000 : undefined;
+    const delay = status === 'LIVE' && waiting ? 2000 : writing ? 10_000 : status ? pollEvery[status] : error ? 2000 : undefined;
     if (asking || delay === undefined || fatal(error)) return;
     const timer = window.setTimeout(() => setTick(value => value + 1), delay);
     return () => window.clearTimeout(timer);
-  }, [status, waiting, error, asking]);
+  }, [status, waiting, writing, error, asking]);
 
   const refresh = useCallback(() => setTick(value => value + 1), []);
   // A poll already on its way is older than the answer being applied, so it must not undo it.

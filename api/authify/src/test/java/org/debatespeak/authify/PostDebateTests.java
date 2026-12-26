@@ -117,6 +117,7 @@ class PostDebateTests {
     /** Parts that differ from `partStatus`. */
     static volatile Map<String,String> parts = Map.of();
     static volatile UUID brokenJob;
+    static volatile int sendStatus = 202;
     static volatile int retryStatus = 202;
     static final AtomicInteger retries = new AtomicInteger();
     static {
@@ -145,7 +146,7 @@ class PostDebateTests {
                 } else if (exchange.getRequestURI().getPath().endsWith("/retry")) {
                     retries.incrementAndGet();
                     exchange.sendResponseHeaders(retryStatus,-1);
-                } else exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:202,-1);
+                } else exchange.sendResponseHeaders(exchange.getRequestMethod().equals("DELETE")?204:sendStatus,-1);
                 exchange.close();
             });
             server.start();
@@ -240,6 +241,7 @@ class PostDebateTests {
         partStatus = "READY";
         parts = Map.of();
         brokenJob = null;
+        sendStatus = 202;
         retryStatus = 202;
         feedbackUnavailable = false;
     }
@@ -316,6 +318,69 @@ class PostDebateTests {
         assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("READY");
         assertThat(part(a,"summary")).isEqualTo("READY");
         assertThat(service.get(b,id).reportStatus()).isEqualTo("READY");
+    }
+
+    DebateSessionEntity session() { return sessions.findByRoomId(id).orElseThrow(); }
+
+    /** Makes the next try due now. */
+    void skipTheWait() {
+        var session = session();
+        ReflectionTestUtils.setField(session,"nextAttemptAt",Instant.now().minusSeconds(1));
+        sessions.save(session);
+    }
+
+    @Test void anAnalysisOutageOfAMinuteDoesNotLoseTheReport() {
+        sendStatus = 503;
+        finishedDebate();
+        for (int i = 0; i < 5; i++) {
+            skipTheWait();
+            dispatch.sendPending();
+        }
+        assertThat(session().attempts()).isEqualTo(6);
+        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING");
+        sendStatus = 202;
+        dispatch.sendPending();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("PENDING"); // Its next try is minutes away.
+        skipTheWait();
+        dispatch.sendPending();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("ACCEPTED");
+    }
+
+    @Test void theWaitBetweenTriesGrowsToFiveMinutesAndEndsAfterTwelve() {
+        sendStatus = 503;
+        finishedDebate();
+        var waits = new ArrayList<Long>();
+        for (int i = 0; i < 11; i++) {
+            var next = (Instant) ReflectionTestUtils.getField(session(),"nextAttemptAt");
+            waits.add(Math.round(java.time.Duration.between(Instant.now(),next).toMillis() / 1000.0));
+            skipTheWait();
+            dispatch.sendPending();
+        }
+        assertThat(waits).containsExactly(5L,10L,20L,40L,80L,160L,300L,300L,300L,300L,300L);
+        assertThat(session().getAnalysisDispatch()).isEqualTo("FAILED");
+    }
+
+    @Test void aDebateThatAnalysisRefusesFailsAtOnce() throws Exception {
+        sendStatus = 422;
+        finishedDebate();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("FAILED");
+        retryStatus = 404;
+        retry();
+        sendStatus = 202;
+        dispatch.sendPending();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("ACCEPTED");
+    }
+
+    @Test void aWaitingDebateDoesNotBlockNewerOnes() {
+        sendStatus = 503;
+        for (int i = 0; i < 10; i++) {
+            if (i > 0) start();
+            finishedDebate();
+        }
+        sendStatus = 202;
+        start();
+        finishedDebate();
+        assertThat(session().getAnalysisDispatch()).isEqualTo("ACCEPTED");
     }
 
     @Test void aBetterReportReplacesTheSavedOne() throws Exception {

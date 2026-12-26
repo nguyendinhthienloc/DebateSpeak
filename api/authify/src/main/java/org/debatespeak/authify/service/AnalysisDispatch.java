@@ -3,10 +3,12 @@ package org.debatespeak.authify.service;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import org.debatespeak.authify.entity.DebateSessionEntity;
 import org.debatespeak.authify.repository.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -118,14 +120,14 @@ public class AnalysisDispatch {
     /** The last spoken lines are still being saved just after the end. */
     private boolean waitsForSpeech(DebateSessionEntity session) {
         var room = rooms.findById(session.getRoomId()).orElseThrow();
-        return room.getEndedAt() != null && room.getEndedAt().plusSeconds(10).isAfter(java.time.Instant.now())
+        return room.getEndedAt() != null && room.getEndedAt().plusSeconds(10).isAfter(Instant.now())
                 && participants.findByRoomIdOrderByCreatorDesc(room.getId()).stream().allMatch(p -> "VOICE".equals(p.getInput()));
     }
 
     @Scheduled(fixedDelay=5000, initialDelay=5000)
     public void sendPending() {
         if (base.isBlank() || token.isBlank()) return;
-        for (var session : sessions.findTop10ByAnalysisDispatchOrderByCreatedAtAsc("PENDING")) {
+        for (var session : sessions.findDue(Instant.now(), Limit.of(10))) {
             try {
                 if (waitsForSpeech(session)) continue;
                 var body = snapshot(session);
@@ -139,15 +141,17 @@ public class AnalysisDispatch {
                             .PUT(HttpRequest.BodyPublishers.ofString(body.get())).build();
                     int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
                     if (status == 202) session.setAnalysisDispatch("ACCEPTED");
-                    else if (session.incrementAttempts() >= 5) session.setAnalysisDispatch("FAILED");
+                    else if (status == 409 || status == 422) session.setAnalysisDispatch("FAILED"); // Asking again cannot help.
+                    else session.scheduleNextAttempt(Instant.now());
                 }
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (java.io.IOException | RuntimeException failure) {
-                if (session.incrementAttempts() >= 5) session.setAnalysisDispatch("FAILED");
+                session.scheduleNextAttempt(Instant.now());
             }
-            sessions.updateDispatch(session.getId(), session.jobId(), session.getAnalysisDispatch(), session.attempts());
+            sessions.updateDispatch(session.getId(), session.jobId(), session.getAnalysisDispatch(),
+                    session.attempts(), session.nextAttemptAt());
         }
     }
 }

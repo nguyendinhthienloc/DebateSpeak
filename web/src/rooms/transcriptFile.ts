@@ -3,7 +3,7 @@ import type { Transcript } from './contracts';
 
 /** Words for the parts of a transcript that are missing. They go on the page and into the files. */
 export const transcriptGaps: Record<Transcript['status'], string> = {
-  COMPLETE: '', PARTIAL: 'Part of this debate was not transcribed.', PROCESSING: 'The last lines are still being written.',
+  COMPLETE: '', PARTIAL: 'Some words may be missing.', PROCESSING: 'The last lines are still being written.',
 };
 
 export const sideName = (side: 'FOR' | 'AGAINST' | null | undefined) => (side === 'FOR' ? 'For' : side === 'AGAINST' ? 'Against' : '');

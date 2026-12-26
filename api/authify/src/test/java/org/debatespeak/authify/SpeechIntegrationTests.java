@@ -217,6 +217,11 @@ class SpeechIntegrationTests {
             endedAgo(11);
             dispatch.sendPending();
             dispatch.sendPending();
+            assertThat(bodies).hasSize(1); // The next try is five seconds away.
+            var waiting = sessions.findByRoomId(id).orElseThrow();
+            org.springframework.test.util.ReflectionTestUtils.setField(waiting, "nextAttemptAt", Instant.now().minusSeconds(1));
+            sessions.save(waiting);
+            dispatch.sendPending();
             dispatch.sendPending();
             assertThat(bodies).hasSize(2);
             assertThat(bodies.get(0)).isEqualTo(bodies.get(1));

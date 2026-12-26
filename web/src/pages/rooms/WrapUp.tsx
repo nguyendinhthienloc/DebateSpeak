@@ -1,7 +1,7 @@
 import { StageBar } from '../../components/Headers';
 import { ActionLink } from '../../components/ui';
 import { debateLength } from '../../rooms/clock';
-import { emptyReport, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
+import { emptyReport, reportPage, type ReportState, type RoomSnapshot } from '../../rooms/contracts';
 import { ReportForm } from './ReportForm';
 import './stage.css';
 
@@ -29,7 +29,7 @@ export function WrapUp({ room, userId, report, onReport }: {
 }) {
   const partner = room.participants.find(person => person.user_id !== userId);
   const duration = room.started_at && room.ended_at ? debateLength(room.started_at, room.ended_at) : undefined;
-  const hasReport = room.report_status === 'READY' || room.report_status === 'PROCESSING';
+  const toReport = reportPage(room);
   return <div className="stage wrap">
     <StageBar className="stage-head" />
     <div className="wrap-body">
@@ -40,11 +40,11 @@ export function WrapUp({ room, userId, report, onReport }: {
         {partner && <div><dt>Partner</dt><dd>You debated {partner.display_name}{partner.side ? ` (${partner.side === 'FOR' ? 'For' : 'Against'})` : ''}.</dd></div>}
         {duration && <div><dt>Length</dt><dd>{duration}</dd></div>}
       </dl>
-      <p className="wrap-report">{room.report_status ? reportLines[room.report_status] : 'Feedback report: coming in a later release'}</p>
+      <p className="wrap-report">{toReport === 'retry' ? 'There is no feedback report for this debate yet.' : room.report_status ? reportLines[room.report_status] : 'Feedback report: coming in a later release'}</p>
       <div className="dock-actions">
-        {hasReport && <a className="action stage-primary wrap-transcript" href={`#/feedback/${room.id}`}>Open the report</a>}
+        {toReport && <a className="action stage-primary wrap-transcript" href={`#/feedback/${room.id}`}>{toReport === 'open' ? 'Open the report' : 'Check the report'}</a>}
         {room.has_transcript && <a className="action stage-quiet wrap-transcript" href={`#/transcripts/${room.id}`}>Read the transcript</a>}
-        <ActionLink to="/home" variant={hasReport ? 'secondary' : 'primary'} className={hasReport ? 'stage-quiet' : 'stage-primary'}>Back to home</ActionLink>
+        <ActionLink to="/home" variant={toReport ? 'secondary' : 'primary'} className={toReport ? 'stage-quiet' : 'stage-primary'}>Back to home</ActionLink>
         <ActionLink to="/rooms/new" variant="secondary" className="stage-quiet">Set up another room</ActionLink>
       </div>
       {report ? <div className="report-pane"><ReportForm roomId={room.id} report={report} onChange={onReport} onClose={() => onReport(undefined)} /></div>

@@ -59,6 +59,15 @@ test('a row says who, which side, when, how long, how it ended and the report st
   expect(await history(page).innerText()).not.toMatch(/\b(win|wins|won|winner|lose|loses|lost the|loser|loss|forfeit|defeat|score|streak|rank)\b/i);
 });
 
+test('a row without a report links to its page when there is a transcript', async ({ page }) => {
+  await setUp(page, [[row(1, { has_transcript: true }), row(2), row(3, { has_transcript: true, end_reason: 'MODERATED' })]]);
+  await page.goto('/#/profile/history');
+  const rows = history(page).getByRole('listitem');
+  await expect(rows.nth(0).getByRole('link', { name: 'Check report of Motion 1', exact: true })).toHaveAttribute('href', `#/feedback/${roomNumber(1)}`);
+  await expect(rows.nth(1).getByRole('link', { name: /report/ })).toHaveCount(0);
+  await expect(rows.nth(2).getByRole('link', { name: /report/ })).toHaveCount(0);
+});
+
 test('Show more adds the next page once, without repeats, and moves focus to the first new row', async ({ page }) => {
   const first = Array.from({ length: 20 }, (_, index) => row(index + 1));
   // A debate that finished since page 1 was read pushes row 20 onto page 2.

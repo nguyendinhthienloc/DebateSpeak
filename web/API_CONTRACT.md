@@ -171,7 +171,10 @@ The browser never receives provider keys or raw job records. Older servers may l
   `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
   Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
 - An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
-  report when it is `READY` or `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+  report when it is `READY` or `PROCESSING`, and link to it as "Check the report" when it is `UNAVAILABLE` but the debate has
+  a transcript and no moderator ended it, because the learner can ask for it again there. The wrap-up asks again every
+  10 seconds while it is `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+  When the analysis service cannot be reached, the API tries again for about half an hour before it gives up.
 - `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or
   `"READY"` with every field below. `Quote` is `{"line_id","text"}`.
   - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`.

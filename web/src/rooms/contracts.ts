@@ -248,3 +248,9 @@ export function isTypedTurn(value: unknown): value is TypedTurn {
 export function isTurnList(value: unknown): value is { turns: TypedTurn[] } {
   return isRecord(value) && Array.isArray(value.turns) && value.turns.every(isTypedTurn);
 }
+
+/** Whether a finished debate has a report page worth opening. `retry`: there is no report, but its page can ask for one again. */
+export function reportPage(debate: Pick<RoomSnapshot, 'report_status' | 'has_transcript' | 'end_reason'>): 'open' | 'retry' | undefined {
+  if (debate.report_status === 'READY' || debate.report_status === 'PROCESSING') return 'open';
+  return debate.report_status === 'UNAVAILABLE' && debate.has_transcript && debate.end_reason !== 'MODERATED' ? 'retry' : undefined;
+}
