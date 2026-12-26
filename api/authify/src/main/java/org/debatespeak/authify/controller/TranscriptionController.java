@@ -2,6 +2,7 @@ package org.debatespeak.authify.controller;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Set;
 import java.util.UUID;
 import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.service.AuthService;
@@ -32,9 +33,10 @@ public class TranscriptionController {
     }
 
     @GetMapping("/internal/transcription/rooms")
-    public ResponseEntity<?> assignments(@RequestHeader(value="X-Internal-Secret", required=false) String key) {
+    public ResponseEntity<?> assignments(@RequestHeader(value="X-Internal-Secret", required=false) String key,
+            @RequestParam(defaultValue="") Set<UUID> interrupted) {
         requireWorker(key);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(speech.assignments());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(speech.assignments(interrupted));
     }
 
     @PostMapping("/internal/rooms/{id}/transcript/segments")

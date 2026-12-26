@@ -1,5 +1,6 @@
 """Unit tests for FG-05 transcription worker modules (workers/transcription/)."""
 
+import asyncio
 import base64
 import json
 import struct
@@ -20,6 +21,7 @@ from workers.audio_pipeline import (
     STTUnavailableError,
     compute_unclear_spans,
 )
+from workers.transcription import agent
 from workers.transcription.agent import TranscriptionRoomSession
 from workers.transcription.config import TranscriptionConfig, build_livekit_worker_token
 from workers.transcription.publisher import (
@@ -409,6 +411,7 @@ async def test_live_interim_before_track_end_and_final_persistence():
 
     server = pytest.importorskip("websockets.asyncio.server")
     credential = uuid4().hex
+    connected = asyncio.Event()
     interim = asyncio.Event()
 
     class Captions(InMemoryCaptionTransport):
@@ -419,6 +422,7 @@ async def test_live_interim_before_track_end_and_final_persistence():
     async def provider(socket):
         assert socket.request.headers["Authorization"] == f"Token {credential}"
         assert "interim_results=true" in socket.request.path
+        connected.set()
         assert await socket.recv() == _pcm_tone(FRAME_SAMPLES)
         result = {
             "type": "Results",
@@ -449,6 +453,9 @@ async def test_live_interim_before_track_end_and_final_persistence():
     sink = InMemoryTranscriptSink()
 
     async def audio():
+        yield b""  # The microphone runs while the connection opens.
+        await asyncio.wait_for(connected.wait(), timeout=3)
+        await asyncio.sleep(0.05)
         yield _pcm_tone(FRAME_SAMPLES)
         await asyncio.wait_for(interim.wait(), timeout=3)
         assert not sink.segments
@@ -465,7 +472,7 @@ async def test_live_interim_before_track_end_and_final_persistence():
             caption_transport=captions,
             transcript_sink=sink,
         )
-        await session.process_live("a", "NEGATIVE", "mic", audio(), 200)
+        await session.process_live("a", "NEGATIVE", "mic", audio(), lambda: 232)
     assert session.status == "ACTIVE"
     assert [(msg.segment, msg.final) for msg in captions.messages] == [
         (1, False),
@@ -474,3 +481,196 @@ async def test_live_interim_before_track_end_and_final_persistence():
     assert len(sink.segments) == 1
     assert sink.segments[0].at_ms == 210
     assert sink.segments[0].speaker_id == "a"
+
+
+class _FlakySTT(STTAdapter):
+    """Scripts one connection per entry: an exception refuses it, a number is how many frames it takes before it drops."""
+
+    live_streaming = True
+
+    def __init__(self, *script) -> None:
+        self.script = list(script)
+        self.opened = 0
+        self.frames: list[bytes] = []
+
+    async def open_stream(self, *, language="en", hints=None) -> STTStream:
+        self.opened += 1
+        step = self.script.pop(0) if self.script else 10_000
+        if isinstance(step, Exception):
+            raise step
+        return _FlakyStream(self, step)
+
+
+class _FlakyStream(STTStream):
+    """Answers every loud frame with one final line named after the loudness of the frame."""
+
+    def __init__(self, adapter: _FlakySTT, takes: int) -> None:
+        self.adapter, self.takes, self.sent = adapter, takes, 0
+        self.answers: asyncio.Queue = asyncio.Queue()
+
+    async def send_audio(self, pcm16: bytes) -> None:
+        if self.sent == self.takes:
+            self.answers.put_nowait(ConnectionError("dropped"))
+            raise ConnectionError("dropped")
+        start = self.sent * FRAME_MS
+        self.sent += 1
+        if any(pcm16):
+            self.adapter.frames.append(pcm16)
+            word = str(int.from_bytes(pcm16[:2], "little", signed=True))
+            timing = WordTiming(
+                word=word, start_ms=start, end_ms=start + FRAME_MS, confidence=0.9
+            )
+            self.answers.put_nowait(
+                STTEvent(text=word, is_final=True, words=[timing], confidence=0.9)
+            )
+
+    async def close(self) -> None:
+        self.answers.put_nowait(None)
+
+    async def abort(self) -> None:
+        pass
+
+    async def events(self) -> AsyncIterator[STTEvent]:
+        while (answer := await self.answers.get()) is not None:
+            if isinstance(answer, Exception):
+                raise answer
+            yield answer
+
+
+FRAME_MS = FRAME_SAMPLES // 16
+
+
+class _Microphone:
+    """Loud frames, each with its own loudness, on a clock that moves with them."""
+
+    def __init__(self, frames: int) -> None:
+        self.frames, self.now_ms = frames, 60_000
+
+    def loudness(self, index: int) -> int:
+        return 1000 + index
+
+    async def chunks(self):
+        for index in range(self.frames):
+            self.now_ms += FRAME_MS
+            yield _pcm_tone(FRAME_SAMPLES, self.loudness(index))
+            await asyncio.sleep(0.001)
+
+    def spoken_at(self, index: int) -> int:
+        return 60_000 + index * FRAME_MS
+
+
+def _live_session(adapter, sink=None):
+    return TranscriptionRoomSession(
+        room_id="r",
+        session_id="s",
+        primary_adapter=adapter,
+        caption_transport=InMemoryCaptionTransport(),
+        transcript_sink=sink or InMemoryTranscriptSink(),
+    )
+
+
+async def _speak(session, microphone):
+    await asyncio.wait_for(
+        session.process_live(
+            "a", "NEGATIVE", "mic", microphone.chunks(), lambda: microphone.now_ms
+        ),
+        timeout=5,
+    )
+    return {seg.text: seg.at_ms for seg in session.publisher.transcript_sink.segments}
+
+
+@pytest.fixture
+def quick_reconnect(monkeypatch):
+    monkeypatch.setattr(agent, "RECONNECT_DELAYS_S", (0.01,))
+
+
+@pytest.mark.asyncio
+async def test_a_dropped_stream_is_reopened_and_later_speech_is_saved(quick_reconnect):
+    adapter = _FlakySTT(5)
+    microphone = _Microphone(40)
+    lines = await _speak(_live_session(adapter), microphone)
+    assert adapter.opened == 2
+    # Only the frame that was on its way when the connection dropped is missing.
+    assert set(lines) == {str(microphone.loudness(i)) for i in range(40) if i != 5}
+    assert all(
+        lines[str(microphone.loudness(i))] == microphone.spoken_at(i)
+        for i in range(40)
+        if i != 5
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_failed_first_connection_is_tried_again(quick_reconnect):
+    adapter = _FlakySTT(ConnectionError("refused"), ConnectionError("refused"))
+    microphone = _Microphone(40)
+    lines = await _speak(_live_session(adapter), microphone)
+    assert adapter.opened == 3
+    assert len(lines) == 40 and lines["1000"] == microphone.spoken_at(0)
+
+
+@pytest.mark.asyncio
+async def test_audio_is_never_sent_twice(quick_reconnect):
+    adapter = _FlakySTT(3, ConnectionError("refused"), 7, 4)
+    await _speak(_live_session(adapter), _Microphone(60))
+    assert adapter.opened == 5
+    assert len(set(adapter.frames)) == len(adapter.frames)
+
+
+@pytest.mark.asyncio
+async def test_a_long_outage_keeps_only_the_newest_sound(monkeypatch):
+    monkeypatch.setattr(agent, "RECONNECT_DELAYS_S", (0.05,))
+    monkeypatch.setattr(agent, "RECONNECT_BUFFER_MS", 3 * FRAME_MS)
+    adapter = _FlakySTT(ConnectionError("refused"))
+    microphone = _Microphone(120)
+    lines = await _speak(_live_session(adapter), microphone)
+    assert 3 <= len(lines) < 110
+    assert "1000" not in lines and str(microphone.loudness(119)) in lines
+    assert all(
+        at == microphone.spoken_at(int(text) - 1000) for text, at in lines.items()
+    )
+
+
+@pytest.mark.asyncio
+async def test_speech_that_ends_during_an_outage_is_still_saved(quick_reconnect):
+    adapter = _FlakySTT(ConnectionError("refused"))
+    lines = await _speak(_live_session(adapter), _Microphone(2))
+    assert set(lines) == {"1000", "1001"}
+
+
+@pytest.mark.asyncio
+async def test_a_room_is_interrupted_only_while_it_has_no_connection(quick_reconnect):
+    seen = []
+
+    class Watched(_FlakySTT):
+        async def open_stream(self, **kwargs):
+            seen.append(set(session.interrupted))
+            return await super().open_stream(**kwargs)
+
+    session = _live_session(Watched(ConnectionError("refused")))
+    await _speak(session, _Microphone(40))
+    assert seen == [set(), {"mic"}]
+    assert session.interrupted == set()
+    assert session.status == "PARTIAL"
+
+
+@pytest.mark.asyncio
+async def test_a_line_that_cannot_be_saved_restarts_the_room_job(quick_reconnect):
+    class Refusing(InMemoryTranscriptSink):
+        async def save_final_segment(self, segment):
+            raise ConnectionError("API offline")
+
+    adapter = _FlakySTT()
+    session = _live_session(adapter, Refusing())
+    await _speak(session, _Microphone(40))
+    assert session.needs_restart.is_set()
+    assert adapter.opened == 1
+
+
+@pytest.mark.asyncio
+async def test_an_installed_fallback_starts_with_the_sound_that_was_not_sent():
+    session = _live_session(_FlakySTT(ConnectionError("refused")))
+    session.pipeline.fallback_adapter = _ScriptedSTTAdapter(
+        [STTEvent(text="hello", is_final=True, words=[], confidence=None)]
+    )
+    assert await _speak(session, _Microphone(20)) == {"hello": 60_000}
+    assert session.interrupted == set()

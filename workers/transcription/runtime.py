@@ -9,7 +9,7 @@ import httpx
 from pydantic import BaseModel, Field, StrictBool
 
 from workers.health import set_transcription_status
-from workers.transcription.agent import run_livekit_room_agent
+from workers.transcription.agent import ROOM_FAULT, run_livekit_room_agent
 from workers.transcription.config import TranscriptionConfig
 from workers.transcription.publisher import HttpTranscriptSink
 from workers.transcription.stt_providers import build_stt_adapters
@@ -52,10 +52,11 @@ class Assignment(BaseModel):
         return {str(s.user_id): s.stance for s in self.speakers}
 
 
-async def fetch_assignments(client, config):
+async def fetch_assignments(client, config, interrupted=()):
     async with asyncio.timeout(POLL_TIMEOUT_S):
         response = await client.get(
             config.api_base_url + "/internal/transcription/rooms",
+            params={"interrupted": [str(room_id) for room_id in interrupted]},
             headers={
                 "X-Internal-Secret": config.internal_worker_secret,
                 "Cache-Control": "no-store",
@@ -119,18 +120,26 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
         api_base_url=config.api_base_url, internal_secret=config.internal_worker_secret
     )
 
+    interrupted: dict[UUID, set[str]] = {}  # What is broken in each room now.
+
     async def launch(room):
-        await run_livekit_room_agent(
-            room_id=str(room.room_id),
-            session_id=str(room.session_id),
-            elapsed_ms=room.elapsed_ms,
-            speakers=room.identities,
-            next_seq={str(s.user_id): s.next_seq for s in room.speakers},
-            config=config,
-            primary_adapter=primary,
-            fallback_adapter=fallback,
-            transcript_sink=sink,
-        )
+        faults = interrupted.setdefault(room.room_id, set())
+        try:
+            await run_livekit_room_agent(
+                room_id=str(room.room_id),
+                session_id=str(room.session_id),
+                elapsed_ms=room.elapsed_ms,
+                speakers=room.identities,
+                next_seq={str(s.user_id): s.next_seq for s in room.speakers},
+                config=config,
+                primary_adapter=primary,
+                fallback_adapter=fallback,
+                transcript_sink=sink,
+                interrupted=faults,
+            )
+        except Exception:
+            faults.add(ROOM_FAULT)
+            raise
 
     set_transcription_status("starting")
     jobs = {}
@@ -140,7 +149,13 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
         try:
             while not stop.is_set():
                 try:
-                    wanted = await fetch_assignments(client, config)
+                    wanted = await fetch_assignments(
+                        client,
+                        config,
+                        [key for key, faults in interrupted.items() if faults],
+                    )
+                    for key in interrupted.keys() - wanted.keys():
+                        del interrupted[key]
                     good_at = loop.time()
                     set_transcription_status("assigned" if wanted else "idle")
                 except (

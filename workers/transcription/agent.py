@@ -3,7 +3,7 @@
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Literal
 
 from app.adapters.stt import STTAdapter
@@ -31,7 +31,18 @@ from workers.transcription.vad import (
 
 logger = logging.getLogger(__name__)
 
+BYTES_PER_MS = 32  # 16 kHz, 16 bit, one channel
+# Waits before each new connection to a live provider. The last one repeats.
+RECONNECT_DELAYS_S = (0.5, 1.0, 2.0, 5.0)
+RECONNECT_BUFFER_MS = 5000
+FINISH_S = 5
+ROOM_FAULT = "room"  # Marks a room that the worker could not join.
+
 TranscriptHealth = Literal["ACTIVE", "PARTIAL", "UNAVAILABLE"]
+
+
+class _DeliveryError(RuntimeError):
+    """A caption or a finished line could not be delivered."""
 
 
 class TranscriptionRoomSession:
@@ -49,8 +60,12 @@ class TranscriptionRoomSession:
         vad_config: VADConfig | None = None,
         low_confidence_threshold: float = 0.65,
         hints: list[str] | None = None,
+        interrupted: set[str] | None = None,
     ) -> None:
         self.room_id = room_id
+        # Microphones without a provider connection now. The next poll reports the room.
+        self.interrupted = interrupted if interrupted is not None else set()
+        self.needs_restart = asyncio.Event()
         self.session_id = session_id
         self.hints = hints or []
         self.vad_config = vad_config or VADConfig()
@@ -186,18 +201,31 @@ class TranscriptionRoomSession:
         stance: Stance,
         sid: str,
         chunks: AsyncIterator[bytes],
-        offset_ms: int,
+        now_ms: Callable[[], int],
     ):
-        """Stream one microphone. Never replay submitted speech on provider failure."""
+        """Stream one microphone, and connect again after a provider failure.
+
+        Sound that was sent is never sent again. Without a connection the newest
+        sound waits in memory.
+        """
         vad = await asyncio.to_thread(SileroVADSegmenter, self.vad_config)
         self._vads[speaker] = vad
-        stream = None
+        waiting = bytearray()
+        failures = 0
         sent_ms = 0
-        delivery_failed = False
+        stream = None
+        reader = None
 
-        async def receive():
-            nonlocal delivery_failed
-            async for event in stream.events():
+        async def connect(delay: float):
+            await asyncio.sleep(delay)
+            return await self.pipeline.default_adapter.open_stream(
+                language="en", hints=self.hints
+            )
+
+        async def receive(source, offset_ms: int):
+            nonlocal failures
+            async for event in source.events():
+                failures = 0
                 words = [
                     w.model_copy(
                         update={
@@ -221,52 +249,115 @@ class TranscriptionRoomSession:
                 )
                 try:
                     await self.publisher.handle_segment(segment)
-                except Exception:
-                    delivery_failed = True
-                    raise
+                except Exception as exc:
+                    raise _DeliveryError(type(exc).__name__) from exc
                 if event.is_final and event.text.strip():
                     self._persisted_any = True
 
-        reader = None
-        try:
-            stream = await self.pipeline.default_adapter.open_stream(
-                language="en", hints=self.hints
-            )
-            reader = asyncio.create_task(receive())
-            pending = bytearray()
-            async for chunk in chunks:
-                if reader.done():
-                    await reader
-                    break
-                pending.extend(chunk)
-                while len(pending) >= FRAME_BYTES:
-                    frame = bytes(pending[:FRAME_BYTES])
-                    del pending[:FRAME_BYTES]
-                    speech = vad.push_pcm16(frame)
-                    await stream.send_audio(frame if speech else bytes(FRAME_BYTES))
-                    sent_ms += FRAME_BYTES // 32
-            if pending and vad.push_pcm16(
-                bytes(pending) + bytes(FRAME_BYTES - len(pending))
-            ):
-                await stream.send_audio(bytes(pending))
-            await stream.close()
-            await asyncio.wait_for(reader, timeout=5)
-            return
-        except Exception as exc:
-            self._failed_tracks.add(sid)
-            logger.warning("Live recognition interrupted (%s)", type(exc).__name__)
-            if delivery_failed:
-                return
-        finally:
+        def attach(opened):
+            nonlocal stream, reader, sent_ms
+            stream, sent_ms = opened, 0
+            started_ms = max(0, now_ms() - len(waiting) // BYTES_PER_MS)
+            reader = asyncio.create_task(receive(stream, started_ms))
+            self.interrupted.discard(sid)
+
+        async def detach():
+            nonlocal stream, reader
             if reader:
                 reader.cancel()
                 await asyncio.gather(reader, return_exceptions=True)
             if stream:
-                await stream.abort()
-        if self.pipeline.fallback_adapter is not None:
-            await self.process_windows(
-                speaker, stance, sid, chunks, offset_ms + sent_ms, fallback_only=True
-            )
+                with contextlib.suppress(Exception):
+                    await stream.abort()
+            stream = reader = None
+
+        async def send_frames():
+            nonlocal sent_ms
+            while len(waiting) >= FRAME_BYTES:
+                frame = bytes(waiting[:FRAME_BYTES])
+                del waiting[:FRAME_BYTES]
+                await stream.send_audio(
+                    frame if vad.push_pcm16(frame) else bytes(FRAME_BYTES)
+                )
+                sent_ms += FRAME_BYTES // BYTES_PER_MS
+
+        async def unsent_first():
+            yield bytes(waiting)
+            async for chunk in chunks:
+                yield chunk
+
+        opening = asyncio.create_task(connect(0))
+        try:
+            async for chunk in chunks:
+                waiting.extend(chunk)
+                try:
+                    if stream is None:
+                        if not opening.done():
+                            del waiting[: -RECONNECT_BUFFER_MS * BYTES_PER_MS]
+                            continue
+                        attach(opening.result())
+                    if reader.done():
+                        reader.result()
+                        raise ConnectionError("The provider closed the stream")
+                    await send_frames()
+                except _DeliveryError:
+                    raise
+                except Exception as exc:
+                    self._failed_tracks.add(sid)
+                    self.interrupted.add(sid)
+                    logger.warning(
+                        "Live recognition interrupted (%s)", type(exc).__name__
+                    )
+                    await detach()
+                    if self.pipeline.fallback_adapter is not None:
+                        self.interrupted.discard(sid)
+                        unsent_from = max(0, now_ms() - len(waiting) // BYTES_PER_MS)
+                        await self.process_windows(
+                            speaker,
+                            stance,
+                            sid,
+                            unsent_first(),
+                            unsent_from,
+                            fallback_only=True,
+                        )
+                        return
+                    delay = RECONNECT_DELAYS_S[
+                        min(failures, len(RECONNECT_DELAYS_S) - 1)
+                    ]
+                    failures += 1
+                    opening = asyncio.create_task(connect(delay))
+            # The microphone ended. Let the provider finish what it was sent.
+            if stream is None:
+                if not waiting:
+                    return
+                attach(await asyncio.wait_for(asyncio.shield(opening), FINISH_S))
+            await send_frames()
+            if waiting and vad.push_pcm16(
+                bytes(waiting) + bytes(FRAME_BYTES - len(waiting))
+            ):
+                await stream.send_audio(bytes(waiting))
+            await stream.close()
+            await asyncio.wait_for(reader, FINISH_S)
+        except _DeliveryError as exc:
+            # The API may hold other sequence numbers now. A new job asks for them.
+            self._failed_tracks.add(sid)
+            logger.warning("A transcript line was not saved (%s)", exc)
+            self.needs_restart.set()
+        except Exception as exc:
+            self._failed_tracks.add(sid)
+            logger.warning("Live recognition ended early (%s)", type(exc).__name__)
+        finally:
+            self.interrupted.discard(sid)
+            if (
+                stream is None
+                and opening.done()
+                and not opening.cancelled()
+                and opening.exception() is None
+            ):
+                stream = opening.result()  # It opened too late to be used.
+            opening.cancel()
+            await asyncio.gather(opening, return_exceptions=True)
+            await detach()
 
     async def process_windows(
         self,
@@ -383,6 +474,7 @@ async def run_livekit_room_agent(
     fallback_adapter: STTAdapter | None = None,
     stop_event: asyncio.Event | None = None,
     hints: list[str] | None = None,
+    interrupted: set[str] | None = None,
 ) -> TranscriptionRoomSession:
     """Connect to LiveKit as a hidden subscribe-only participant and transcribe tracks."""
     try:
@@ -407,6 +499,7 @@ async def run_livekit_room_agent(
         fallback_adapter=fallback_adapter,
         low_confidence_threshold=config.low_confidence_threshold,
         hints=hints,
+        interrupted=interrupted,
     )
     session.publisher.resume(next_seq)
     disconnected = asyncio.Event()
@@ -427,21 +520,18 @@ async def run_livekit_room_agent(
         if permitted(pub, participant):
             pub.set_subscribed(True)
 
+    def now_ms():
+        return int((loop.time() - origin) * 1000)
+
     async def pump(track, speaker):
         stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1, capacity=500)
+        chunks = (bytes(event.frame.data) async for event in stream)
+        microphone = (speaker, speakers[speaker], track.sid, chunks)
         try:
-            processor = (
-                session.process_live
-                if getattr(primary_adapter, "live_streaming", False)
-                else session.process_windows
-            )
-            await processor(
-                speaker,
-                speakers[speaker],
-                track.sid,
-                (bytes(event.frame.data) async for event in stream),
-                int((loop.time() - origin) * 1000),
-            )
+            if getattr(primary_adapter, "live_streaming", False):
+                await session.process_live(*microphone, now_ms)
+            else:
+                await session.process_windows(*microphone, now_ms())
         finally:
             await stream.aclose()
 
@@ -470,10 +560,12 @@ async def run_livekit_room_agent(
         await lk_room.connect(
             config.livekit_url, token, rtc.RoomOptions(auto_subscribe=False)
         )
+        session.interrupted.discard(ROOM_FAULT)
         for participant in lk_room.remote_participants.values():
             for pub in participant.track_publications.values():
                 subscribe(pub, participant)
         waiters.append(asyncio.create_task(disconnected.wait()))
+        waiters.append(asyncio.create_task(session.needs_restart.wait()))
         if stop_event:
             waiters.append(asyncio.create_task(stop_event.wait()))
         await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)

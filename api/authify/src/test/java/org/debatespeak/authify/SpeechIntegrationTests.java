@@ -117,6 +117,14 @@ class SpeechIntegrationTests {
         assertThat(assignment.get("elapsed_ms").asLong()).isBetween(3_000L, 10_000L);
     }
 
+    @Test void debatersSeeThatAnInterruptedRoomIsNotTranscribed() throws Exception {
+        ready("VOICE");
+        call(SNAPSHOT + "?interrupted=" + UUID.randomUUID() + "&interrupted=" + id, KEY, null, 200);
+        assertThat(service.get(a, id).captions()).isEqualTo("UNAVAILABLE");
+        call(SNAPSHOT, KEY, null, 200);
+        assertThat(service.get(a, id).captions()).isEqualTo("ON");
+    }
+
     @Autowired RoomParticipantRepository participants;
     @Autowired TopicRepository topics;
 

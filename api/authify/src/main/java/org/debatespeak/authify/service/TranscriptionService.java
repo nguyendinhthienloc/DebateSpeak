@@ -20,13 +20,14 @@ public class TranscriptionService {
     public record Assignment(UUID room_id, UUID session_id, String status, long elapsed_ms, List<Speaker> speakers) {}
     public record Participant(UUID user_id, String display_name, String side) {}
 
-    private record Poll(Instant at, Set<UUID> rooms) {}
-    private volatile Poll latest = new Poll(Instant.EPOCH, Set.of());
+    /** `interrupted`: rooms the worker cannot transcribe now, by its own account. */
+    private record Poll(Instant at, Set<UUID> rooms, Set<UUID> interrupted) {}
+    private volatile Poll latest = new Poll(Instant.EPOCH, Set.of(), Set.of());
 
     public String captionAvailability(RoomEntity room, Instant now) {
         var poll = latest;
         if (!"LIVE".equals(room.getStatus()) || !poll.rooms().contains(room.getId())) return null;
-        return now.isBefore(poll.at().plusSeconds(5)) ? "ON" : "UNAVAILABLE";
+        return now.isBefore(poll.at().plusSeconds(5)) && !poll.interrupted().contains(room.getId()) ? "ON" : "UNAVAILABLE";
     }
 
     private final RoomRepository rooms;
@@ -82,11 +83,11 @@ public class TranscriptionService {
     }
 
     @Transactional(readOnly=true)
-    public List<Assignment> assignments() {
+    public List<Assignment> assignments(Set<UUID> interrupted) {
         Instant now = Instant.now();
         var current = rooms.findByStatus("LIVE").stream().flatMap(r -> eligible(r, now).stream()).toList();
         latest = new Poll(now, current.stream().map(Assignment::room_id)
-                .collect(java.util.stream.Collectors.toUnmodifiableSet()));
+                .collect(java.util.stream.Collectors.toUnmodifiableSet()), Set.copyOf(interrupted));
         return current;
     }
 

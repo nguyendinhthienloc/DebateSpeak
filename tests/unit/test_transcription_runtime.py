@@ -82,8 +82,11 @@ async def test_invalid_snapshots(room):
         await snapshot([room])
 
 
-async def supervise(monkeypatch, polls, *, crash=False):
-    """Run the real supervisor over scripted polls: (rooms started, rooms stopped before the last poll)."""
+async def supervise(monkeypatch, polls, *, agent=None, crash=False, asked=None):
+    """Run the real supervisor over scripted polls: (rooms started, rooms stopped before the last poll).
+
+    `asked` collects the interrupted rooms that each poll names.
+    """
     from dataclasses import replace
 
     from workers.transcription import runtime
@@ -92,7 +95,9 @@ async def supervise(monkeypatch, polls, *, crash=False):
     started, stopped = [], []
     script = iter(polls)
 
-    async def poll(client, config):
+    async def poll(client, config, interrupted=()):
+        if asked is not None:
+            asked.append(set(interrupted))
         result = next(script, None)
         if result is None:
             stop.set()
@@ -101,8 +106,10 @@ async def supervise(monkeypatch, polls, *, crash=False):
             raise result
         return result
 
-    async def agent(**kwargs):
+    async def run(**kwargs):
         started.append(kwargs)
+        if agent:
+            return await agent(**kwargs)
         if crash:
             return  # Ends at once, as after a lost LiveKit connection.
         try:
@@ -111,7 +118,7 @@ async def supervise(monkeypatch, polls, *, crash=False):
             if not stop.is_set():
                 stopped.append(kwargs)
 
-    monkeypatch.setattr(runtime, "run_livekit_room_agent", agent)
+    monkeypatch.setattr(runtime, "run_livekit_room_agent", run)
     monkeypatch.setattr(runtime, "fetch_assignments", poll)
     monkeypatch.setattr(runtime, "build_stt_adapters", lambda config: (None, None))
     monkeypatch.setattr(runtime, "POLL_INTERVAL_S", 0.01)
@@ -177,8 +184,8 @@ async def test_no_room_starts_from_an_old_snapshot(monkeypatch, room):
     assert await supervise(monkeypatch, polls, crash=True) == (1, 0)
 
 
-@pytest.mark.asyncio
-async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
+async def run_agent(monkeypatch, room, process_live, **options):
+    """Run the real room agent against a stand-in LiveKit room with one microphone."""
     from dataclasses import replace
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
@@ -186,16 +193,7 @@ async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
     from workers.transcription import agent
 
     rtc = pytest.importorskip("livekit.rtc")
-    room["elapsed_ms"] = 14_000
     assignment = next(iter((await snapshot([room])).values()))
-    first = next(iter(assignment.identities))
-    offsets = []
-    stop = asyncio.Event()
-
-    async def process_live(self, speaker, stance, sid, chunks, offset_ms):
-        offsets.append(offset_ms)
-        stop.set()
-
     handlers = {}
     fake = Mock()
     fake.on.side_effect = lambda event, callback=None: (
@@ -208,14 +206,14 @@ async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
         handlers["track_subscribed"](
             SimpleNamespace(kind=rtc.TrackKind.KIND_AUDIO, sid="mic"),
             SimpleNamespace(source=rtc.TrackSource.SOURCE_MICROPHONE),
-            SimpleNamespace(identity=first),
+            SimpleNamespace(identity=next(iter(assignment.identities))),
         )
 
     fake.connect = connect
     monkeypatch.setattr(rtc, "Room", lambda: fake)
     monkeypatch.setattr(rtc, "AudioStream", lambda *a, **k: AsyncMock())
     monkeypatch.setattr(agent.TranscriptionRoomSession, "process_live", process_live)
-    await asyncio.wait_for(
+    return await asyncio.wait_for(
         agent.run_livekit_room_agent(
             room_id=str(assignment.room_id),
             session_id=str(assignment.session_id),
@@ -229,11 +227,84 @@ async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
             ),
             primary_adapter=Mock(live_streaming=True),
             transcript_sink=Mock(),
-            stop_event=stop,
+            **options,
         ),
         timeout=4,
     )
-    assert len(offsets) == 1 and 14_000 <= offsets[0] < 15_000
+
+
+@pytest.mark.asyncio
+async def test_times_count_from_the_start_of_the_debate(monkeypatch, room):
+    times = []
+    stop = asyncio.Event()
+
+    async def process_live(self, speaker, stance, sid, chunks, now_ms):
+        times.append(now_ms())
+        stop.set()
+
+    room["elapsed_ms"] = 14_000
+    await run_agent(monkeypatch, room, process_live, stop_event=stop)
+    assert len(times) == 1 and 14_000 <= times[0] < 15_000
+
+
+@pytest.mark.asyncio
+async def test_a_room_job_ends_when_it_needs_a_restart(monkeypatch, room):
+    async def process_live(self, *args):
+        self.needs_restart.set()
+
+    await run_agent(monkeypatch, room, process_live)
+
+
+@pytest.mark.asyncio
+async def test_a_joined_room_is_no_longer_interrupted(monkeypatch, room):
+    interrupted = {"room"}
+
+    async def process_live(self, *args):
+        self.needs_restart.set()
+
+    await run_agent(monkeypatch, room, process_live, interrupted=interrupted)
+    assert interrupted == set()
+
+
+@pytest.mark.asyncio
+async def test_the_next_poll_names_a_room_without_a_connection(monkeypatch, room):
+    valid = await snapshot([room])
+    asked = []
+
+    async def agent(*, interrupted, **kwargs):
+        interrupted.add("mic")
+        await asyncio.sleep(0.015)
+        interrupted.discard("mic")
+        await asyncio.Event().wait()
+
+    await supervise(monkeypatch, [valid] * 6, agent=agent, asked=asked)
+    assert asked[0] == set() and asked[1] == set(valid)
+    assert asked[-1] == set()
+
+
+@pytest.mark.asyncio
+async def test_a_room_that_cannot_be_joined_is_named_too(monkeypatch, room):
+    valid = await snapshot([room])
+    asked = []
+
+    async def agent(**kwargs):
+        raise ConnectionError("LiveKit refused")
+
+    await supervise(monkeypatch, [valid, valid, {}, {}], agent=agent, asked=asked)
+    assert asked[1] == set(valid)
+    assert asked[-1] == set()  # A room that is gone is not named for ever.
+
+
+@pytest.mark.asyncio
+async def test_interrupted_rooms_are_sent_to_the_api():
+    first, second = uuid4(), uuid4()
+
+    def respond(request):
+        assert request.url.params.get_list("interrupted") == [str(first), str(second)]
+        return httpx.Response(200, json=[])
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        await fetch_assignments(client, TranscriptionConfig.from_env(), [first, second])
 
 
 @pytest.mark.asyncio
