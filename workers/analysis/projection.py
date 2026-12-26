@@ -14,6 +14,7 @@ from .coaches import (
     checked_evidence,
     language_evidence_allowed,
 )
+from .factcheck_bridge import CHECK_FAILED
 from .models import (
     AnalysisRequest,
     CoachReport,
@@ -21,6 +22,7 @@ from .models import (
     Evidence,
     LearningReport,
 )
+from .pipeline import dependency_ready
 
 ARGUMENT_DIMENSIONS = (
     "ARGUMENT_QUALITY",
@@ -218,7 +220,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
                 result["practice"] = {"status": "READY", "drills": drills}
 
     if (
-        stages["fact_check"]["status"] == "succeeded"
+        dependency_ready("fact_check", stages["fact_check"])
         and stages["claims"]["status"] == "succeeded"
     ):
         source_claims = {c["claim_id"]: c for c in stages["claims"]["output"]["claims"]}
@@ -268,5 +270,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
                     "sources": sources,
                 }
             )
+            if item.get("reason") in CHECK_FAILED:
+                claims[-1]["checked"] = False
         result["evidence"] = {"status": "READY", "claims": claims}
     return result
