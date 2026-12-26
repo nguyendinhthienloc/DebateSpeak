@@ -113,6 +113,13 @@ def test_a_quote_with_the_wrong_line_id_moves_to_its_only_match(wrong):
     assert score.citations == [Evidence(segment_id=line_id(2), quote="sleep.")]
 
 
+def test_a_speaker_named_in_words_is_still_found():
+    request = debate()
+    _, ids = prompt_turns(request)
+    score = restore_ids(drafted("Speaker A", "s2", "sleep."), ids, request).scores[0]
+    assert score.speaker_id == LINH
+
+
 @pytest.mark.parametrize("quote", ["sleep well", "No.", "e"])
 def test_a_quote_is_not_moved_without_one_match_of_that_speaker(quote):
     # Never said, said by the other person, and said in two lines.

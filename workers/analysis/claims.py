@@ -29,6 +29,13 @@ NUMBERS = {
 }
 # fmt: on
 SCALES = {"hundred": 100, "thousand": 10**3, "million": 10**6, "billion": 10**9}
+# Short words that say nothing about the content. "Not" is not one of them.
+# fmt: off
+FILLER = {
+    "the", "and", "but", "for", "are", "was", "were", "has", "had", "have", "that", "this", "than",
+    "then", "they", "them", "their", "who", "you", "can", "will", "with", "from", "get",
+}
+# fmt: on
 
 
 def number_runs(text: str) -> list[list[str]]:
@@ -136,11 +143,25 @@ def claim_was_said(request: AnalysisRequest, item: ClaimCandidate) -> bool:
         found = re.findall(r"[^\W\d_]+", text.lower())
         return [w for w in found if w not in NUMBERS and w not in SCALES]
 
-    said = {word[:5] for word in words(f"{turn} {request.motion}")}
-    claimed = [word for word in words(item.normalized_text) if len(word) >= 5]
-    # Four letters too: "eight hour" is corrected to "eight hours".
-    found = [word for word in claimed if word[:5] in said or word[:4] in said]
-    return 2 * len(found) >= len(claimed)
+    said = {word[:5] for word in words(turn)}
+    topic = {word[:5] for word in words(request.motion)}
+    content = [
+        word
+        for word in words(item.normalized_text)
+        if len(word) >= 3 and word not in FILLER
+    ]
+    # The motion only names the topic, so its words do not show what was said.
+    content = [word for word in content if word[:5] not in topic] or content
+    long = [word for word in content if len(word) >= 5]
+    claimed = long if len(long) >= 2 else content
+
+    def heard(word):
+        # Endings may be corrected: "eight hour" becomes "eight hours", "bus" becomes "buses".
+        forms = [word, word[:4], word + "s", word + "es"]
+        forms += [word.removesuffix("s"), word.removesuffix("es")]
+        return any(form[:5] in said for form in forms)
+
+    return 2 * sum(map(heard, claimed)) >= len(claimed)
 
 
 async def detect_claims(request: AnalysisRequest, llm: LLMAdapter) -> ClaimReport:

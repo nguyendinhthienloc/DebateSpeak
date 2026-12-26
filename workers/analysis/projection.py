@@ -44,6 +44,8 @@ METRIC_NAMES = (
     "words_per_sentence",
 )
 
+PARTS = ("summary", "language", "argument", "evidence", "practice")
+
 NO_SOURCES_BECAUSE = {
     "opinion": "OPINION",
     "prediction": "PREDICTION",
@@ -106,7 +108,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
         "expired",
         "execution_conflict",
     }:
-        for part in ("summary", "language", "argument", "evidence", "practice"):
+        for part in PARTS:
             result[part] = {"status": "UNAVAILABLE"}
         return result
 
@@ -288,4 +290,8 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
             if item.get("reason") in CHECK_FAILED:
                 claims[-1]["checked"] = False
         result["evidence"] = {"status": "READY", "claims": claims}
+    if all(result[part]["status"] == "READY" for part in PARTS) and all(
+        claim.get("checked", True) for claim in result["evidence"]["claims"]
+    ):
+        result["can_retry"] = False  # Only the other person misses something.
     return result

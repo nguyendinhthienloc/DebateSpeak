@@ -65,7 +65,8 @@ def restore_ids(
             return
         fields = type(node).model_fields
         if "speaker_id" in fields:
-            speaker = node.speaker_id = ids.get(node.speaker_id, node.speaker_id)
+            letter = node.speaker_id.removeprefix("Speaker ")
+            speaker = node.speaker_id = ids.get(letter, node.speaker_id)
         if "segment_id" in fields:
             real = ids.get(node.segment_id, node.segment_id)
             node.segment_id = line_of(speaker, real, node.quote)

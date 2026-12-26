@@ -50,6 +50,38 @@ def speakers_without_items(payload) -> set[str] | None:
     }
 
 
+def with_kept_notes(kept, new):
+    """The new notes, and the kept ones of a speaker whom only the new try lost."""
+    lost = (speakers_without_items(new) or set()) - speakers_without_items(kept)
+    if not lost:
+        return new
+    merged = {
+        **new,
+        "note_kinds": {**kept.get("note_kinds", {}), **new.get("note_kinds", {})},
+    }
+    for key, owner in (
+        ("feedback", "speaker_id"),
+        ("points", "speaker_id"),
+        ("rejections", "expected_speaker_id"),
+    ):
+        merged[key] = [i for i in new.get(key) or [] if i[owner] not in lost]
+        merged[key] += [i for i in kept.get(key) or [] if i[owner] in lost]
+    rejected = [i["component"] for i in merged["rejections"]]
+    merged["rejected_count"] = len(rejected)
+    merged["rejected_feedback_count"] = rejected.count("feedback")
+    merged["rejected_point_count"] = rejected.count("point")
+    return merged
+
+
+def incomplete(name, output):
+    return (
+        # A rejected claim is only not checked.
+        (name != "claims" and speakers_without_items(output) != set())
+        or output.get("truncated_count", 0) > 0
+        or output.get("available") is False
+    )
+
+
 def usable_part(name, output):
     """True when an unfinished stage still holds results to keep and pass on."""
     if not output:
@@ -235,19 +267,17 @@ class AnalysisPipeline:
                         json.dumps(payload, allow_nan=False)
                         if payload.get("demo") is True:
                             record["demo"] = True
-                        partial = (
-                            # A rejected claim is only not checked.
-                            (
-                                name != "claims"
-                                and speakers_without_items(payload) != set()
+                        if kept and incomplete(name, payload):
+                            payload = (
+                                with_kept_notes(kept, payload)
+                                if usable_part(name, payload)
+                                else kept  # The new try is worse.
                             )
-                            or payload.get("truncated_count", 0) > 0
-                            or payload.get("available") is False
-                        )
-                        if kept and partial and not usable_part(name, payload):
-                            payload = kept  # The new try is worse.
                         stage.update(
-                            status="partial" if partial else "succeeded", output=payload
+                            status="partial"
+                            if incomplete(name, payload)
+                            else "succeeded",
+                            output=payload,
                         )
                         if kept and any(
                             payload.get(key) != kept.get(key)

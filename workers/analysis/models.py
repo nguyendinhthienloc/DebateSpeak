@@ -10,6 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictInt,
+    ValidationError,
     field_validator,
     model_validator,
 )
@@ -262,6 +263,22 @@ class ClaimCandidate(ProviderModel):
 
 class ClaimDraft(ProviderModel):
     claims: list[ClaimCandidate] = Field(max_length=100)
+
+    @field_validator("claims", mode="before")
+    @classmethod
+    def readable_claims(cls, value):
+        """One malformed claim must not lose the others."""
+        if not isinstance(value, list):
+            return value
+
+        def readable(item):
+            try:
+                ClaimCandidate.model_validate(item)
+            except ValidationError:
+                return False
+            return True
+
+        return [item for item in value if readable(item)] or value
 
 
 class DetectedClaim(ClaimCandidate):

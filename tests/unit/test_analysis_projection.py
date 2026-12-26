@@ -433,6 +433,8 @@ async def test_only_the_speaker_who_lost_every_note_loses_the_section():
     assert a["can_retry"] is True
     assert b["language"]["status"] == "READY"
     assert b["language"]["notes"]
+    # B has every part, so another paid run would bring them nothing.
+    assert b["can_retry"] is False
     for report in (a, b):
         assert report["summary"]["status"] == "READY"
         assert report["argument"]["status"] == "READY"

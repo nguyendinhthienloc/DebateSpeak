@@ -248,6 +248,25 @@ async def test_a_worse_retry_keeps_the_part_that_was_good(retry):
 
 
 @pytest.mark.asyncio
+async def test_a_retry_that_loses_the_other_speaker_keeps_both():
+    pipeline = FaultInjectedPipeline(outputs={"language": ONE_LOST})
+    await pipeline.submit("swapped-job", valid_request())
+    await pipeline.run("swapped-job")
+    pipeline.outputs["language"] = coach_output(
+        accepted=["learner-b"], rejected=["learner-a"]
+    )
+    result = await pipeline.run("swapped-job", retry=True)
+    output = result["stages"]["language"]["output"]
+    assert sorted(i["speaker_id"] for i in output["feedback"]) == [
+        "learner-a",
+        "learner-b",
+    ]
+    assert output["rejected_count"] == 0
+    assert result["status"] == "completed"
+    assert pipeline.calls["report"] == 2
+
+
+@pytest.mark.asyncio
 async def test_a_rejected_claim_blocks_neither_the_check_nor_the_report():
     pipeline = FaultInjectedPipeline(
         outputs={"claims": {"claims": [], "rejected_count": 1}}

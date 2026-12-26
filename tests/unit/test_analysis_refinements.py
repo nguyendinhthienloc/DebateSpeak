@@ -10,6 +10,7 @@ import json
 
 import pytest
 from app.adapters.llm import LLMResult
+from pydantic import ValidationError
 
 from scripts.analysis_review import prepare_review, validate_review
 from tests.unit.test_analysis_engine import ScriptedLLM
@@ -146,6 +147,33 @@ def test_a_claim_mostly_not_in_the_turn_is_rejected():
     )
 
 
+@pytest.mark.parametrize(
+    "said, claim, motion",
+    [
+        ("sleep.", "Kids who play get sick.", ""),
+        ("i like dogs", "Cars kill many kids.", ""),
+        ("fast food is good", "Fast food is not safe for kids.", ""),
+        # The motion names the topic. It does not show what was said about it.
+        ("sleep.", "Homework makes students lose sleep.", "Homework should be banned"),
+        ("sleep.", "Kids need more play.", "Kids need to play more"),
+    ],
+)
+def test_an_invented_claim_in_short_or_motion_words_is_rejected(said, claim, motion):
+    assert not said_and_claimed(said, claim, motion=motion)
+
+
+@pytest.mark.parametrize(
+    "said, claim, motion",
+    [
+        ("cars kill kids", "Cars kill kids.", ""),
+        ("bus is good for the air", "Buses are good for the air.", ""),
+        ("it is bad for kids", "Homework is bad for kids.", "No more homework"),
+    ],
+)
+def test_a_real_claim_in_short_words_is_kept(said, claim, motion):
+    assert said_and_claimed(said, claim, motion=motion)
+
+
 def test_a_corrected_plural_still_counts_as_said():
     said = ("We need eight hour", "sleep.")
     assert said_and_claimed(said, "People need eight hours of sleep.")
@@ -172,6 +200,27 @@ async def test_the_detector_keeps_only_claims_that_were_said():
     report = await detect_claims(request, ScriptedLLM(claims))
     assert [c.normalized_text for c in report.claims] == ["Buses carry 50 people."]
     assert report.rejected_count == 1
+
+
+@pytest.mark.asyncio
+async def test_one_malformed_claim_does_not_lose_the_others():
+    good = {
+        "speaker_id": "A",
+        "segment_id": "s1",
+        "quote": "Buses carry fifty people.",
+        "normalized_text": "Buses carry 50 people.",
+        "claim_type": "factual",
+        "checkworthiness": 0.9,
+    }
+    bad = [{**good, "claim_type": "guess"}, {**good, "checkworthiness": 1.2}, "text"]
+    request = debate((LINH, "Buses carry fifty people."), (NAM, "No."))
+    report = await detect_claims(
+        request, ScriptedLLM(lambda *_: {"claims": [*bad, good]})
+    )
+    assert [c.normalized_text for c in report.claims] == ["Buses carry 50 people."]
+    # An answer with nothing readable is a failure, not "no claims".
+    with pytest.raises(ValidationError):
+        await detect_claims(request, ScriptedLLM(lambda *_: {"claims": bad}))
 
 
 def provider_receipt(tmp_path, *, real=True, structural=True):
