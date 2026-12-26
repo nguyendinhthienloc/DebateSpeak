@@ -36,6 +36,7 @@ BYTES_PER_MS = 32  # 16 kHz, 16 bit, one channel
 RECONNECT_DELAYS_S = (0.5, 1.0, 2.0, 5.0)
 RECONNECT_BUFFER_MS = 5000
 FINISH_S = 5
+LAST_LINES_S = 6  # For the last lines of all microphones after a normal end.
 ROOM_FAULT = "room"  # Marks a room that the worker could not join.
 
 TranscriptHealth = Literal["ACTIVE", "PARTIAL", "UNAVAILABLE"]
@@ -508,6 +509,7 @@ async def run_livekit_room_agent(
     # Line times count from the start of the debate, also when this job starts late.
     origin = loop.time() - elapsed_ms / 1000
     pumps: dict[str, asyncio.Task] = {}
+    streams: set[rtc.AudioStream] = set()
 
     def permitted(pub, participant):
         return (
@@ -525,6 +527,7 @@ async def run_livekit_room_agent(
 
     async def pump(track, speaker):
         stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1, capacity=500)
+        streams.add(stream)
         chunks = (bytes(event.frame.data) async for event in stream)
         microphone = (speaker, speakers[speaker], track.sid, chunks)
         try:
@@ -533,11 +536,20 @@ async def run_livekit_room_agent(
             else:
                 await session.process_windows(*microphone, now_ms())
         finally:
+            streams.discard(stream)
             await stream.aclose()
+
+    async def finish():
+        """Stop listening. Each microphone then ends as when its track ends."""
+        closing = [stream.aclose() for stream in streams]
+        await asyncio.gather(*closing, return_exceptions=True)
+        await asyncio.gather(*pumps.values(), return_exceptions=True)
 
     @lk_room.on("track_subscribed")
     def subscribed(track, pub, participant):
         if not permitted(pub, participant) or track.kind != rtc.TrackKind.KIND_AUDIO:
+            return
+        if stop_event and stop_event.is_set():
             return
         speaker = participant.identity
         previous = pumps.get(speaker)
@@ -569,6 +581,9 @@ async def run_livekit_room_agent(
         if stop_event:
             waiters.append(asyncio.create_task(stop_event.wait()))
         await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
+        if stop_event and stop_event.is_set():
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(finish(), LAST_LINES_S)
     finally:
         lk_room.off("track_subscribed", subscribed)
         lk_room.off("track_published", subscribe)

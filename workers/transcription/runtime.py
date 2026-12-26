@@ -41,7 +41,7 @@ class Assignment(BaseModel):
     def authorized(self):
         a, b = self.speakers
         return (
-            self.status == "LIVE"
+            self.status in ("LIVE", "ENDING")
             and a.user_id != b.user_id
             and a.stance != b.stance
             and all(s.consent and s.input == "VOICE" for s in self.speakers)
@@ -96,7 +96,7 @@ async def reconcile(jobs, wanted, launch):
             if isinstance(result, Exception):
                 logger.error("Room worker failed (%s)", type(result).__name__)
     for key, room in wanted.items():
-        if key not in jobs:
+        if key not in jobs and room.status == "LIVE":
             jobs[key] = room, asyncio.create_task(launch(room))
 
 
@@ -121,9 +121,11 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
     )
 
     interrupted: dict[UUID, set[str]] = {}  # What is broken in each room now.
+    endings: dict[UUID, asyncio.Event] = {}  # Tells a running room to finish.
 
     async def launch(room):
         faults = interrupted.setdefault(room.room_id, set())
+        ending = endings[room.room_id] = asyncio.Event()
         try:
             await run_livekit_room_agent(
                 room_id=str(room.room_id),
@@ -135,11 +137,14 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
                 primary_adapter=primary,
                 fallback_adapter=fallback,
                 transcript_sink=sink,
+                stop_event=ending,
                 interrupted=faults,
             )
         except Exception:
             faults.add(ROOM_FAULT)
             raise
+        finally:
+            del endings[room.room_id]
 
     set_transcription_status("starting")
     jobs = {}
@@ -173,6 +178,9 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
                 if stop.is_set():
                     break
                 if wanted is not None:
+                    for key, room in wanted.items():
+                        if room.status == "ENDING" and key in endings:
+                            endings[key].set()
                     await reconcile(jobs, wanted, launch)
                 try:
                     await asyncio.wait_for(stop.wait(), timeout=POLL_INTERVAL_S)

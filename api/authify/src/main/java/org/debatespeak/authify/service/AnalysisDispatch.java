@@ -111,11 +111,19 @@ public class AnalysisDispatch {
         }
     }
 
+    /** The last spoken lines are still being saved just after the end. */
+    private boolean waitsForSpeech(DebateSessionEntity session) {
+        var room = rooms.findById(session.getRoomId()).orElseThrow();
+        return room.getEndedAt() != null && room.getEndedAt().plusSeconds(10).isAfter(java.time.Instant.now())
+                && participants.findByRoomIdOrderByCreatorDesc(room.getId()).stream().allMatch(p -> "VOICE".equals(p.getInput()));
+    }
+
     @Scheduled(fixedDelay=5000, initialDelay=5000)
     public void sendPending() {
         if (base.isBlank() || token.isBlank()) return;
         for (var session : sessions.findTop10ByAnalysisDispatchOrderByCreatedAtAsc("PENDING")) {
             try {
+                if (waitsForSpeech(session)) continue;
                 var body = snapshot(session);
                 if (body.isEmpty()) {
                     session.setAnalysisDispatch("INELIGIBLE");

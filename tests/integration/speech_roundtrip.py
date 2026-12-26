@@ -116,7 +116,7 @@ async def main():
         (
             await client.post(path + "/end", headers=headers, json={"reason": "MANUAL"})
         ).raise_for_status()
-        assert room not in await fetch_assignments(client, config)
+        assert (await fetch_assignments(client, config))[room].status == "ENDING"
         result = (
             (await client.get(path + "/transcript", headers=headers))
             .raise_for_status()

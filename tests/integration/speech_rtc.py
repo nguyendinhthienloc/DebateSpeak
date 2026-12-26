@@ -190,7 +190,8 @@ async def main():
                     path + "/end", headers=header, json={"reason": "MANUAL"}
                 )
             ).raise_for_status()
-            assert room_id not in await fetch_assignments(client, config)
+            ending = await fetch_assignments(client, config)
+            assert ending[room_id].status == "ENDING"
             lines = (
                 (await client.get(path + "/transcript", headers=header))
                 .raise_for_status()

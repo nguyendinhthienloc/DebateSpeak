@@ -507,7 +507,7 @@ run it: [AI_HANDOFF.md](AI_HANDOFF.md) section 5.
 
 All paths below use the configured `/api/v1` prefix. Public calls use the participant's bearer token. A room snapshot exposes `has_transcript` when an ended room contains stored lines. `GET /rooms/{id}/turns?after=0` returns only typed turns. Treat sequence numbers as cursors, since spoken rows can create gaps.
 
-`GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. Voice transcripts conservatively return PARTIAL until a final-drain acknowledgement exists.
+`GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. For the first 8 seconds after a normal end a voice transcript is PROCESSING, because the last spoken lines are still being saved. After that it conservatively returns PARTIAL until a final-drain acknowledgement exists.
 
 ```json
 {
