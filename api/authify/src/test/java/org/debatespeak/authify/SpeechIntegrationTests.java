@@ -110,6 +110,13 @@ class SpeechIntegrationTests {
         call("/rooms/" + id + "/transcript", "Bearer " + jwt.generateToken(a), null, 409);
     }
 
+    @Test void assignmentsSayHowLongTheDebateHasRun() throws Exception {
+        ready("VOICE");
+        var assignment = mapper.readTree(call(SNAPSHOT, KEY, null, 200)).valueStream()
+                .filter(row -> row.get("room_id").asString().equals(id.toString())).findFirst().orElseThrow();
+        assertThat(assignment.get("elapsed_ms").asLong()).isBetween(3_000L, 10_000L);
+    }
+
     @Autowired RoomParticipantRepository participants;
     @Autowired TopicRepository topics;
 

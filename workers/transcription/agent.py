@@ -374,6 +374,7 @@ async def run_livekit_room_agent(
     *,
     room_id: str,
     session_id: str,
+    elapsed_ms: int,
     config: TranscriptionConfig,
     speakers: dict[str, Stance],
     next_seq: dict[str, int],
@@ -411,7 +412,8 @@ async def run_livekit_room_agent(
     disconnected = asyncio.Event()
     lk_room.on("disconnected", lambda *_: disconnected.set())
     loop = asyncio.get_running_loop()
-    origin = loop.time()
+    # Line times count from the start of the debate, also when this job starts late.
+    origin = loop.time() - elapsed_ms / 1000
     pumps: dict[str, asyncio.Task] = {}
 
     def permitted(pub, participant):

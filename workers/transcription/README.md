@@ -59,6 +59,7 @@ Every second, the worker requests `GET /api/v1/internal/transcription/rooms` wit
   "room_id": "11111111-1111-4111-8111-111111111111",
   "session_id": "22222222-2222-4222-8222-222222222222",
   "status": "LIVE",
+  "elapsed_ms": 4200,
   "speakers": [
     {"user_id":"33333333-3333-4333-8333-333333333333","stance":"AFFIRMATIVE","input":"VOICE","consent":true,"next_seq":1},
     {"user_id":"44444444-4444-4444-8444-444444444444","stance":"NEGATIVE","input":"VOICE","consent":true,"next_seq":1}
@@ -66,9 +67,9 @@ Every second, the worker requests `GET /api/v1/internal/transcription/rooms` wit
 }]
 ```
 
-Spring supplies the next durable sequence per speaker. A missing assignment, non-LIVE status, lost consent, malformed snapshot or timeout cancels collection. A revoked participant must lose media access at the server immediately. Polling can take up to roughly two seconds to detect a change and cannot recall audio already sent. Also reject new transcript writes after revocation.
+Spring supplies the next durable sequence per speaker, and `elapsed_ms`: the time since the debate started, when the snapshot was made. A length is sent instead of a time of day so that two different clocks cannot shift the lines. A missing assignment, non-LIVE status, lost consent, a 4xx answer or a malformed snapshot cancels collection at once. When the snapshot cannot be reached (no answer within two seconds, a network error or a 5xx answer), running rooms continue until the last good snapshot is five seconds old. A revoked participant must lose media access at the server immediately. Polling can take up to roughly two seconds to detect a change, or about six if the API stops answering, and cannot recall audio already sent. Also reject new transcript writes after revocation.
 
-Only assigned microphones are subscribed. Captions target those two identities. Deepgram uses a [live WebSocket](https://developers.deepgram.com/reference/speech-to-text/listen-streaming) per microphone, with interim captions and final-only ingestion. Non-speech frames are replaced with silence. On provider failure an installed fallback can process subsequent frames. For Whisper, audio windows close after 800 ms of quiet or about four seconds of audio. Whisper uses buffered recognition, so provider latency adds to this delay. The final incomplete window is discarded on cancellation. A normal track ending flushes it. Timing is relative to the current worker connection. Restarting the worker recovers sequence numbers, but restoring a session-wide clock across restarts remains an integration requirement.
+Only assigned microphones are subscribed. Captions target those two identities. Deepgram uses a [live WebSocket](https://developers.deepgram.com/reference/speech-to-text/listen-streaming) per microphone, with interim captions and final-only ingestion. Non-speech frames are replaced with silence. On provider failure an installed fallback can process subsequent frames. For Whisper, audio windows close after 800 ms of quiet or about four seconds of audio. Whisper uses buffered recognition, so provider latency adds to this delay. The final incomplete window is discarded on cancellation. A normal track ending flushes it. Timing is relative to the start of the debate, also after a restart.
 
 This branch provides both endpoints in the Spring API. On deployments missing SCRUM-73, a 404 disables transcription. The process health endpoint alone cannot establish readiness for a live demo.
 

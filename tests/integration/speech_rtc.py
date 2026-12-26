@@ -117,6 +117,7 @@ async def main():
                     run_livekit_room_agent(
                         room_id=str(room_id),
                         session_id=str(assignment.session_id),
+                        elapsed_ms=assignment.elapsed_ms,
                         config=config,
                         speakers=assignment.identities,
                         next_seq={a: 1, b: 1},

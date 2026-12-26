@@ -1,5 +1,6 @@
 package org.debatespeak.authify.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import org.debatespeak.authify.entity.*;
@@ -16,7 +17,7 @@ public class TranscriptionService {
     public record Segment(UUID session_id, UUID room_id, UUID speaker_id, long seq, String source,
                           String text, Long at_ms, List<Word> words, List<List<Integer>> unclear) {}
     public record Speaker(UUID user_id, String stance, boolean consent, String input, long next_seq) {}
-    public record Assignment(UUID room_id, UUID session_id, String status, List<Speaker> speakers) {}
+    public record Assignment(UUID room_id, UUID session_id, String status, long elapsed_ms, List<Speaker> speakers) {}
     public record Participant(UUID user_id, String display_name, String side) {}
 
     private record Poll(Instant at, Set<UUID> rooms) {}
@@ -76,7 +77,8 @@ public class TranscriptionService {
         }
         if (speakers.get(0).user_id().equals(speakers.get(1).user_id()) ||
                 speakers.get(0).stance().equals(speakers.get(1).stance())) return Optional.empty();
-        return Optional.of(new Assignment(room.getId(), sessionId, "LIVE", speakers));
+        return Optional.of(new Assignment(room.getId(), sessionId, "LIVE",
+                Duration.between(start, now).toMillis(), speakers));
     }
 
     @Transactional(readOnly=true)

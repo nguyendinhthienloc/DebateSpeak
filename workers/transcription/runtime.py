@@ -16,6 +16,11 @@ from workers.transcription.stt_providers import build_stt_adapters
 
 logger = logging.getLogger(__name__)
 
+POLL_INTERVAL_S = 1.0
+POLL_TIMEOUT_S = 2.0
+# How long running rooms go on when the API cannot be asked.
+SNAPSHOT_GRACE_S = 5.0
+
 
 class Seat(BaseModel):
     user_id: UUID
@@ -29,6 +34,7 @@ class Assignment(BaseModel):
     room_id: UUID
     session_id: UUID
     status: str
+    elapsed_ms: int = Field(strict=True, ge=0)
     speakers: tuple[Seat, Seat]
 
     @property
@@ -47,7 +53,7 @@ class Assignment(BaseModel):
 
 
 async def fetch_assignments(client, config):
-    async with asyncio.timeout(1):
+    async with asyncio.timeout(POLL_TIMEOUT_S):
         response = await client.get(
             config.api_base_url + "/internal/transcription/rooms",
             headers={
@@ -63,6 +69,13 @@ async def fetch_assignments(client, config):
         if len({a.room_id for a in assignments}) != len(rows):
             raise ValueError("Conflicting room assignments")
         return {a.room_id: a for a in assignments if a.authorized}
+
+
+def unreachable(exc):
+    """No answer, or a server in trouble: the last snapshot may still hold."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code >= 500
+    return isinstance(exc, (httpx.TransportError, TimeoutError))
 
 
 async def reconcile(jobs, wanted, launch):
@@ -110,6 +123,7 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
         await run_livekit_room_agent(
             room_id=str(room.room_id),
             session_id=str(room.session_id),
+            elapsed_ms=room.elapsed_ms,
             speakers=room.identities,
             next_seq={str(s.user_id): s.next_seq for s in room.speakers},
             config=config,
@@ -120,11 +134,14 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
 
     set_transcription_status("starting")
     jobs = {}
+    loop = asyncio.get_running_loop()
+    good_at = loop.time()
     async with httpx.AsyncClient(trust_env=False) as client:
         try:
             while not stop.is_set():
                 try:
                     wanted = await fetch_assignments(client, config)
+                    good_at = loop.time()
                     set_transcription_status("assigned" if wanted else "idle")
                 except (
                     httpx.HTTPError,
@@ -135,12 +152,15 @@ async def supervise(config: TranscriptionConfig, stop: asyncio.Event):
                         "No authoritative room snapshot (%s)", type(exc).__name__
                     )
                     set_transcription_status("unavailable")
-                    wanted = {}
+                    # Running rooms go on for a while. None starts: the snapshot is old.
+                    recent = loop.time() - good_at < SNAPSHOT_GRACE_S
+                    wanted = None if unreachable(exc) and recent else {}
                 if stop.is_set():
                     break
-                await reconcile(jobs, wanted, launch)
+                if wanted is not None:
+                    await reconcile(jobs, wanted, launch)
                 try:
-                    await asyncio.wait_for(stop.wait(), timeout=1)
+                    await asyncio.wait_for(stop.wait(), timeout=POLL_INTERVAL_S)
                 except TimeoutError:
                     continue
         finally:
