@@ -23,7 +23,9 @@
 
 ## Status, 27 December 2026
 
-Tasks 1 to 10 are done, each round with one independent review. The branches are one stack, each built on the one before: `account-limits`, `live-audio`, `report-saving` (Tasks 6 and 7), `account-locks` (8 and 9), `ai-results` (10 and the fixes from the second review). This replaces the order in the table below.
+All 16 tasks are done, in three rounds, each with one independent review. Everything is in one pull request from `feature/SCRUM-xx-bug-scan-fixes`, instead of the five branches in the table below. It contains Tài's `feature/SCRUM-60-room-expiry`, because Tasks 14 and 15 change the same code.
+
+Three checks still need people: Task 4 Step 7 (two real voices), Task 6 Step 10 (old rows in the demo database) and Task 12 Step 8 (one paid run with the new prompts; no real model has seen them yet).
 
 Tasks 1 to 5 are done on `feature/SCRUM-xx-account-limits` (Task 1) and `feature/SCRUM-xx-live-audio` (Tasks 2 to 5, built on the first). One independent review found five more faults; they are fixed on the second branch. Task 4 still needs the check with two real people and the real speech service.
 
@@ -32,7 +34,7 @@ Small points left from the review:
 - Two code requests at the same moment can leave two working codes. Call `consumeAll` after a successful code too.
 - Someone who knows an email can also use up its five code requests per hour. The auth contract names only the sign-in block.
 - `AttemptLimiter` checks its whole map on every call above 10,000 entries. Clean it at most once a minute.
-- Update the API before the speech worker: a new worker with an old API transcribes nothing. The worker README should say so.
+- Update the API before the speech worker: a new worker with an old API transcribes nothing.
 - Spec 008 says a line is tried three times. A 4xx answer is not tried again.
 - `process_live` is long. Split it when it is next changed.
 
@@ -42,13 +44,23 @@ Changes from the plan: Redis saves a snapshot every 10 seconds, because append-o
 
 Small points left from the second review:
 
-- Rebuild `analysis-service` and `analysis-worker` together. The old service cannot read the new worker's `assessed_by`. The README should say so.
+- Rebuild `analysis-service` and `analysis-worker` together. The old service cannot read the new worker's `assessed_by`.
 - Learners who lost a report to `execution_conflict` before Task 6 still cannot ask for it again.
 - A retry in the same moment as `reconcile` can be marked finished too early. `finish` could also compare `retry_at`.
 - An empty `JWT_SECRET=` hides a filled `APP_JWT_SECRET` outside Docker.
-- `workers/analysis/README.md` still says in three places that a changed version needs a new job. The accounts guide names `APP_JWT_EXPIRATION_SECONDS`, but the code reads `ACCESS_TOKEN_EXPIRE_SECONDS`.
 - After a crash of Redis within 10 seconds of a deletion, the deleted transcript can be back in Redis for up to 7 days. The app cannot show it.
 - `./mvnw test` with the demo running changes the demo's database, because `AuthifyApplicationTests` uses port 5432. Set `DATABASE_URL` to another database first.
+
+The third review (Tasks 11 to 16) found three more faults, now fixed: a typed debate ended after 70 seconds when the typing partner never joined the call; a claim in short words passed as "said" without being said; and forgotten old debates would all have started a paid report at the first start. Six smaller faults from that review are fixed too.
+
+Changes from the plan: words of the motion do not count as said (Task 13). A typing partner who never joins the call is not shown as gone, and a typed turn stops the 60-second wait (Task 16). A debate whose time ran out more than a day ago gets its report only when a debater asks (Task 14).
+
+Small points left from the third review:
+
+- True claims with "twenty-first", "eighties", "COVID-19", "10k" or "1.000.000" are not fact-checked.
+- A judge's second try often has no time left inside the 60-second limit of its stage.
+- Suspending someone in the same moment as they delete their account can make one of the two fail. It can be repeated.
+- A claim that drops a "not" is not noticed. The quote next to it shows what was said.
 
 ## Branches and order
 
@@ -444,7 +456,7 @@ test('the summary says when some scores are missing')  // 5 of 6 scores: "Some s
 **Interfaces:**
 - Produces: `speakers_without_items(payload: dict) -> set[str] | None`, replacing `lost_all_items`. `None` means it is not known whose items were rejected.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 async def test_an_extra_field_in_a_judge_answer_is_ignored()        # stage succeeded
@@ -455,13 +467,13 @@ async def test_only_the_speaker_who_lost_every_note_loses_the_section()
     # A: language UNAVAILABLE and can_retry True; B: language READY; both: summary READY
 ```
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Ignore extra fields** (`extra="ignore"`) on what the AI returns: `Evidence`, `CoachItem`, `ArgumentPoint`, `CoachDraft`, `ClaimCandidate`, `ClaimDraft`, `JudgeScore`, `DimensionAssessment`, `JudgeDraft`, `GroundedText`, `SpeakerLearningReport`, `LearningReport`. `AnalysisRequest` stays strict.
-- [ ] **Step 4: Judges.** An invalid citation sets that dimension to `None`. For the overall score, drop invalid citations and fail only if none is left. Repair once after `InvalidOutputError`, `ValidationError` or `GroundingError`, as `coaches.py` does.
-- [ ] **Step 5: Learning report.** Drop recommendations that are blank, repeated, badly quoted or linked to someone else's note.
-- [ ] **Step 6: Pipeline.** A coach stage with one speaker lost stays `partial`, so Retry remains, but `dependency_ready` accepts it. With both lost, or `None`, it blocks as today. `projection` hides the section only for the speaker who lost it.
-- [ ] **Step 7: Run every analysis test.** `python -m pytest tests/unit -q -k "analysis or fact_check"`. Expected: pass. Change older tests only where they expect the old strict rule.
-- [ ] **Step 8: Commit** `fix(analysis): drop the bad item, not the whole section`
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: Ignore extra fields** (`extra="ignore"`) on what the AI returns: `Evidence`, `CoachItem`, `ArgumentPoint`, `CoachDraft`, `ClaimCandidate`, `ClaimDraft`, `JudgeScore`, `DimensionAssessment`, `JudgeDraft`, `GroundedText`, `SpeakerLearningReport`, `LearningReport`. `AnalysisRequest` stays strict.
+- [x] **Step 4: Judges.** An invalid citation sets that dimension to `None`. For the overall score, drop invalid citations and fail only if none is left. Repair once after `InvalidOutputError`, `ValidationError` or `GroundingError`, as `coaches.py` does.
+- [x] **Step 5: Learning report.** Drop recommendations that are blank, repeated, badly quoted or linked to someone else's note.
+- [x] **Step 6: Pipeline.** A coach stage with one speaker lost stays `partial`, so Retry remains, but `dependency_ready` accepts it. With both lost, or `None`, it blocks as today. `projection` hides the section only for the speaker who lost it.
+- [x] **Step 7: Run every analysis test.** `python -m pytest tests/unit -q -k "analysis or fact_check"`. Expected: pass. Change older tests only where they expect the old strict rule.
+- [x] **Step 8: Commit** `fix(analysis): drop the bad item, not the whole section`
 
 ---
 
@@ -475,7 +487,7 @@ async def test_only_the_speaker_who_lost_every_note_loses_the_section()
 **Interfaces:**
 - Produces: `prompt_turns(request) -> tuple[list[dict], dict[str, str]]`: turns like `{"speaker": "A", "side": "FOR", "lines": [{"id": "s1", "text": "…"}]}` and a map from short ids to real ids; `restore_ids(draft: BaseModel, ids: dict[str, str]) -> BaseModel`; `AnalysisRequest.sides: dict[str, Literal["FOR", "AGAINST"]] = {}`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_neighbouring_lines_of_one_speaker_form_one_turn():
@@ -498,14 +510,14 @@ async def test_the_second_judge_reads_the_speakers_in_the_other_order():
 
   In Java, the job body has `sides` with `FOR` and `AGAINST` for the two user ids.
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Implement `turns.py`.** Group lines in the prompt only. Citations stay on one stored line, because `checkQuote` in `web/src/rooms/feedback.ts` hides any quote that is not inside its line. Do not merge lines in the API.
-- [ ] **Step 4: Use it** in the judge, claim and learning prompts, with `unclear_segment_ids` as short ids. The argument coach only gets `sides`. For the second judge, reverse the order of `participants`, not of the turns.
-- [ ] **Step 5: Add to `RUBRIC` and the argument coach task,** exactly: "Skip talk that is not part of the debate, such as greetings, sound checks and agreeing the rules. Do not score it."
-- [ ] **Step 6: Run every analysis test and `PostDebateTests`.** Expected: pass.
-- [ ] **Step 7: Release note in the pull request:** the analysis service refuses unknown fields, so start it before, or together with, the new API.
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: Implement `turns.py`.** Group lines in the prompt only. Citations stay on one stored line, because `checkQuote` in `web/src/rooms/feedback.ts` hides any quote that is not inside its line. Do not merge lines in the API.
+- [x] **Step 4: Use it** in the judge, claim and learning prompts, with `unclear_segment_ids` as short ids. The argument coach only gets `sides`. For the second judge, reverse the order of `participants`, not of the turns.
+- [x] **Step 5: Add to `RUBRIC` and the argument coach task,** exactly: "Skip talk that is not part of the debate, such as greetings, sound checks and agreeing the rules. Do not score it."
+- [x] **Step 6: Run every analysis test and `PostDebateTests`.** Expected: pass.
+- [x] **Step 7: Release note in the pull request:** the analysis service refuses unknown fields, so start it before, or together with, the new API.
 - [ ] **Step 8: One paid check, with the user's agreement:** run one real debate before and after. Compare failed judge answers, and note the token counts.
-- [ ] **Step 9: Commit** `feat(analysis): send turns, sides and short ids to the judges`
+- [x] **Step 9: Commit** `feat(analysis): send turns, sides and short ids to the judges`
 
 ---
 
@@ -519,7 +531,7 @@ async def test_the_second_judge_reads_the_speakers_in_the_other_order():
 - Consumes: `prompt_turns` from Task 12.
 - Produces: `claim_was_said(request, item) -> bool` in `claims.py`; claim field `why: "OPINION" | "NO_RESULTS" | null` in the report.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_a_claim_on_unclear_words_is_rejected()         # "fifteen percent", "fifteen" unclear: False
@@ -534,14 +546,14 @@ async def test_an_opinion_says_no_search_was_made()     # why == "OPINION"
 test('an opinion card says it was not searched')  // "This is an opinion, so it was not checked."
 ```
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Implement `claim_was_said`.** All three must hold:
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: Implement `claim_was_said`.** All three must hold:
   1. `language_evidence_allowed` accepts the quote.
   2. Every number in the claim is in the speaker's turn. Treat the words zero to twenty, the tens, hundred, thousand and million as numbers.
   3. At least half of the claim's words of 5 letters or more are in the turn or the motion, comparing the first 5 letters in lower case.
-- [ ] **Step 4: Evidence cards.** Compare addresses without a final `/`. When a verdict is withdrawn, replace its text with "The checker named no source we could confirm." Send `why`, and show the opinion text above.
-- [ ] **Step 5: Run the four files.** Expected: pass.
-- [ ] **Step 6: Commit** `fix(fact-check): check only what was clearly said`
+- [x] **Step 4: Evidence cards.** Compare addresses without a final `/`. When a verdict is withdrawn, replace its text with "The checker named no source we could confirm." Send `why`, and show the opinion text above.
+- [x] **Step 5: Run the four files.** Expected: pass.
+- [x] **Step 6: Commit** `fix(fact-check): check only what was clearly said`
 
 ---
 
@@ -554,7 +566,7 @@ test('an opinion card says it was not searched')  // "This is an opinion, so it 
 **Interfaces:**
 - Produces: `void RoomService.closeOverdueRooms()` (every 15 seconds); `void DebatePrivacy.endLiveDebates(UUID user)`; `spring.task.scheduling.pool.size=4`.
 
-- [ ] **Step 1: Write the failing tests.** Use a slow local server in place of LiveKit.
+- [x] **Step 1: Write the failing tests.** Use a slow local server in place of LiveKit.
 
 ```java
 @Test void anAbandonedDebateEndsAndIsSentForAnalysis()    // started 11 min ago, nobody reads: ENDED, TIMER, PENDING
@@ -564,13 +576,13 @@ test('an opinion card says it was not searched')  // "This is an opinion, so it 
 @Test void suspendingSomeoneEndsTheirLiveDebate()         // MODERATED and a "media" purge is queued
 ```
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: No LiveKit call inside a transaction.** `deactivateListeners` only sets `media_removal_pending`. After the commit, run `reconcileAudienceRemovals` once through the task scheduler, so removal stays quick. That method reads the pending rows, calls LiveKit outside any transaction, then saves each result.
-- [ ] **Step 4: `closeOverdueRooms`:** one transaction per room, and call `applyTime` under the room lock.
-- [ ] **Step 5: Moderation:** call `applyTime` before the decision. After a "media" purge is saved, start `cleanup` right after the commit.
-- [ ] **Step 6: Suspension:** `suspendUser` calls `privacy.endLiveDebates`, which ends every live room of that user as `MODERATED` and queues the media purge.
-- [ ] **Step 7: Run the whole backend suite.** With 4 scheduler threads, look again at jobs that used to run one after another.
-- [ ] **Step 8: Commit** `fix(rooms): close overdue rooms and keep LiveKit calls out of transactions`
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: No LiveKit call inside a transaction.** `deactivateListeners` only sets `media_removal_pending`. After the commit, run `reconcileAudienceRemovals` once through the task scheduler, so removal stays quick. That method reads the pending rows, calls LiveKit outside any transaction, then saves each result.
+- [x] **Step 4: `closeOverdueRooms`:** one transaction per room, and call `applyTime` under the room lock.
+- [x] **Step 5: Moderation:** call `applyTime` before the decision. After a "media" purge is saved, start `cleanup` right after the commit.
+- [x] **Step 6: Suspension:** `suspendUser` calls `privacy.endLiveDebates`, which ends every live room of that user as `MODERATED` and queues the media purge.
+- [x] **Step 7: Run the whole backend suite.** With 4 scheduler threads, look again at jobs that used to run one after another.
+- [x] **Step 8: Commit** `fix(rooms): close overdue rooms and keep LiveKit calls out of transactions`
 
 ---
 
@@ -580,7 +592,7 @@ test('an opinion card says it was not searched')  // "This is an opinion, so it 
 - Modify: `service/RoomService.java` `lookup`
 - Test: `PostDebateTests.java`, `web/tests/room-invite.spec.ts`
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```java
 @Test void aDebaterFindsTheirLiveRoomWithTheInviteCode()  // LIVE, seated: 200 with room_id
@@ -591,10 +603,10 @@ test('an opinion card says it was not searched')  // "This is an opinion, so it 
 test('the invite link takes a debater back to their live debate')  // ends on #/rooms/<id>
 ```
 
-- [ ] **Step 2: Run them.** Expected: the first Java test fails with 404.
-- [ ] **Step 3: Implement.** Check the caller's seat before the state, and allow `LIVE` for a seated caller. `API_CONTRACT.md` line 84 already promises this.
-- [ ] **Step 4: Run both files.** Expected: pass.
-- [ ] **Step 5: Commit** `fix(rooms): let a debater return with the invite link`
+- [x] **Step 2: Run them.** Expected: the first Java test fails with 404.
+- [x] **Step 3: Implement.** Check the caller's seat before the state, and allow `LIVE` for a seated caller. `API_CONTRACT.md` line 84 already promises this.
+- [x] **Step 4: Run both files.** Expected: pass.
+- [x] **Step 5: Commit** `fix(rooms): let a debater return with the invite link`
 
 ---
 
@@ -604,7 +616,7 @@ test('the invite link takes a debater back to their live debate')  // ends on #/
 - Modify: `web/src/rooms/debateAudio.ts`
 - Test: `web/tests/room-audio.spec.ts`, `web/tests/helpers/fakeLiveKit.ts`
 
-- [ ] **Step 1: Write the failing tests** with Playwright's clock:
+- [x] **Step 1: Write the failing tests** with Playwright's clock:
 
 ```ts
 test('a partner who never connects gets the 60-second limit')      // absent 10 s after connecting: "lost connection"
@@ -613,10 +625,10 @@ test('my own reconnect does not blame the partner')                // Reconnecti
 test('after my reconnect, a partner who really left is shown as gone')
 ```
 
-- [ ] **Step 2: Run them.** Expected: fail.
-- [ ] **Step 3: Implement.** While our own link is not connected, ignore `ParticipantDisconnected`. After `connect` and after `Reconnected`, report the partner at once if present. If not, look again after 10 seconds and report `present: false` if still absent. Clear that timer in `disconnect`.
-- [ ] **Step 4: Run every `room-*` spec.** Expected: pass.
-- [ ] **Step 5: Commit** `fix(room): check who is really in the call`
+- [x] **Step 2: Run them.** Expected: fail.
+- [x] **Step 3: Implement.** While our own link is not connected, ignore `ParticipantDisconnected`. After `connect` and after `Reconnected`, report the partner at once if present. If not, look again after 10 seconds and report `present: false` if still absent. Clear that timer in `disconnect`.
+- [x] **Step 4: Run every `room-*` spec.** Expected: pass.
+- [x] **Step 5: Commit** `fix(room): check who is really in the call`
 
 ---
 
