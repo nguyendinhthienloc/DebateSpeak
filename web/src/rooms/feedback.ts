@@ -20,6 +20,8 @@ export interface Claim {
   sources: { title: string; publisher?: string; url: string; snippet: string }[];
   /** `false`: the search or the evaluation failed, so there is no verdict. */
   checked?: boolean;
+  /** Why there are no sources. */
+  why?: 'OPINION' | 'PREDICTION' | 'NO_RESULTS' | null;
 }
 export interface Drill { id: string; title: string; task: string; note_id: string }
 export interface Feedback {
@@ -46,6 +48,7 @@ const isPoint: Check = value => texts(value, 'id', 'comment') && isQuote(value.q
   && (value.answer === null || isQuote(value.answer));
 const isClaim: Check = value => texts(value, 'id', 'claim') && isQuote(value.quote) && verdicts.includes(value.verdict) && typeof value.contested === 'boolean'
   && (value.checked === undefined || typeof value.checked === 'boolean')
+  && (value.why === undefined || value.why === null || typeof value.why === 'string')
   && list(value.assessments, item => texts(item, 'by', 'reason') && verdicts.includes(item.verdict)
     && (item.confidence === undefined || typeof item.confidence === 'number' || ['LOW', 'MEDIUM', 'HIGH'].includes(item.confidence as string)))
   && list(value.sources, item => texts(item, 'title', 'url', 'snippet') && (item.publisher === undefined || typeof item.publisher === 'string'));

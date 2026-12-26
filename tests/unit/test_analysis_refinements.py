@@ -12,8 +12,11 @@ import pytest
 from app.adapters.llm import LLMResult
 
 from scripts.analysis_review import prepare_review, validate_review
+from tests.unit.test_analysis_engine import ScriptedLLM
+from tests.unit.test_analysis_turns import LINH, NAM, debate, line_id
+from workers.analysis.claims import claim_was_said, detect_claims
 from workers.analysis.coaches import coach
-from workers.analysis.models import AnalysisRequest
+from workers.analysis.models import AnalysisRequest, ClaimCandidate
 from workers.analysis.prompts import BOUNDARY_END, BOUNDARY_START
 
 
@@ -78,6 +81,97 @@ async def test_identical_words_do_not_override_source_speaker_identity(
         assert result.feedback[0].speaker_id == "learner-a"
         assert result.feedback[0].citations[0].segment_id == "line-learner-a"
         assert result.feedback[0].citations[0].quote == text
+
+
+def said_and_claimed(said, claim, quote=None, **changes):
+    """Whether the claim counts as said, when `quote` is its cited line."""
+    lines = said if isinstance(said, tuple) else (said,)
+    request = debate(*((LINH, line) for line in lines), (NAM, "No."), **changes)
+    quote = quote or lines[0]
+    item = ClaimCandidate(
+        speaker_id=LINH,
+        segment_id=line_id(1 + next(i for i, x in enumerate(lines) if quote in x)),
+        quote=quote,
+        normalized_text=claim,
+        claim_type="factual",
+        checkworthiness=0.9,
+    )
+    return claim_was_said(request, item)
+
+
+def test_a_claim_on_unclear_words_is_rejected():
+    said = "about fifteen percent"
+    claim = "About 15 percent agree."
+    unclear = {line_id(1): [(6, 13)]}
+    assert said_and_claimed(said, claim)
+    assert not said_and_claimed(said, claim, unclear_spans=unclear)
+    # The quote is clear, but the number is only in the unclear words.
+    assert not said_and_claimed(said, claim, quote="percent", unclear_spans=unclear)
+
+
+def test_a_number_the_speaker_did_not_say_is_rejected():
+    assert not said_and_claimed("eight hours", "Students need 15 hours.")
+    assert not said_and_claimed("eight million people", "8 billion people live there.")
+
+
+@pytest.mark.parametrize(
+    "said, claim",
+    [
+        ("fifteen percent agree", "15% of students agree"),
+        ("in twenty twenty four", "In 2024"),
+        ("nineteen ninety", "In 1990"),
+        ("one point five million people", "1.5 million people"),
+        ("one point five million people", "1,500,000 people"),
+        ("two thousand five hundred cars", "2,500 cars"),
+        ("a hundred and twenty buses", "120 buses"),
+        ("twenty-four hours", "24 hours"),
+        ("ten to fifteen hours", "10-15 hours"),
+        ("2024, 15 people", "15 people in 2024"),
+        ("a bus carries fifty", "One bus carries 50"),
+        ("fifty square metres, or 50 m²", "50 m²"),
+    ],
+)
+def test_number_words_and_digits_are_equal(said, claim):
+    assert said_and_claimed(said, claim)
+
+
+def test_a_claim_mostly_not_in_the_turn_is_rejected():
+    claim = "Teenagers who sleep under seven hours become ill more often."
+    assert not said_and_claimed("sleep.", claim)
+    # The whole turn counts, and so does the motion.
+    turn = ("Teenagers who sleep under seven hours", "become ill more often.")
+    assert said_and_claimed(turn, claim, quote="become ill more often.")
+    assert said_and_claimed(
+        "it helps them", "Later schools help", motion="Later schools"
+    )
+
+
+def test_a_corrected_plural_still_counts_as_said():
+    said = ("We need eight hour", "sleep.")
+    assert said_and_claimed(said, "People need eight hours of sleep.")
+
+
+@pytest.mark.asyncio
+async def test_the_detector_keeps_only_claims_that_were_said():
+    def claims(*_):
+        return {
+            "claims": [
+                {
+                    "speaker_id": "A",
+                    "segment_id": "s1",
+                    "quote": "Buses carry fifty people.",
+                    "normalized_text": text,
+                    "claim_type": "factual",
+                    "checkworthiness": 0.9,
+                }
+                for text in ("Buses carry 50 people.", "Buses carry 90 people.")
+            ]
+        }
+
+    request = debate((LINH, "Buses carry fifty people."), (NAM, "No."))
+    report = await detect_claims(request, ScriptedLLM(claims))
+    assert [c.normalized_text for c in report.claims] == ["Buses carry 50 people."]
+    assert report.rejected_count == 1
 
 
 def provider_receipt(tmp_path, *, real=True, structural=True):

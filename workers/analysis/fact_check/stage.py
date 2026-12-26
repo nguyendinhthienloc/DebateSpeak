@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 MAX_CLAIMS = 8
 MAX_RESULTS = 5
 NEEDS_SOURCE: set[str] = {"Supported", "Partially Supported", "Contradicted"}
+NO_SOURCE = "The checker named no source we could confirm."
 _CAUTION: dict[str, int] = {
     "Not Verifiable": 0,
     "Insufficient Evidence": 0,
@@ -135,13 +136,15 @@ async def _check(
     by_url = {s.url: s for s in sources}
     eval_verdict, eval_cited = _ground(evaluator, by_url)
     skep_verdict, skep_cited = _ground(skeptic, by_url)
+    eval_text = evaluator.rationale if eval_verdict == evaluator.verdict else NO_SOURCE
+    skep_text = skeptic.rationale if skep_verdict == skeptic.verdict else NO_SOURCE
     contested = eval_verdict != skep_verdict
     verdict = _cautious(eval_verdict, skep_verdict) if contested else eval_verdict
     cited = [by_url[u] for u in dict.fromkeys([*eval_cited, *skep_cited])]
     if contested:
         rationale = (
             f"The evaluators disagree: the Evidence Evaluator says {eval_verdict} and the Skeptic says "
-            f"{skep_verdict}. {evaluator.rationale}"
+            f"{skep_verdict}. {eval_text}"
         )
     elif eval_verdict != evaluator.verdict:
         rationale = "The evaluators cited no valid source, so no verdict is given."
@@ -156,8 +159,8 @@ async def _check(
         contested=contested,
         evaluator_verdict=eval_verdict,
         skeptic_verdict=skep_verdict,
-        evaluator_rationale=evaluator.rationale,
-        skeptic_rationale=skeptic.rationale,
+        evaluator_rationale=eval_text,
+        skeptic_rationale=skep_text,
         rationale=rationale,
         sources=cited or sources,
     )
@@ -181,7 +184,9 @@ def _ground(
     assessment: Assessment, by_url: dict[str, Source]
 ) -> tuple[Verdict, list[str]]:
     """Drops cited URLs that are not search results; a strong verdict with no valid citation is withdrawn."""
-    cited = [u.strip() for u in assessment.cited_urls if u.strip() in by_url]
+    known = {url.rstrip("/"): url for url in by_url}
+    named = [url.strip().rstrip("/") for url in assessment.cited_urls]
+    cited = [known[url] for url in named if url in known]
     if assessment.verdict in NEEDS_SOURCE and not cited:
         return "Insufficient Evidence", []
     return assessment.verdict, cited

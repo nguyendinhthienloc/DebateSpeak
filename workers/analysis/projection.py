@@ -44,6 +44,12 @@ METRIC_NAMES = (
     "words_per_sentence",
 )
 
+NO_SOURCES_BECAUSE = {
+    "opinion": "OPINION",
+    "prediction": "PREDICTION",
+    "no sources": "NO_RESULTS",
+}
+
 
 def project_feedback(record: dict, viewer_id: str) -> dict:
     """Return only the named participant's report, with honest part statuses.
@@ -276,6 +282,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
                     "contested": item["contested"],
                     "assessments": assessments,
                     "sources": sources,
+                    "why": NO_SOURCES_BECAUSE.get(item.get("reason")),
                 }
             )
             if item.get("reason") in CHECK_FAILED:

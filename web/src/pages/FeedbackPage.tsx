@@ -113,7 +113,8 @@ function ClaimCard({ claim, who, onJump }: { claim: Claim; who: string; onJump: 
     <h3>{claim.claim}</h3>
     <Quoted quote={claim.quote} who={`${who} said`} onJump={onJump} />
     {!checked ? <p>The check could not be finished. This says nothing about whether the claim is right.</p>
-      : !backed ? <p>No sources were found.</p> : <>
+      : !backed ? <p>{claim.why === 'OPINION' ? 'This is an opinion, so it was not checked.'
+        : claim.why === 'PREDICTION' ? 'This is a prediction, so it was not checked.' : 'No sources were found.'}</p> : <>
       <ul className="feedback-checks">{claim.assessments.map((item, index) => <li key={index}>
         <p className="label">{item.by === 'SKEPTIC' ? 'Second checker, looking for problems' : 'First checker'}</p>
         <p>{verdictWords[item.verdict][0]}. {item.reason}</p>

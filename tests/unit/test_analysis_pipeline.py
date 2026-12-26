@@ -248,6 +248,16 @@ async def test_a_worse_retry_keeps_the_part_that_was_good(retry):
 
 
 @pytest.mark.asyncio
+async def test_a_rejected_claim_blocks_neither_the_check_nor_the_report():
+    pipeline = FaultInjectedPipeline(
+        outputs={"claims": {"claims": [], "rejected_count": 1}}
+    )
+    await pipeline.submit("claims-job", valid_request())
+    result = await pipeline.run("claims-job")
+    assert result["status"] == "completed"
+
+
+@pytest.mark.asyncio
 async def test_unavailable_fact_check_blocks_report_instead_of_inventing_evidence():
     pipeline = FaultInjectedPipeline(
         outputs={"fact_check": {"available": False, "results": []}}

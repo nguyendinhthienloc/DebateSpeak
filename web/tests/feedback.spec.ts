@@ -189,6 +189,19 @@ test('verdicts are words; disagreement shows both checkers; no source means insu
   await expect(claims.nth(3).getByRole('link')).toHaveCount(0);
 });
 
+test('an opinion card says it was not searched', async ({ page }) => {
+  const [claim] = feedback.evidence.claims;
+  const bare = { ...claim, verdict: 'NOT_VERIFIABLE', assessments: [], sources: [] };
+  await open(page, { evidence: { status: 'READY', claims: [
+    { ...bare, why: 'OPINION' }, { ...bare, id: 'c2', why: 'PREDICTION' }, { ...bare, id: 'c3', verdict: 'INSUFFICIENT_EVIDENCE', why: 'NO_RESULTS' }, { ...claim, id: 'c4', why: null }] } });
+  const claims = part(page, 'Evidence').getByRole('article');
+  await expect(claims.nth(0)).toContainText('This is an opinion, so it was not checked.');
+  await expect(claims.nth(1)).toContainText('This is a prediction, so it was not checked.');
+  for (const index of [0, 1]) await expect(claims.nth(index)).not.toContainText('No sources were found.');
+  await expect(claims.nth(2)).toContainText('No sources were found.');
+  await expect(claims.nth(3)).toContainText('Supported');
+});
+
 test('a claim whose check failed says so, next to a finished verdict', async ({ page }) => {
   const [claim] = feedback.evidence.claims;
   await open(page, { evidence: { status: 'READY', claims: [claim, { ...claim, id: 'c2', verdict: 'NOT_VERIFIABLE', assessments: [], sources: [], checked: false }] } });

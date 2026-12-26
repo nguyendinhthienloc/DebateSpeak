@@ -356,7 +356,7 @@ async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypa
                             "speaker_id": "a",
                             "segment_id": "s-a",
                             "quote": "He go to school by bus.",
-                            "normalized_text": "The learner travels to school by bus.",
+                            "normalized_text": "The learner goes to school by bus.",
                             "claim_type": "factual",
                             "checkworthiness": 0.8,
                         }
@@ -398,7 +398,7 @@ async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypa
     assert record["stages"]["report"]["status"] == "succeeded"
 
 
-GOOD_CLAIM = "The learner travels to school by bus."
+GOOD_CLAIM = "The learner goes to school by bus."
 FAILING_CLAIM = "The learner goes to school."
 EVIDENCE_URL = "https://example.org/synthetic-test-evidence"
 
@@ -483,6 +483,23 @@ async def test_one_failed_search_keeps_the_other_verdict_and_the_report(monkeypa
     assert failed["checked"] is False
     assert failed["verdict"] == "NOT_VERIFIABLE"
     assert failed["sources"] == []
+
+
+@pytest.mark.asyncio
+async def test_an_opinion_says_no_search_was_made(monkeypatch):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, None)
+    results = record["stages"]["fact_check"]["output"]["results"]
+    for reason, why in (
+        ("opinion", "OPINION"),
+        ("prediction", "PREDICTION"),
+        ("no sources", "NO_RESULTS"),
+        ("evaluator unavailable", None),
+        (None, None),
+    ):
+        results[0]["reason"] = reason
+        assert project_feedback(record, "a")["evidence"]["claims"][0]["why"] == why
 
 
 @pytest.mark.asyncio

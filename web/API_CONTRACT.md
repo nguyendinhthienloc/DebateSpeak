@@ -189,6 +189,8 @@ The browser never receives provider keys or raw job records. Older servers may l
     `confidence` may be a number from 0 to 1, `LOW`, `MEDIUM` or `HIGH`, or left out; `publisher` may be left out and `snippet`
     may be empty (2026-12-04, so FG-08's output fits as it is; see question 9).
     `checked` may be left out; `false` means the search or the evaluation failed, so there is no verdict to show (FG08-08).
+    `why` says why there are no sources: `OPINION` and `PREDICTION` (not searched), `NO_RESULTS` (searched, nothing found),
+    or `null`. It may be left out.
   - `practice`: `drills` `[{"id","title","task","note_id"}]`.
   - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
     Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.

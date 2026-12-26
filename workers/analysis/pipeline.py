@@ -236,7 +236,11 @@ class AnalysisPipeline:
                         if payload.get("demo") is True:
                             record["demo"] = True
                         partial = (
-                            speakers_without_items(payload) != set()
+                            # A rejected claim is only not checked.
+                            (
+                                name != "claims"
+                                and speakers_without_items(payload) != set()
+                            )
                             or payload.get("truncated_count", 0) > 0
                             or payload.get("available") is False
                         )
