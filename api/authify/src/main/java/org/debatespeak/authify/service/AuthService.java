@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -31,6 +32,10 @@ public class AuthService {
     private static final long REFRESH_DAYS = 7;
     private static final long CODE_EXPIRE_MINUTES = 15;
     private static final int BCRYPT_MAX_INPUT_BYTES = 72;
+    private static final int MAX_WRONG_CODES = 5;
+    private static final int CODES_PER_HOUR = 5;
+    private static final int SIGN_INS_PER_WINDOW = 10;
+    private static final Duration SIGN_IN_WINDOW = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
     private final AuthSessionRepository sessionRepository;
@@ -40,6 +45,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final EmailService emailService;
     private final DebatePrivacy privacy;
+    private final AttemptLimiter limiter;
 
     // Development only. An empty password means that the built-in account is not created.
     @Value("${SEED_LEARNER_PASSWORD:}")
@@ -54,7 +60,7 @@ public class AuthService {
             AccountSuspensionRepository suspensionRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            EmailService emailService, DebatePrivacy privacy
+            EmailService emailService, DebatePrivacy privacy, AttemptLimiter limiter
     ) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
@@ -64,6 +70,7 @@ public class AuthService {
         this.jwtService = jwtService;
         this.emailService = emailService;
         this.privacy = privacy;
+        this.limiter = limiter;
     }
 
     @PostConstruct
@@ -159,11 +166,14 @@ public class AuthService {
         if (req.password() == null || req.password().isEmpty()) {
             throw new ValidationException("password", "Password is required");
         }
+        String tries = "SIGN_IN:" + email;
+        limit(tries, SIGN_INS_PER_WINDOW, SIGN_IN_WINDOW);
 
         UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
         if (user == null || !passwordMatches(user, req.password())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong sign-in details");
         }
+        limiter.clear(tries);
         if (user.isSuspended()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_suspended", "Account is suspended");
         }
@@ -192,6 +202,7 @@ public class AuthService {
     @Transactional
     public StatusResponse forgotPassword(EmailRequest req) {
         String email = validateAndNormalizeEmail(req != null ? req.email() : null);
+        limit("RESET:" + email, CODES_PER_HOUR, Duration.ofHours(1));
         if (userRepository.findByEmailAndDeletedAtIsNull(email).isPresent()) {
             issueCode(email, "RESET");
         }
@@ -201,6 +212,7 @@ public class AuthService {
     @Transactional
     public StatusResponse resendVerification(EmailRequest req) {
         String email = validateAndNormalizeEmail(req != null ? req.email() : null);
+        limit("VERIFY:" + email, CODES_PER_HOUR, Duration.ofHours(1));
         userRepository.findByEmailAndDeletedAtIsNull(email).ifPresent(user -> {
             if (!user.isEmailVerified()) {
                 issueCode(email, "VERIFY");
@@ -210,7 +222,7 @@ public class AuthService {
     }
 
     // --- 5. VERIFY EMAIL ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class) // A wrong code must stay counted.
     public StatusResponse verifyEmail(VerifyEmailRequest req) {
         if (req == null) throw new ValidationException("email", "Request body is required");
         String email = validateAndNormalizeEmail(req.email());
@@ -228,7 +240,7 @@ public class AuthService {
     }
 
     // --- 6. RESET PASSWORD ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class) // A wrong code must stay counted.
     public StatusResponse resetPassword(ResetPasswordRequest req) {
         if (req == null) throw new ValidationException("email", "Request body is required");
         String email = validateAndNormalizeEmail(req.email());
@@ -503,7 +515,13 @@ public class AuthService {
         sessionRepository.saveAll(activeSessions);
     }
 
+    private void limit(String key, int limit, Duration window) {
+        if (!limiter.allow(key, limit, window, Instant.now()))
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "slow_down", "Too many attempts");
+    }
+
     private void issueCode(String email, String purpose) {
+        codeRepository.consumeAll(email, purpose, Instant.now());
         String code = generate6DigitCode();
         VerificationCodeEntity entity = new VerificationCodeEntity();
         entity.setId(UUID.randomUUID());
@@ -526,6 +544,8 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code"));
 
         if (!passwordEncoder.matches(rawCode, codeEntity.getCodeHash())) {
+            if (codeEntity.addFailedAttempt() >= MAX_WRONG_CODES) codeEntity.setConsumedAt(Instant.now());
+            codeRepository.save(codeEntity);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code");
         }
         codeEntity.setConsumedAt(Instant.now());

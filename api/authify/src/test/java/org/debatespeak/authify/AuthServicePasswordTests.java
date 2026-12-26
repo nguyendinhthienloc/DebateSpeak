@@ -33,7 +33,7 @@ class AuthServicePasswordTests {
         var jwt = mock(JwtService.class);
         var email = mock(EmailService.class);
         var privacy = mock(DebatePrivacy.class);
-        var service = new AuthService(users, sessions, codes, suspensions, encoder, jwt, email, privacy);
+        var service = new AuthService(users, sessions, codes, suspensions, encoder, jwt, email, privacy, new AttemptLimiter());
 
         String address = "long-password@example.test";
         String password = "ễ".repeat(40);
@@ -61,7 +61,8 @@ class AuthServicePasswordTests {
                 encoder,
                 mock(JwtService.class),
                 mock(EmailService.class),
-                mock(DebatePrivacy.class)
+                mock(DebatePrivacy.class),
+                new AttemptLimiter()
         );
         String address = "legacy-password@example.test";
         String password = "LegacyPassword123";
@@ -89,7 +90,8 @@ class AuthServicePasswordTests {
                 encoder,
                 mock(JwtService.class),
                 mock(EmailService.class),
-                mock(DebatePrivacy.class)
+                mock(DebatePrivacy.class),
+                new AttemptLimiter()
         );
         String address = "reset-password@example.test";
         String password = "ễ".repeat(40);

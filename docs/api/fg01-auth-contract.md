@@ -88,6 +88,21 @@ Example 422 response (a `detail[].loc` list also works):
 
 The frontend uses the status and field names to show its own error messages.
 
+## Limits
+
+| Action | Limit |
+| --- | --- |
+| Wrong tries on one emailed code | 5, then the code stops working |
+| Codes that work at the same time | Only the newest, for each email and purpose |
+| Code requests | 5 per hour, for each email and purpose |
+| Sign-in tries without success | 10 in 15 minutes, for each email |
+
+Over a request or sign-in limit the answer is 429 with `"code": "slow_down"`. It is the
+same for known and unknown emails. Limits are per email, not per address: behind a
+tunnel or proxy all visitors can share one address. The counts live in the API
+process and start again when it restarts; wrong tries on a code are stored with it.
+A person who knows an email can therefore block its sign-in for 15 minutes.
+
 ## Integration notes
 
 The backend handles password hashing, email delivery, rate limits, expiring
