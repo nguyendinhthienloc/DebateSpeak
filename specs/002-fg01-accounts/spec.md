@@ -42,7 +42,8 @@ Independent check: real email received; old password rejected after reset.
 ### US6 — Admin suspends and reactivates (P3)
 An `ADMIN` finds an account by email, suspends it with a reason, or reactivates
 it. A suspended user cannot sign in (403 `account_suspended`). An admin cannot
-suspend their own account.
+suspend their own account. Suspending someone also ends their live debate as
+`MODERATED` and stops its audio.
 
 ### Edge Cases
 Duplicate email (409), wrong password (401), invalid fields (422), expired or

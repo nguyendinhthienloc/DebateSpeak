@@ -140,6 +140,23 @@ test('scores wait until asked for, are only your own, and say what they are not'
   expect(await page.locator('main').innerText()).not.toMatch(/winner|you won|you lost|total score/i);
 });
 
+test('the summary says when some scores are missing', async ({ page }) => {
+  const names = ['ARGUMENT_QUALITY', 'RELEVANCE', 'EVIDENCE', 'REASONING', 'REBUTTAL', 'COUNTERARGUMENTS'];
+  const summary = part(page, 'Summary');
+  const server = await open(page, { summary: { ...feedback.summary, scores: names.slice(0, 5).map(name => score(name, 60)) } });
+  await expect(summary).toContainText('Your position was clear.');
+  await expect(summary.getByText('Some scores are missing because there was too little evidence.')).toBeVisible();
+
+  server.body = { ...feedback, summary: { ...feedback.summary, scores: [] } };
+  await page.reload();
+  await expect(summary.getByText('There are no scores because there was too little evidence.')).toBeVisible();
+
+  server.body = { ...feedback, summary: { ...feedback.summary, scores: names.map(name => score(name, 60)) } };
+  await page.reload();
+  await expect(summary.getByText('Show scores', { exact: true })).toBeVisible();
+  await expect(summary).not.toContainText('too little evidence');
+});
+
 test('an invented quote is left out and the page says so', async ({ page }) => {
   const notes = [...feedback.language.notes, { id: 'n9', kind: 'GRAMMAR', quote: { line_id: 'l1', text: 'I never said this' }, problem: 'x', repair: 'y' }];
   await open(page, { language: { ...feedback.language, notes } });
@@ -170,6 +187,19 @@ test('verdicts are words; disagreement shows both checkers; no source means insu
   await expect(claims.nth(2)).not.toContainText('Contradicted');
   await expect(claims.nth(3)).toContainText('City transport figures');
   await expect(claims.nth(3).getByRole('link')).toHaveCount(0);
+});
+
+test('an opinion card says it was not searched', async ({ page }) => {
+  const [claim] = feedback.evidence.claims;
+  const bare = { ...claim, verdict: 'NOT_VERIFIABLE', assessments: [], sources: [] };
+  await open(page, { evidence: { status: 'READY', claims: [
+    { ...bare, why: 'OPINION' }, { ...bare, id: 'c2', why: 'PREDICTION' }, { ...bare, id: 'c3', verdict: 'INSUFFICIENT_EVIDENCE', why: 'NO_RESULTS' }, { ...claim, id: 'c4', why: null }] } });
+  const claims = part(page, 'Evidence').getByRole('article');
+  await expect(claims.nth(0)).toContainText('This is an opinion, so it was not checked.');
+  await expect(claims.nth(1)).toContainText('This is a prediction, so it was not checked.');
+  for (const index of [0, 1]) await expect(claims.nth(index)).not.toContainText('No sources were found.');
+  await expect(claims.nth(2)).toContainText('No sources were found.');
+  await expect(claims.nth(3)).toContainText('Supported');
 });
 
 test('a claim whose check failed says so, next to a finished verdict', async ({ page }) => {

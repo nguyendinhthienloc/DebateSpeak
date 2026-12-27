@@ -3,10 +3,12 @@ package org.debatespeak.authify.service;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import org.debatespeak.authify.entity.DebateSessionEntity;
 import org.debatespeak.authify.repository.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -51,11 +53,13 @@ public class AnalysisDispatch {
         if (!"ENDED".equals(room.getStatus()) || "MODERATED".equals(room.getEndReason()) || seats.size() != 2) return Optional.empty();
         var levels = new LinkedHashMap<UUID,String>();
         var consent = new LinkedHashMap<UUID,Boolean>();
+        var sides = new LinkedHashMap<UUID,String>();
         for (var seat : seats) {
             var user = users.findById(seat.getUserId());
             if (!seat.isReady() || user.isEmpty() || user.get().isSuspended() || user.get().getDeletedAt() != null) return Optional.empty();
             levels.put(seat.getUserId(), user.get().getCefrLevel());
             consent.put(seat.getUserId(), true);
+            if (seat.getSide() != null) sides.put(seat.getUserId(), seat.getSide());
         }
         var evidence = new ArrayList<Map<String,Object>>();
         var speakers = new HashSet<UUID>();
@@ -70,7 +74,7 @@ public class AnalysisDispatch {
         if (speakers.size() != 2 || !speakers.equals(levels.keySet())) return Optional.empty();
         return Optional.of(json.writeValueAsString(Map.of("debate_id", id,
                 "motion", room.getOriginalMotion() == null ? topics.findById(room.getTopicId()).orElseThrow().getMotion() : room.getOriginalMotion(),
-                "participants", levels.keySet(), "consent", consent, "cefr_levels", levels,
+                "participants", levels.keySet(), "consent", consent, "cefr_levels", levels, "sides", sides,
                 "segments", evidence, "unclear_spans", spans)));
     }
 
@@ -80,7 +84,10 @@ public class AnalysisDispatch {
     @Scheduled(fixedDelay=15000, initialDelay=15000)
     public void reconcile() {
         if (!remote.enabled()) return;
-        for (var session : sessions.findByAnalysisDispatch("ACCEPTED")) {
+        var running = new ArrayList<>(sessions.findByAnalysisDispatch("ACCEPTED"));
+        Collections.shuffle(running); // Jobs that keep failing must not always come first.
+        int failures = 0;
+        for (var session : running) {
             var seats = participants.findByRoomIdOrderByCreatorDesc(session.getRoomId());
             if (seats.size()!=2) continue;
             try {
@@ -105,17 +112,26 @@ public class AnalysisDispatch {
                 } else if (!processing) {
                     sessions.finish(session.getId(),session.jobId(),"FAILED");
                 }
-            } catch (org.debatespeak.authify.exception.ApiException offline) {
-                return;
+                failures = 0;
+            } catch (RuntimeException failure) {
+                if (++failures == 3) return; // The service itself is probably down.
             }
         }
+    }
+
+    /** The last spoken lines are still being saved just after the end. */
+    private boolean waitsForSpeech(DebateSessionEntity session) {
+        var room = rooms.findById(session.getRoomId()).orElseThrow();
+        return room.getEndedAt() != null && room.getEndedAt().plusSeconds(10).isAfter(Instant.now())
+                && participants.findByRoomIdOrderByCreatorDesc(room.getId()).stream().allMatch(p -> "VOICE".equals(p.getInput()));
     }
 
     @Scheduled(fixedDelay=5000, initialDelay=5000)
     public void sendPending() {
         if (base.isBlank() || token.isBlank()) return;
-        for (var session : sessions.findTop10ByAnalysisDispatchOrderByCreatedAtAsc("PENDING")) {
+        for (var session : sessions.findDue(Instant.now(), Limit.of(10))) {
             try {
+                if (waitsForSpeech(session)) continue;
                 var body = snapshot(session);
                 if (body.isEmpty()) {
                     session.setAnalysisDispatch("INELIGIBLE");
@@ -127,15 +143,17 @@ public class AnalysisDispatch {
                             .PUT(HttpRequest.BodyPublishers.ofString(body.get())).build();
                     int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
                     if (status == 202) session.setAnalysisDispatch("ACCEPTED");
-                    else if (session.incrementAttempts() >= 5) session.setAnalysisDispatch("FAILED");
+                    else if (status == 409 || status == 422) session.setAnalysisDispatch("FAILED"); // Asking again cannot help.
+                    else session.scheduleNextAttempt(Instant.now());
                 }
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (java.io.IOException | RuntimeException failure) {
-                if (session.incrementAttempts() >= 5) session.setAnalysisDispatch("FAILED");
+                session.scheduleNextAttempt(Instant.now());
             }
-            sessions.updateDispatch(session.getId(), session.jobId(), session.getAnalysisDispatch(), session.attempts());
+            sessions.updateDispatch(session.getId(), session.jobId(), session.getAnalysisDispatch(),
+                    session.attempts(), session.nextAttemptAt());
         }
     }
 }

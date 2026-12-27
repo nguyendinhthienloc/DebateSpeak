@@ -23,6 +23,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: debatespeak-redis
+    # A crash loses at most the last 10 seconds of a report that is being written.
+    command: ["redis-server", "--save", "10", "1"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"

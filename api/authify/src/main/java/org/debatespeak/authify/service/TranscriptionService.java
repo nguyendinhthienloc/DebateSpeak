@@ -1,5 +1,6 @@
 package org.debatespeak.authify.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import org.debatespeak.authify.entity.*;
@@ -16,16 +17,17 @@ public class TranscriptionService {
     public record Segment(UUID session_id, UUID room_id, UUID speaker_id, long seq, String source,
                           String text, Long at_ms, List<Word> words, List<List<Integer>> unclear) {}
     public record Speaker(UUID user_id, String stance, boolean consent, String input, long next_seq) {}
-    public record Assignment(UUID room_id, UUID session_id, String status, List<Speaker> speakers) {}
+    public record Assignment(UUID room_id, UUID session_id, String status, long elapsed_ms, List<Speaker> speakers) {}
     public record Participant(UUID user_id, String display_name, String side) {}
 
-    private record Poll(Instant at, Set<UUID> rooms) {}
-    private volatile Poll latest = new Poll(Instant.EPOCH, Set.of());
+    /** `interrupted`: rooms the worker cannot transcribe now, by its own account. */
+    private record Poll(Instant at, Set<UUID> rooms, Set<UUID> interrupted) {}
+    private volatile Poll latest = new Poll(Instant.EPOCH, Set.of(), Set.of());
 
     public String captionAvailability(RoomEntity room, Instant now) {
         var poll = latest;
         if (!"LIVE".equals(room.getStatus()) || !poll.rooms().contains(room.getId())) return null;
-        return now.isBefore(poll.at().plusSeconds(5)) ? "ON" : "UNAVAILABLE";
+        return now.isBefore(poll.at().plusSeconds(5)) && !poll.interrupted().contains(room.getId()) ? "ON" : "UNAVAILABLE";
     }
 
     private final RoomRepository rooms;
@@ -52,10 +54,28 @@ public class TranscriptionService {
         return new ApiException(HttpStatus.CONFLICT, "speech_unavailable", "Session unavailable");
     }
 
+    // How long the worker may save the last lines after a normal end.
+    private static final Duration LAST_LINES = Duration.ofSeconds(8);
+    private static final Set<String> NORMAL_ENDS = Set.of("TIMER", "MANUAL", "CONCEDED", "DISCONNECT");
+
+    /** When a debate ends or ended the normal way. Nothing may be saved after any other end. */
+    private static Optional<Instant> normalEnd(RoomEntity room) {
+        if (room.getStartedAt() == null) return Optional.empty();
+        if ("LIVE".equals(room.getStatus()))
+            return Optional.of(room.getStartedAt().plusSeconds(room.getDurationSeconds()));
+        return "ENDED".equals(room.getStatus()) && NORMAL_ENDS.contains(Objects.toString(room.getEndReason(), ""))
+                ? Optional.ofNullable(room.getEndedAt()) : Optional.empty();
+    }
+
+    private static boolean savingLastLines(RoomEntity room, Instant now) {
+        return normalEnd(room).filter(end -> !now.isBefore(end) && now.isBefore(end.plus(LAST_LINES))).isPresent();
+    }
+
     private Optional<Assignment> eligible(RoomEntity room, Instant now) {
         var start = room.getStartedAt();
-        if (!"LIVE".equals(room.getStatus()) || start == null || start.isAfter(now)
-                || !now.isBefore(start.plusSeconds(room.getDurationSeconds()))) return Optional.empty();
+        boolean ending = savingLastLines(room, now);
+        boolean live = "LIVE".equals(room.getStatus()) && normalEnd(room).filter(now::isBefore).isPresent();
+        if (!live && !ending || start.isAfter(now)) return Optional.empty();
         var participants = seats.findByRoomIdOrderByCreatorDesc(room.getId());
         var session = sessions.findByRoomId(room.getId());
         if (participants.size() != 2 || session.isEmpty()) return Optional.empty();
@@ -76,15 +96,19 @@ public class TranscriptionService {
         }
         if (speakers.get(0).user_id().equals(speakers.get(1).user_id()) ||
                 speakers.get(0).stance().equals(speakers.get(1).stance())) return Optional.empty();
-        return Optional.of(new Assignment(room.getId(), sessionId, "LIVE", speakers));
+        return Optional.of(new Assignment(room.getId(), sessionId, ending ? "ENDING" : "LIVE",
+                Duration.between(start, now).toMillis(), speakers));
     }
 
     @Transactional(readOnly=true)
-    public List<Assignment> assignments() {
+    public List<Assignment> assignments(Set<UUID> interrupted) {
         Instant now = Instant.now();
-        var current = rooms.findByStatus("LIVE").stream().flatMap(r -> eligible(r, now).stream()).toList();
+        var candidates = new ArrayList<>(rooms.findByStatus("LIVE"));
+        candidates.addAll(rooms.findByStatusAndEndedAtAfter("ENDED", now.minus(LAST_LINES)));
+        // A room that ends between the two queries is in both.
+        var current = candidates.stream().distinct().flatMap(r -> eligible(r, now).stream()).toList();
         latest = new Poll(now, current.stream().map(Assignment::room_id)
-                .collect(java.util.stream.Collectors.toUnmodifiableSet()));
+                .collect(java.util.stream.Collectors.toUnmodifiableSet()), Set.copyOf(interrupted));
         return current;
     }
 
@@ -116,6 +140,7 @@ public class TranscriptionService {
         var room = rooms.findLockedById(id).orElseThrow(TranscriptionService::unavailable);
         var assignment = eligible(room, Instant.now()).orElseThrow(TranscriptionService::unavailable);
         if (!assignment.session_id().equals(s.session_id())) throw unavailable();
+        if (room.getStartedAt().plusMillis(s.at_ms()).isAfter(normalEnd(room).orElseThrow())) throw unavailable();
         var speaker = assignment.speakers().stream().filter(p -> p.user_id().equals(s.speaker_id()))
                 .findFirst().orElseThrow(TranscriptionService::unavailable);
         String words = json.writeValueAsString(s.words());
@@ -155,8 +180,9 @@ public class TranscriptionService {
                 "unclear", l.getUnclear() == null ? List.of() : json.readTree(l.getUnclear()))).toList();
         // A voice session has no final drain acknowledgement yet.
         boolean voice = participants.stream().anyMatch(p -> "VOICE".equals(p.getInput()));
+        boolean saving = eligible(room, Instant.now()).isPresent();
         return Map.of("motion", room.getOriginalMotion() == null ? topics.findById(room.getTopicId()).orElseThrow().getMotion() : room.getOriginalMotion(),
                 "started_at", room.getStartedAt(), "participants", people, "lines", items,
-                "status", voice ? "PARTIAL" : "COMPLETE");
+                "status", saving ? "PROCESSING" : voice ? "PARTIAL" : "COMPLETE");
     }
 }

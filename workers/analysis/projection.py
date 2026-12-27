@@ -22,7 +22,7 @@ from .models import (
     Evidence,
     LearningReport,
 )
-from .pipeline import dependency_ready
+from .pipeline import dependency_ready, speakers_without_items
 
 ARGUMENT_DIMENSIONS = (
     "ARGUMENT_QUALITY",
@@ -44,6 +44,14 @@ METRIC_NAMES = (
     "words_per_sentence",
 )
 
+PARTS = ("summary", "language", "argument", "evidence", "practice")
+
+NO_SOURCES_BECAUSE = {
+    "opinion": "OPINION",
+    "prediction": "PREDICTION",
+    "no sources": "NO_RESULTS",
+}
+
 
 def project_feedback(record: dict, viewer_id: str) -> dict:
     """Return only the named participant's report, with honest part statuses.
@@ -56,15 +64,22 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
     if viewer_id not in request.participants:
         raise PermissionError("viewer is not a participant in this analysis")
     stages = record["stages"]
+    unfinished = record["status"] in {"queued", "running"}
 
     def status(name):
-        stage = stages[name]
-        waiting = {"pending", "running", "blocked"}
+        waiting = {"pending", "running", "blocked", "partial"}
         if record["status"] == "queued":
-            waiting = waiting | {"failed", "partial"}  # A retry will run them again.
-        if stage["status"] in waiting and record["status"] in {"queued", "running"}:
+            waiting = waiting | {"failed"}  # A retry will run it again.
+        if unfinished and stages[name]["status"] in waiting:
             return {"status": "PROCESSING"}
         return {"status": "UNAVAILABLE"}
+
+    def usable(name):
+        # While another try is coming, a partial stage must not look final: the API
+        # saves a report as soon as no part is being written.
+        return stages[name]["status"] == "succeeded" or (
+            not unfinished and dependency_ready(name, stages[name])
+        )
 
     def valid_quote(evidence, speaker=viewer_id, language=False):
         citations = [evidence]
@@ -93,14 +108,16 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
         "expired",
         "execution_conflict",
     }:
-        for part in ("summary", "language", "argument", "evidence", "practice"):
+        for part in PARTS:
             result[part] = {"status": "UNAVAILABLE"}
         return result
 
     coaches = {}
     notes_by_id = {}
     for kind in ("language", "argument"):
-        if stages[kind]["status"] != "succeeded":
+        if not usable(kind) or viewer_id in speakers_without_items(
+            stages[kind]["output"]
+        ):
             continue
         report = CoachReport.model_validate(stages[kind]["output"])
         coaches[kind] = report
@@ -199,13 +216,15 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
         report = LearningReport.model_validate(stages["report"]["output"])
         own = next((s for s in report.speakers if s.speaker_id == viewer_id), None)
         if own and all(valid_quote(c) for c in own.citations):
-            if consensus and all(name in scores for name in ARGUMENT_DIMENSIONS):
+            if consensus:
                 result["summary"] = {
                     "status": "READY",
                     "text": own.summary,
                     "judge": "DebateSpeak grounded judge v1",
                     "evaluators": len(consensus.assessments),
-                    "scores": [scores[name] for name in ARGUMENT_DIMENSIONS],
+                    "scores": [
+                        scores[name] for name in ARGUMENT_DIMENSIONS if name in scores
+                    ],
                 }
             drills = []
             for index, item in enumerate(own.recommendations):
@@ -227,10 +246,7 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
             if drills:
                 result["practice"] = {"status": "READY", "drills": drills}
 
-    if (
-        dependency_ready("fact_check", stages["fact_check"])
-        and stages["claims"]["status"] == "succeeded"
-    ):
+    if usable("fact_check") and stages["claims"]["status"] == "succeeded":
         source_claims = {c["claim_id"]: c for c in stages["claims"]["output"]["claims"]}
         claims = []
         for item in stages["fact_check"]["output"].get("results", []):
@@ -276,9 +292,14 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
                     "contested": item["contested"],
                     "assessments": assessments,
                     "sources": sources,
+                    "why": NO_SOURCES_BECAUSE.get(item.get("reason")),
                 }
             )
             if item.get("reason") in CHECK_FAILED:
                 claims[-1]["checked"] = False
         result["evidence"] = {"status": "READY", "claims": claims}
+    if all(result[part]["status"] == "READY" for part in PARTS) and all(
+        claim.get("checked", True) for claim in result["evidence"]["claims"]
+    ):
+        result["can_retry"] = False  # Only the other person misses something.
     return result

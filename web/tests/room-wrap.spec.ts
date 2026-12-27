@@ -40,3 +40,26 @@ test('the debate moves to wrap up without a reload and releases audio', async ({
   await expect(page.getByRole('heading', { name: 'Debate finished' })).toBeVisible({ timeout: 7000 });
   expect(await page.evaluate(() => window.__audio.disconnects)).toBe(1);
 });
+
+test('a failed report that can be tried again links to its page', async ({ page }) => {
+  await signInAs(page, 'Linh');
+  const room = await mockRoom(page, snapshot({ status: 'ENDED', end_reason: 'TIMER', report_status: 'UNAVAILABLE', report_can_retry: true, has_transcript: true }));
+  await page.goto(`/#/rooms/${roomId}`);
+  await expect(page.getByText('Your feedback report could not be made. You can ask for it again.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Check the report', exact: true })).toHaveAttribute('href', `#/feedback/${roomId}`);
+  for (const nothing of [{ report_can_retry: false }, {}]) {
+    room.set(snapshot({ status: 'ENDED', end_reason: 'TIMER', report_status: 'UNAVAILABLE', has_transcript: true, ...nothing }));
+    await page.reload();
+    await expect(page.getByText('There is no feedback report for this debate.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /report/i })).toHaveCount(0);
+  }
+});
+
+test('the wrap-up page shows the report when it becomes ready', async ({ page }) => {
+  await signInAs(page, 'Linh');
+  const room = await mockRoom(page, snapshot({ status: 'ENDED', end_reason: 'TIMER', report_status: 'PROCESSING', has_transcript: true }));
+  await page.goto(`/#/rooms/${roomId}`);
+  await expect(page.getByText(/^Your feedback report is being written\./)).toBeVisible();
+  room.set(snapshot({ status: 'ENDED', end_reason: 'TIMER', report_status: 'READY', has_transcript: true }));
+  await expect(page.getByText('Your feedback report is ready.', { exact: true })).toBeVisible({ timeout: 13_000 });
+});

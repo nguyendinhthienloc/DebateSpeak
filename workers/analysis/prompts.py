@@ -18,6 +18,10 @@ or pronunciation from plain text. Empty coaching items are valid when no evidenc
 Do not infer cognitive causes, automaticity, or systematic knowledge gaps from one
 error or a CEFR label. Describe the observed error without inventing its cause.
 """
+SKIP_TALK = (
+    "Skip talk that is not part of the debate, such as greetings, sound checks and "
+    "agreeing the rules. Do not score it."
+)
 
 
 def data_prompt(payload: dict, schema: type[BaseModel]) -> str:

@@ -482,3 +482,5 @@ A participant may end a live debate by conceding. Record the participant and rea
 
 The PA5 integration test uses the browser through the web proxy and two verified users. Spring sends analysis jobs and retrieves feedback over HTTP/1.1 to avoid unsupported cleartext HTTP/2 upgrades at the private ASGI service. Verify both reports with synthetic evidence before a credentialed provider run.
 The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
+
+During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.

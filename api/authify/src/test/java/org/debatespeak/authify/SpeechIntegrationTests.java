@@ -110,10 +110,86 @@ class SpeechIntegrationTests {
         call("/rooms/" + id + "/transcript", "Bearer " + jwt.generateToken(a), null, 409);
     }
 
+    @Test void assignmentsSayHowLongTheDebateHasRun() throws Exception {
+        ready("VOICE");
+        var assignment = mapper.readTree(call(SNAPSHOT, KEY, null, 200)).valueStream()
+                .filter(row -> row.get("room_id").asString().equals(id.toString())).findFirst().orElseThrow();
+        assertThat(assignment.get("elapsed_ms").asLong()).isBetween(3_000L, 10_000L);
+    }
+
+    @Test void debatersSeeThatAnInterruptedRoomIsNotTranscribed() throws Exception {
+        ready("VOICE");
+        call(SNAPSHOT + "?interrupted=" + UUID.randomUUID() + "&interrupted=" + id, KEY, null, 200);
+        assertThat(service.get(a, id).captions()).isEqualTo("UNAVAILABLE");
+        call(SNAPSHOT, KEY, null, 200);
+        assertThat(service.get(a, id).captions()).isEqualTo("ON");
+    }
+
+    /** Moves the start and the end of a finished debate back in time. */
+    void endedAgo(int seconds) {
+        var room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(room.getStartedAt().minusSeconds(seconds));
+        room.setEndedAt(room.getEndedAt().minusSeconds(seconds));
+        rooms.save(room);
+    }
+
+    Map<String,Object> spoken(int seq, long atMs) {
+        return Map.of("room_id", id, "speaker_id", a.getId(), "session_id", sessions.findByRoomId(id).orElseThrow().getId(),
+                "seq", seq, "source", "SPOKEN", "at_ms", atMs, "text", "The last sentence.", "words", List.of(), "unclear", List.of());
+    }
+
+    @Test void aLineSpokenBeforeTheEndIsSavedJustAfterIt() throws Exception {
+        ready("VOICE");
+        service.end(a, id, new RoomRequests.End("MANUAL"));
+        String path = "/internal/rooms/" + id + "/transcript/segments";
+        assertThat(call(SNAPSHOT, KEY, null, 200)).contains(id.toString(), "ENDING");
+        call(path, KEY, spoken(1, 1_000), 200);
+        String transcript = "/rooms/" + id + "/transcript";
+        assertThat(call(transcript, "Bearer " + jwt.generateToken(b), null, 200)).contains("The last sentence.", "PROCESSING");
+        endedAgo(8);
+        assertThat(call(SNAPSHOT, KEY, null, 200)).doesNotContain(id.toString());
+        call(path, KEY, spoken(2, 1_500), 409);
+        assertThat(call(transcript, "Bearer " + jwt.generateToken(b), null, 200)).contains("PARTIAL");
+    }
+
+    @Test void aLineSpokenAfterTheEndIsRefused() throws Exception {
+        ready("VOICE");
+        service.end(a, id, new RoomRequests.End("MANUAL"));
+        call("/internal/rooms/" + id + "/transcript/segments", KEY, spoken(1, 60_000), 409);
+    }
+
+    @Test void nothingIsSavedAfterAModeratorEndsTheDebate() throws Exception {
+        ready("VOICE");
+        service.end(a, id, new RoomRequests.End("MANUAL"));
+        var room = rooms.findById(id).orElseThrow();
+        room.setEndReason("MODERATED");
+        rooms.save(room);
+        assertThat(call(SNAPSHOT, KEY, null, 200)).doesNotContain(id.toString());
+        call("/internal/rooms/" + id + "/transcript/segments", KEY, spoken(1, 1_000), 409);
+    }
+
+    @Test void aRoomPastItsTimeIsEndingBeforeAnyoneOpensIt() throws Exception {
+        ready("VOICE");
+        var room = rooms.findById(id).orElseThrow();
+        room.setStartedAt(Instant.now().minusSeconds(room.getDurationSeconds() + 2));
+        rooms.save(room);
+        assertThat(call(SNAPSHOT, KEY, null, 200)).contains(id.toString(), "ENDING");
+        call("/internal/rooms/" + id + "/transcript/segments", KEY, spoken(1, 1_000), 200);
+    }
+
+    @Test void aRoomThatEndsDuringThePollIsNamedOnce() {
+        ready("VOICE");
+        // The end commits between the two queries. Both then give the same loaded room.
+        var room = List.of(rooms.findById(id).orElseThrow());
+        var changing = org.mockito.Mockito.mock(RoomRepository.class, call -> room);
+        var api = new TranscriptionService(changing, participants, sessions, lines, users, topics, mapper);
+        assertThat(api.assignments(Set.of())).hasSize(1);
+    }
+
     @Autowired RoomParticipantRepository participants;
     @Autowired TopicRepository topics;
 
-    @Test void dispatchAfterCommitAndRetry() throws Exception {
+    @Test void analysisWaitsForTheLastVoiceLines() throws Exception {
         ready("VOICE");
         service.turn(a, id, new RoomRequests.Turn("First statement"));
         service.turn(b, id, new RoomRequests.Turn("Second statement"));
@@ -136,6 +212,15 @@ class SpeechIntegrationTests {
             var dispatch = new AnalysisDispatch(sessions, rooms, participants, topics, lines, users, feedbackReports, mapper,
                     "http://127.0.0.1:" + server.getAddress().getPort(), KEY);
             dispatch.sendPending();
+            assertThat(bodies).isEmpty();
+            assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("PENDING");
+            endedAgo(11);
+            dispatch.sendPending();
+            dispatch.sendPending();
+            assertThat(bodies).hasSize(1); // The next try is five seconds away.
+            var waiting = sessions.findByRoomId(id).orElseThrow();
+            org.springframework.test.util.ReflectionTestUtils.setField(waiting, "nextAttemptAt", Instant.now().minusSeconds(1));
+            sessions.save(waiting);
             dispatch.sendPending();
             dispatch.sendPending();
             assertThat(bodies).hasSize(2);
@@ -182,6 +267,7 @@ class SpeechIntegrationTests {
         var ended = service.end(a, id, new RoomRequests.End("MANUAL"));
         assertThat(ended.hasTranscript()).isTrue();
         assertThat(ended.captions()).isNull();
+        endedAgo(8);
         call(path, KEY, data, 409);
         assertThat(call(SNAPSHOT, KEY, null, 200)).doesNotContain(id.toString());
         var result = mapper.readTree(call("/rooms/"+id+"/transcript","Bearer "+jwt.generateToken(b), null, 200));

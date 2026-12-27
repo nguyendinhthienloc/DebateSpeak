@@ -4,6 +4,7 @@ import java.util.*;
 import org.debatespeak.authify.entity.*;
 import org.debatespeak.authify.repository.*;
 import org.debatespeak.authify.exception.ApiException;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -21,14 +22,37 @@ public class DebatePrivacy {
     private final PrivateAnalysis remote;
     private final RoomService roomService;
     private final FeedbackReportStore feedbackReports;
+    private final AfterCommit afterCommit;
 
     public DebatePrivacy(RoomRepository rooms, RoomParticipantRepository seats, RoomListenerRepository listeners,
             TranscriptSegmentRepository lines,
             DebateSessionRepository sessions, AbuseRepository abuse, PurgeRepository purges,
-            PrivateAnalysis remote, RoomService roomService, FeedbackReportStore feedbackReports) {
+            PrivateAnalysis remote, RoomService roomService, FeedbackReportStore feedbackReports,
+            AfterCommit afterCommit) {
         this.rooms=rooms; this.seats=seats; this.listeners=listeners; this.lines=lines; this.sessions=sessions;
         this.abuse=abuse; this.purges=purges; this.remote=remote; this.roomService=roomService;
-        this.feedbackReports=feedbackReports;
+        this.feedbackReports=feedbackReports; this.afterCommit=afterCommit;
+    }
+
+    /** The audio stops right after the commit, not at the next timed clean-up. */
+    private void closeMediaSoon(UUID room) {
+        purges.save(new PurgeEntity(room,"media"));
+        afterCommit.run(this::cleanup);
+    }
+
+    void endByModerator(RoomEntity room) {
+        roomService.end(room,"MODERATED",null,java.time.Instant.now());
+        closeMediaSoon(room.getId());
+    }
+
+    @Transactional
+    public void endLiveDebates(UUID user) {
+        for (UUID id : rooms.liveRoomsOf(user)) {
+            rooms.findLockedById(id).ifPresent(room -> {
+                roomService.applyTime(room,java.time.Instant.now());
+                if ("LIVE".equals(room.getStatus())) endByModerator(room);
+            });
+        }
     }
 
     public void invalidate(DebateSessionEntity session) {
@@ -45,7 +69,7 @@ public class DebatePrivacy {
             throw new ApiException(HttpStatus.FORBIDDEN,"not_participant","Room unavailable");
         if (abuse.existsByRoomIdAndActionIsNull(id))
             throw new ApiException(HttpStatus.CONFLICT,"open_report","Deletion is deferred while a report is open");
-        if ("LIVE".equals(room.getStatus())) purges.save(new PurgeEntity(id,"media"));
+        if ("LIVE".equals(room.getStatus())) closeMediaSoon(id);
         sessions.findLockedByRoomId(id).ifPresent(session -> {
             if (session.getAnalysisDispatch()!=null) purges.save(new PurgeEntity(session.jobId(),"analysis"));
             sessions.delete(session);
@@ -100,7 +124,7 @@ public class DebatePrivacy {
 
     @Scheduled(fixedDelay=5000)
     public void cleanup() {
-        for (var purge : purges.findAll()) {
+        for (var purge : purges.findAll(Sort.by(Sort.Direction.DESC,"kind"))) { // Media before analysis.
             try {
                 if ("media".equals(purge.getKind())) roomService.closeMedia(purge.getId());
                 else remote.delete(purge.getId());

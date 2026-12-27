@@ -63,6 +63,8 @@ function Rating({ result }: { result: RatingResult }) {
   </section>;
 }
 
+const summaryScores = 6;
+
 type Jump = (quote: Quote, from: HTMLElement) => void;
 
 function Quoted({ quote, who, onJump }: { quote: Quote; who?: string; onJump: Jump }) {
@@ -111,7 +113,8 @@ function ClaimCard({ claim, who, onJump }: { claim: Claim; who: string; onJump: 
     <h3>{claim.claim}</h3>
     <Quoted quote={claim.quote} who={`${who} said`} onJump={onJump} />
     {!checked ? <p>The check could not be finished. This says nothing about whether the claim is right.</p>
-      : !backed ? <p>No sources were found.</p> : <>
+      : !backed ? <p>{claim.why === 'OPINION' ? 'This is an opinion, so it was not checked.'
+        : claim.why === 'PREDICTION' ? 'This is a prediction, so it was not checked.' : 'No sources were found.'}</p> : <>
       <ul className="feedback-checks">{claim.assessments.map((item, index) => <li key={index}>
         <p className="label">{item.by === 'SKEPTIC' ? 'Second checker, looking for problems' : 'First checker'}</p>
         <p>{verdictWords[item.verdict][0]}. {item.reason}</p>
@@ -201,7 +204,8 @@ export function FeedbackPage({ roomId }: { roomId: string }) {
     {rating && <Rating result={rating} />}
     <Part id="summary" title="Summary" status={summary.status} className="feedback-summary">
       {summary.status === 'READY' && <><p className="feedback-lead">{summary.text}</p>
-        <Scores scores={summary.scores}> {summary.evaluators === 1 ? `One AI judge (${summary.judge}) gave these. Another could score differently.` : `${summary.evaluators} AI judges (${summary.judge}) gave these.`}</Scores></>}
+        <Scores scores={summary.scores}> {summary.evaluators === 1 ? `One AI judge (${summary.judge}) gave these. Another could score differently.` : `${summary.evaluators} AI judges (${summary.judge}) gave these.`}</Scores>
+        {summary.scores.length < summaryScores && <p className="small muted">{summary.scores.length === 0 ? 'There are no scores' : 'Some scores are missing'} because there was too little evidence.</p>}</>}
     </Part>
     <Part id="language" title="Language" status={language.status}>
       {language.status === 'READY' && <>

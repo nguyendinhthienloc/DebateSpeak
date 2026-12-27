@@ -11,12 +11,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -37,6 +41,8 @@ public class RoomService {
     private final FeedbackReportStore feedbackReports;
     private final ObjectMapper objectMapper;
     private final TranscriptionService speech;
+    private final AfterCommit afterCommit;
+    private final TransactionTemplate ownTransaction;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.livekit.url:}")
@@ -61,7 +67,9 @@ public class RoomService {
             RoomListenerRepository listeners,
             FeedbackReportStore feedbackReports,
             ObjectMapper objectMapper,
-            TranscriptionService speech
+            TranscriptionService speech,
+            AfterCommit afterCommit,
+            PlatformTransactionManager transactions
     ) {
         this.topics = topics;
         this.rooms = rooms;
@@ -73,6 +81,9 @@ public class RoomService {
         this.feedbackReports = feedbackReports;
         this.objectMapper = objectMapper;
         this.speech = speech;
+        this.afterCommit = afterCommit;
+        this.ownTransaction = new TransactionTemplate(transactions);
+        this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @PostConstruct
@@ -145,16 +156,20 @@ public class RoomService {
         return snapshot(room, now, user.getId());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = RoomExpiredException.class)
     public RoomResponses.Preview lookup(UserEntity user, String rawCode) {
-        RoomEntity room = rooms.findByCode(normalizeCode(rawCode))
+        RoomEntity room = rooms.findLockedByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         applyTime(room, Instant.now());
-        if (!Set.of("LOBBY", "READY").contains(room.getStatus())) {
+        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
+        boolean seated = seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()));
+        if (!Set.of("LOBBY", "READY").contains(room.getStatus()) && !(seated && "LIVE".equals(room.getStatus()))) {
+            if ("EXPIRED".equals(room.getEndReason())) {
+                throw expiredRoom();
+            }
             throw missing("room_not_found");
         }
-        List<RoomParticipantEntity> seats = participants.findByRoomIdOrderByCreatorDesc(room.getId());
-        if (seats.stream().anyMatch(p -> p.getUserId().equals(user.getId()))) {
+        if (seated) {
             return new RoomResponses.Preview(
                     room.getId(),
                     room.getOriginalMotion() == null ? topic(room).getMotion() : room.getOriginalMotion(),
@@ -177,12 +192,15 @@ public class RoomService {
         );
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = RoomExpiredException.class)
     public RoomResponses.Snapshot join(UserEntity user, String rawCode) {
         RoomEntity room = rooms.findLockedByCode(normalizeCode(rawCode))
                 .orElseThrow(() -> missing("room_not_found"));
         Instant now = Instant.now();
         applyTime(room, now);
+        if ("CANCELLED".equals(room.getStatus()) && "EXPIRED".equals(room.getEndReason())) {
+            throw expiredRoom();
+        }
         if (!"LOBBY".equals(room.getStatus())) {
             throw conflict("room_unavailable");
         }
@@ -302,6 +320,10 @@ public class RoomService {
 
         List<RoomParticipantEntity> all = participants.findByRoomIdOrderByCreatorDesc(id);
         if (all.size() == 2 && all.stream().allMatch(RoomParticipantEntity::isReady)) {
+            // Someone may have been suspended after they pressed Ready.
+            if (all.stream().anyMatch(p -> users.findById(p.getUserId()).map(UserEntity::isSuspended).orElse(true))) {
+                throw conflict("invalid_room_state");
+            }
             room.setStatus("LIVE");
             room.setStartedAt(now.plusSeconds(3));
             rooms.save(room);
@@ -440,13 +462,7 @@ public class RoomService {
             room.setAudienceAllowed(false);
             room.setAudienceStoppedBy(user.getId());
             rooms.save(room);
-            if (!deactivateListeners(room, true)) {
-                throw new ApiException(
-                        HttpStatus.SERVICE_UNAVAILABLE,
-                        "audience_removal_pending",
-                        "Audience media removal is pending"
-                );
-            }
+            deactivateListeners(room, true);
         }
         return snapshot(room, now, user.getId());
     }
@@ -632,42 +648,32 @@ public class RoomService {
         return seats.size() == 2 && seats.stream().allMatch(seat -> Boolean.TRUE.equals(seat.getAudienceConsent()));
     }
 
-    private boolean deactivateListeners(RoomEntity room, boolean removeMedia) {
-        boolean allRemoved = true;
+    /** The room lock is held here, so LiveKit is called only after the commit. */
+    private void deactivateListeners(RoomEntity room, boolean removeMedia) {
         boolean mediaConfigured = liveKitUrl != null && !liveKitUrl.isBlank()
                 && liveKitKey != null && !liveKitKey.isBlank()
                 && liveKitSecret != null && !liveKitSecret.isBlank();
-        for (RoomListenerEntity listener : listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId())) {
+        List<RoomListenerEntity> active = listeners.findByRoomIdAndActiveTrueOrderByJoinedAtAsc(room.getId());
+        for (RoomListenerEntity listener : active) {
             listener.setActive(false);
             listener.setMediaRemovalPending(removeMedia && mediaConfigured);
             if (removeMedia && mediaConfigured) listener.setRemovedAt(Instant.now());
             listeners.save(listener);
-            if (removeMedia && mediaConfigured) {
-                if (removeLiveKitListener(room.getId(), listener.getUserId())) {
-                    listener.setMediaRemovalPending(false);
-                    listeners.save(listener);
-                } else {
-                    allRemoved = false;
-                }
-            }
         }
-        return allRemoved;
+        if (removeMedia && mediaConfigured && !active.isEmpty()) afterCommit.run(this::reconcileAudienceRemovals);
     }
 
     @Scheduled(fixedDelay = 5000)
-    @Transactional
     public void reconcileAudienceRemovals() {
         for (RoomListenerEntity listener : listeners.findByMediaRemovalPendingTrue()) {
             if (removeLiveKitListener(listener.getRoomId(), listener.getUserId())) {
-                listener.setMediaRemovalPending(false);
-                listeners.save(listener);
+                listeners.mediaRemoved(listener.getId());
             }
         }
     }
 
     /** Removal does not cancel a LiveKit token, so keep a removed listener out until every token has expired. */
     @Scheduled(fixedDelay = 5000)
-    @Transactional
     public void recheckRemovedListeners() {
         Instant since = Instant.now().minusSeconds(LISTENER_TOKEN_LIFETIME_SECONDS);
         for (RoomListenerEntity listener
@@ -732,11 +738,15 @@ public class RoomService {
                         .toList()
         );
         String reportStatus = null;
+        Boolean reportCanRetry = null;
         if ("ENDED".equals(r.getStatus()) && viewerId != null && !"LISTENER".equals(viewer)) {
-            reportStatus = sessions.findByRoomId(r.getId())
-                    .map(session -> feedbackReports.status(
-                            r.getId(), viewerId, session.jobId(), session.getAnalysisDispatch()))
+            var session = sessions.findByRoomId(r.getId());
+            reportStatus = session
+                    .map(s -> feedbackReports.status(r.getId(), viewerId, s.getAnalysisDispatch()))
                     .orElse("UNAVAILABLE");
+            reportCanRetry = session
+                    .map(s -> feedbackReports.canRetry(r.getId(), viewerId, s.getAnalysisDispatch()))
+                    .orElse(false);
         }
         return new RoomResponses.Snapshot(
                 r.getId(),
@@ -755,6 +765,7 @@ public class RoomService {
                 !"LISTENER".equals(viewer) && "ENDED".equals(r.getStatus()) && segments.existsByRoomId(r.getId()),
                 captions,
                 reportStatus,
+                reportCanRetry,
                 !"LISTENER".equals(viewer) && Set.of("LIVE", "ENDED").contains(r.getStatus()),
                 extensionSnapshot(r, now),
                 audience,
@@ -762,13 +773,38 @@ public class RoomService {
         );
     }
 
-    private void applyTime(RoomEntity r, Instant now) {
+    /** Time limits must also work when nobody has the room open. */
+    @Scheduled(fixedDelay = 15000, initialDelay = 15000)
+    public void closeOverdueRooms() {
+        Instant now = Instant.now();
+        for (RoomEntity room : rooms.findByStatusIn(List.of("LOBBY", "LIVE"))) {
+            if (!overdue(room, now)) continue;
+            try {
+                closeIfOverdue(room.getId());
+            } catch (RuntimeException failure) {
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn("Room {} could not be closed", room.getId(), failure);
+            }
+        }
+    }
+
+    /** Saved in its own transaction, so it stays when the caller's request fails. */
+    void closeIfOverdue(UUID id) {
+        ownTransaction.executeWithoutResult(status ->
+                rooms.findLockedById(id).ifPresent(room -> applyTime(room, Instant.now())));
+    }
+
+    private boolean overdue(RoomEntity r, Instant now) {
+        return "LOBBY".equals(r.getStatus()) ? !r.getExpiresAt().isAfter(now)
+                : "LIVE".equals(r.getStatus()) && r.getStartedAt() != null
+                        && !r.getStartedAt().plusSeconds(r.getDurationSeconds()).isAfter(now);
+    }
+
+    void applyTime(RoomEntity r, Instant now) {
         expireExtension(r, now);
-        if ("LOBBY".equals(r.getStatus()) && !r.getExpiresAt().isAfter(now)) {
+        if (!overdue(r, now)) return;
+        if ("LOBBY".equals(r.getStatus())) {
             end(r, "EXPIRED", null, now);
-        } else if ("LIVE".equals(r.getStatus())
-                && r.getStartedAt() != null
-                && !r.getStartedAt().plusSeconds(r.getDurationSeconds()).isAfter(now)) {
+        } else {
             end(r, "TIMER", null, r.getStartedAt().plusSeconds(r.getDurationSeconds()));
         }
     }
@@ -784,7 +820,9 @@ public class RoomService {
         r.setEndedBy(by);
         r.setEndedAt(now);
         if ("ENDED".equals(r.getStatus()) && !"MODERATED".equals(reason) && !analysisUrl.isBlank() && !analysisToken.isBlank()) {
-            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch("PENDING"));
+            // A debate that was left open for days would start a paid run that nobody waits for. Its report can still be asked for.
+            boolean old = now.isBefore(Instant.now().minus(Duration.ofDays(1)));
+            sessions.findByRoomId(r.getId()).ifPresent(session -> session.setAnalysisDispatch(old ? "FAILED" : "PENDING"));
         }
         rooms.save(r);
     }
@@ -861,6 +899,16 @@ public class RoomService {
 
     private ApiException missing(String code) {
         return new ApiException(HttpStatus.NOT_FOUND, code, "Room is not available");
+    }
+
+    private RoomExpiredException expiredRoom() {
+        return new RoomExpiredException();
+    }
+
+    private static final class RoomExpiredException extends ApiException {
+        private RoomExpiredException() {
+            super(HttpStatus.NOT_FOUND, "room_not_found", "Room is not available");
+        }
     }
 
     private String liveKitToken(RoomEntity room, UserEntity user, RoomParticipantEntity seat, Instant now) {

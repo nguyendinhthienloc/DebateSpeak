@@ -23,6 +23,13 @@ SAMPLE_RATE_HZ = 16000
 CHANNELS = 1
 BYTES_PER_SAMPLE = 2
 
+# Where a line of a live provider ends: at a short pause after a finished sentence,
+# at a long pause inside one. A long line does not wait for a pause.
+LINE_PAUSE_MS = 800
+OPEN_SENTENCE_PAUSE_MS = 2000
+LONG_LINE_WORDS = 30
+MAX_LINE_WORDS = 60
+
 
 def _pcm16_to_wav_bytes(pcm16: bytes, sample_rate_hz: int = SAMPLE_RATE_HZ) -> bytes:
     buf = io.BytesIO()
@@ -188,6 +195,24 @@ class DeepgramSTTAdapter(STTAdapter):
         )
 
 
+def _line_ended(text: str, paused: bool) -> bool:
+    words = len(text.split())
+    finished = text.endswith((".", "?", "!")) and not text.endswith("...")
+    return words >= MAX_LINE_WORDS or (
+        finished and (paused or words >= LONG_LINE_WORDS)
+    )
+
+
+def _join(pieces: list[STTEvent], *, is_final: bool) -> STTEvent:
+    known = [p.confidence for p in pieces if p.confidence is not None]
+    return STTEvent(
+        text=" ".join(p.text for p in pieces),
+        is_final=is_final,
+        confidence=min(known, default=None),
+        words=[word for p in pieces for word in p.words],
+    )
+
+
 class _LiveSTTStream:
     def __init__(self, socket):
         self.socket = socket
@@ -204,37 +229,66 @@ class _LiveSTTStream:
         await self.socket.close()
 
     async def events(self) -> AsyncIterator[STTEvent]:
-        async for packet in self.socket:
-            response = json.loads(packet)
-            if response.get("type") == "Error":
-                raise STTStreamError("Provider rejected stream")
-            if response.get("type") != "Results":
-                continue
-            alternatives = response["channel"]["alternatives"]
-            if not alternatives:
-                continue
-            alt = alternatives[0]
-            text = alt["transcript"].strip()
-            if not text:
-                continue
-            words = [
+        """Join the pieces Deepgram sends into whole lines."""
+        line: list[STTEvent] = []
+        dropped = None
+        try:
+            async for packet in self.socket:
+                response = json.loads(packet)
+                if response.get("type") == "Error":
+                    raise STTStreamError("Provider rejected stream")
+                if response.get("type") == "UtteranceEnd" and line:
+                    yield _join(line, is_final=True)
+                    line = []
+                if response.get("type") != "Results":
+                    continue
+                piece = self._piece(response)
+                if not response["is_final"]:
+                    if piece:
+                        yield _join([*line, piece], is_final=False)
+                    continue
+                if piece:
+                    line.append(piece)
+                if not line:
+                    continue
+                # The pause can be reported later, in a result without words.
+                ended = _line_ended(
+                    " ".join(p.text for p in line), response.get("speech_final", False)
+                )
+                if piece or ended:
+                    yield _join(line, is_final=ended)
+                if ended:
+                    line = []
+        except Exception as exc:  # noqa: BLE001 - save the open line first
+            dropped = exc
+        if line:
+            yield _join(line, is_final=True)
+        if dropped:
+            raise dropped
+        if not self.finishing:
+            raise STTStreamError("Unexpected speech provider disconnect")
+
+    @staticmethod
+    def _piece(response: dict) -> STTEvent | None:
+        alternatives = response["channel"]["alternatives"]
+        text = alternatives[0]["transcript"].strip() if alternatives else ""
+        if not text:
+            return None
+        return STTEvent(
+            text=text,
+            is_final=response["is_final"],
+            confidence=alternatives[0].get("confidence"),
+            words=[
                 WordTiming(
                     word=w["word"],
                     start_ms=round(w["start"] * 1000),
                     end_ms=round(w["end"] * 1000),
                     confidence=w["confidence"],
                 )
-                for w in alt.get("words", [])
+                for w in alternatives[0].get("words", [])
                 if w.get("confidence") is not None
-            ]
-            yield STTEvent(
-                text=text,
-                is_final=response["is_final"],
-                confidence=alt.get("confidence"),
-                words=words,
-            )
-        if not self.finishing:
-            raise STTStreamError("Unexpected speech provider disconnect")
+            ],
+        )
 
 
 class STTStreamError(RuntimeError):
@@ -254,6 +308,8 @@ class DeepgramLiveAdapter(DeepgramSTTAdapter):
             "language": language,
             "model": self._model,
             "interim_results": "true",
+            "endpointing": LINE_PAUSE_MS,
+            "utterance_end_ms": OPEN_SENTENCE_PAUSE_MS,
             "punctuate": "true",
             "filler_words": "true",
         }

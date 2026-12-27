@@ -33,13 +33,14 @@ async def recognize(socket):
         if len(samples) < 4096:
             continue
         crossings = sum(x < 0 <= y for x, y in zip(samples, samples[1:], strict=False))
-        text = "low" if crossings < 170 else "high"
+        text = "low." if crossings < 170 else "high."
         for final in (False, True):
             await socket.send(
                 json.dumps(
                     {
                         "type": "Results",
                         "is_final": final,
+                        "speech_final": final,
                         "channel": {
                             "alternatives": [
                                 {
@@ -117,6 +118,7 @@ async def main():
                     run_livekit_room_agent(
                         room_id=str(room_id),
                         session_id=str(assignment.session_id),
+                        elapsed_ms=assignment.elapsed_ms,
                         config=config,
                         speakers=assignment.identities,
                         next_seq={a: 1, b: 1},
@@ -147,10 +149,10 @@ async def main():
             assert [len(c) for c in captions] == [4, 4], captions
             for rows in captions:
                 assert {(c["user_id"], c["text"], c["final"]) for c in rows} == {
-                    (a, "low", False),
-                    (a, "low", True),
-                    (b, "high", False),
-                    (b, "high", True),
+                    (a, "low.", False),
+                    (a, "low.", True),
+                    (b, "high.", False),
+                    (b, "high.", True),
                 }
             assert all(len(peer.remote_participants) == 1 for peer in peers)
             # Replace the first peer and its microphone while the other peer stays connected.
@@ -182,14 +184,15 @@ async def main():
                 assert [
                     (c["user_id"], c["segment"], c["text"], c["final"])
                     for c in rows[4:]
-                ] == [(a, 2, "low", False), (a, 2, "low", True)]
+                ] == [(a, 2, "low.", False), (a, 2, "low.", True)]
             assert [s.next_seq for s in latest.speakers] == [3, 2]
             (
                 await client.post(
                     path + "/end", headers=header, json={"reason": "MANUAL"}
                 )
             ).raise_for_status()
-            assert room_id not in await fetch_assignments(client, config)
+            ending = await fetch_assignments(client, config)
+            assert ending[room_id].status == "ENDING"
             lines = (
                 (await client.get(path + "/transcript", headers=header))
                 .raise_for_status()
@@ -199,8 +202,8 @@ async def main():
             assert len(lines) == 3 and {
                 (line["user_id"], line["text"]) for line in lines
             } == {
-                (a, "low"),
-                (b, "high"),
+                (a, "low."),
+                (b, "high."),
             }
         finally:
             stop.set()

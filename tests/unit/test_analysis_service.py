@@ -12,6 +12,7 @@ import pytest
 from app.adapters.llm import LLMResult
 from arq import Retry
 
+from tests.fixtures.analysis_prompts import prompt_lines
 from workers.analysis.factcheck_bridge import build_fact_checker
 from workers.analysis.models import AnalysisRequest, ClaimReport, CoachReport
 from workers.analysis.pipeline import AnalysisPipeline
@@ -59,7 +60,7 @@ class ScriptedLLM:
         )
 
         def citations(speaker):
-            segment = next(s for s in data["segments"] if s["speaker_id"] == speaker)
+            segment = next(s for s in prompt_lines(data) if s["speaker_id"] == speaker)
             return [{"segment_id": segment["segment_id"], "quote": segment["text"]}]
 
         if schema.__name__ in {"LanguageCoachDraft", "ArgumentCoachDraft"}:
@@ -357,7 +358,7 @@ async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypa
                             "speaker_id": "a",
                             "segment_id": "s-a",
                             "quote": "He go to school by bus.",
-                            "normalized_text": "The learner travels to school by bus.",
+                            "normalized_text": "The learner goes to school by bus.",
                             "claim_type": "factual",
                             "checkworthiness": 0.8,
                         }
@@ -399,7 +400,7 @@ async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypa
     assert record["stages"]["report"]["status"] == "succeeded"
 
 
-GOOD_CLAIM = "The learner travels to school by bus."
+GOOD_CLAIM = "The learner goes to school by bus."
 FAILING_CLAIM = "The learner goes to school."
 EVIDENCE_URL = "https://example.org/synthetic-test-evidence"
 
@@ -487,6 +488,56 @@ async def test_one_failed_search_keeps_the_other_verdict_and_the_report(monkeypa
 
 
 @pytest.mark.asyncio
+async def test_a_job_that_arrives_after_its_deletion_is_refused():
+    """The API sends jobs and deletions on different threads."""
+    store, queue = MemoryStore(), []
+
+    async def enqueue(*args, **kwargs):
+        queue.append(args)
+
+    app = create_app(store, enqueue, token="unit-test-service-token")
+    headers = {"Authorization": "Bearer unit-test-service-token"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        path = "/internal/analysis/late-job"
+        assert (await client.delete(path, headers=headers)).status_code == 204
+        late = await client.put(path, json=snapshot(), headers=headers)
+        assert late.status_code == 409
+        assert await store.get("late-job") is None
+        assert queue == []
+
+
+@pytest.mark.asyncio
+async def test_an_opinion_says_no_search_was_made(monkeypatch):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, None)
+    results = record["stages"]["fact_check"]["output"]["results"]
+    for reason, why in (
+        ("opinion", "OPINION"),
+        ("prediction", "PREDICTION"),
+        ("no sources", "NO_RESULTS"),
+        ("evaluator unavailable", None),
+        (None, None),
+    ):
+        results[0]["reason"] = reason
+        assert project_feedback(record, "a")["evidence"]["claims"][0]["why"] == why
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["queued", "running"])
+async def test_a_failed_check_is_not_final_while_another_try_is_coming(
+    monkeypatch, state
+):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    record["status"] = state
+    assert project_feedback(record, "a")["evidence"] == {"status": "PROCESSING"}
+
+
+@pytest.mark.asyncio
 async def test_every_search_failing_still_blocks_evidence_and_report(monkeypatch):
     from workers.analysis.projection import project_feedback
 
@@ -556,6 +607,8 @@ async def test_partial_evidence_retry_stays_processing_until_final_attempt(
                 body = response.json()
                 assert body["summary"] == {"status": "PROCESSING"}
                 assert body["practice"] == {"status": "PROCESSING"}
+                # Keep the good verdict in the checkpoint while the other claim retries.
+                assert body["evidence"] == {"status": "PROCESSING"}
                 assert body["can_retry"] is False
                 # The backend's saveIfFinished must reject these projections.
                 assert any(
@@ -570,13 +623,6 @@ async def test_partial_evidence_retry_stays_processing_until_final_attempt(
                 )
 
         await check_pending()
-        queued_feedback = (
-            await client.get("/internal/analysis/two-claims/feedback?viewer_id=a")
-        ).json()
-        assert queued_feedback["evidence"]["status"] == "READY"
-        assert queued_feedback["evidence"]["claims"][0]["verdict"] == "SUPPORTED"
-        assert queued_feedback["evidence"]["claims"][1]["checked"] is False
-
         if recovers:
             search.failing = set()
         entered, release = asyncio.Event(), asyncio.Event()

@@ -81,16 +81,20 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 - **Invalid moves return 409.** Join and Ready run under a row lock on the room.
 - **Join:** the second person moves the room to `READY` and sides are assigned
   (the opposite of the creator's choice, or random). A third account gets 409.
-  Nobody ever gets a second seat; lookup gives a seated caller their `room_id`.
+  Nobody ever gets a second seat; lookup gives a seated caller their `room_id`, also while the debate is `LIVE`.
 - **Ready:** needs `consent: true`. The second Ready moves the room to `LIVE`
-  with `started_at` = now + 3 s, creating exactly one debate session.
+  with `started_at` = now + 3 s, creating exactly one debate session. It answers 409 when
+  one of the two has been suspended in the meantime.
 - **Leave:** a guest leaving `READY` reopens the seat, clears both ready flags and
   restarts the 30-minute expiry (`LOBBY`). The creator leaving cancels the room.
 - **Expiry:** a `LOBBY` room past `expires_at` becomes `CANCELLED`, `EXPIRED`.
 - **Time limit:** the server ends the room at `started_at + duration_seconds`
-  (`TIMER`). Applying expiry and the time limit on every read is enough.
+  (`TIMER`). Expiry and the time limit are applied on every read, and every 15 seconds for rooms that nobody reads.
+  When the time ran out more than a day ago, no report starts by itself: `report_can_retry` is `true`.
 - **Disconnect:** the UI calls end with `DISCONNECT` after the partner has been
-  gone from LiveKit for 60 s.
+  gone from LiveKit for 60 s. A partner who is not in the call 10 s after our own
+  connection came up counts as gone. Nobody counts as gone while our own connection restarts.
+  Typing works without LiveKit: a typing partner who never joined it is not gone, and a typed turn stops the wait.
 - **Polling:** each open room polls `GET /rooms/{id}` every 2 s before the debate
   and every 5 s during it. Keep it cheap.
 
@@ -151,9 +155,10 @@ The browser never receives provider keys or raw job records. Older servers may l
   `context`: `[{"name","text"}]`, at most the last 10 transcript lines before the report.
 - `END_DEBATE` ends a `LIVE` room with the new `end_reason` `MODERATED`, `ended_by: null`. `SUSPEND` uses the
   existing suspension and also ends the room if it is `LIVE`. Both must stop the audio on the server
-  (delete the LiveKit room). `reason` is 1 to 500 characters and is kept with the admin who decided.
+  (delete the LiveKit room). A debate whose time is already up ends as `TIMER` and keeps its report; `END_DEBATE` then
+  answers 409. Suspending an account from the accounts page also ends its `LIVE` debate as `MODERATED`. `reason` is 1 to 500 characters and is kept with the admin who decided.
 - `DebateRow`: `room_id`, `motion`, `partner_name`, `side`, `started_at`, `ended_at`,
-  `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`). No score or result field.
+  `end_reason`, `report_status` (`READY`, `PROCESSING`, `UNAVAILABLE`), `report_can_retry`. No score or result field.
   `partner_name` is `null` when that account is gone. Only the caller's `ENDED` rooms, newest `ended_at`
   first, 20 per page, `page` from 1; `next_page` is a number or `null`.
 - `AdminTopic`: a Topic plus `is_active`, `version` (number, rises with every save) and `vocabulary`: up to 10
@@ -171,10 +176,14 @@ The browser never receives provider keys or raw job records. Older servers may l
   `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
   Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
 - An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
-  report when it is `READY` or `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+  report when it is `READY` or `PROCESSING`. When it is `UNAVAILABLE` and `report_can_retry` is `true`, in the snapshot and
+  in the row, they link to it as "Check the report", because the learner can ask for it again there. The wrap-up asks again every
+  10 seconds while it is `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
+  When the analysis service cannot be reached, the API tries again for about half an hour before it gives up.
 - `Feedback`: `motion`, `can_retry` and five parts. Each part is `{"status":"PROCESSING"}`, `{"status":"UNAVAILABLE"}`, or
   `"READY"` with every field below. `Quote` is `{"line_id","text"}`.
-  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`.
+  - `summary`: `text`, `judge` (name and version), `evaluators` (number), `scores`. `scores` holds up to six; one is left out
+    when fewer than two judges found enough evidence for it, and the page says that some are missing.
   - `language`: `metrics`, `notes`, `scores`. `metrics`: `words`, `words_per_minute`, `fillers_per_100_words`, `pauses`,
     `longest_pause_ms`, `talk_share` (0 to 1), `lexical_diversity` (0 to 1), `words_per_sentence`. Each is a number, or `null`
     for "not enough data", never 0 in its place.
@@ -185,6 +194,8 @@ The browser never receives provider keys or raw job records. Older servers may l
     `confidence` may be a number from 0 to 1, `LOW`, `MEDIUM` or `HIGH`, or left out; `publisher` may be left out and `snippet`
     may be empty (2026-12-04, so FG-08's output fits as it is; see question 9).
     `checked` may be left out; `false` means the search or the evaluation failed, so there is no verdict to show (FG08-08).
+    `why` says why there are no sources: `OPINION` and `PREDICTION` (not searched), `NO_RESULTS` (searched, nothing found),
+    or `null`. It may be left out.
   - `practice`: `drills` `[{"id","title","task","note_id"}]`.
   - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
     Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
@@ -233,7 +244,7 @@ Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, 
 | N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
 | N9 | Faults in the N1, N2 and N5 code | Tài, Triết | Fixed 2026-12-26 with tests; 6 also needs the analysis service to report a waiting retry as `PROCESSING` (SCRUM-75) |
 
-**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged.
+**N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged. A later run replaces it only when the new report has at least as many ready parts. While a retry runs, the saved ready parts stay readable and the other parts are `PROCESSING`. A job that has expired can be retried; it is then sent again as a new job.
 
 **N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. It is `PROCESSING` while any part is still being written, `READY` when at least one part is ready and none is processing, and `UNAVAILABLE` when none is ready. `can_retry` remains unchanged.
 
@@ -259,7 +270,8 @@ through for spoken debates; keep `null` where there is no real timing, as in a t
 - `WatchPreview`: `{"room_id","motion","format","duration_seconds","debaters":[names],"state":"OPEN"|"FULL"|"CLOSED"}`.
   `room_id` is set only when the caller is a debater there.
 - **At the start,** listeners stay only if both debaters consented. `consent: false` in `LIVE` sets `stopped_by`
-  and removes every listener for the rest of the debate.
+  and removes every listener for the rest of the debate. The answer does not wait for LiveKit: the server removes them
+  from the audio right after it, and tries again every 5 seconds until that worked.
 - **Cancelled or expired:** a former listener's `GET /rooms/{id}` returns the `CANCELLED` snapshot with its
   `end_reason`. Their place and the listener code end.
 - Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,
@@ -507,7 +519,7 @@ run it: [AI_HANDOFF.md](AI_HANDOFF.md) section 5.
 
 All paths below use the configured `/api/v1` prefix. Public calls use the participant's bearer token. A room snapshot exposes `has_transcript` when an ended room contains stored lines. `GET /rooms/{id}/turns?after=0` returns only typed turns. Treat sequence numbers as cursors, since spoken rows can create gaps.
 
-`GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. Voice transcripts conservatively return PARTIAL until a final-drain acknowledgement exists.
+`GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. For the first 8 seconds after a normal end a voice transcript is PROCESSING, because the last spoken lines are still being saved. After that it conservatively returns PARTIAL until a final-drain acknowledgement exists.
 
 ```json
 {

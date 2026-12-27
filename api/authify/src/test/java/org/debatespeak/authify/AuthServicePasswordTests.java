@@ -33,7 +33,7 @@ class AuthServicePasswordTests {
         var jwt = mock(JwtService.class);
         var email = mock(EmailService.class);
         var privacy = mock(DebatePrivacy.class);
-        var service = new AuthService(users, sessions, codes, suspensions, encoder, jwt, email, privacy);
+        var service = new AuthService(users, sessions, codes, suspensions, encoder, jwt, email, privacy, new AttemptLimiter());
 
         String address = "long-password@example.test";
         String password = "ễ".repeat(40);
@@ -44,7 +44,7 @@ class AuthServicePasswordTests {
         assertThat(registered).isNotNull();
         assertThat(encoder.matches(prehash(password), registered.getPasswordHash())).isTrue();
 
-        when(users.findByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(registered));
+        when(users.findLockedByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(registered));
         assertThat(service.login(new LoginRequest(address, password), "test-agent").body().accessToken())
                 .isEqualTo("access-token");
     }
@@ -61,12 +61,13 @@ class AuthServicePasswordTests {
                 encoder,
                 mock(JwtService.class),
                 mock(EmailService.class),
-                mock(DebatePrivacy.class)
+                mock(DebatePrivacy.class),
+                new AttemptLimiter()
         );
         String address = "legacy-password@example.test";
         String password = "LegacyPassword123";
         UserEntity user = learner(address, encoder.encode(password));
-        when(users.findByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(user));
+        when(users.findLockedByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(user));
         when(users.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.login(new LoginRequest(address, password), "test-agent");
@@ -89,7 +90,8 @@ class AuthServicePasswordTests {
                 encoder,
                 mock(JwtService.class),
                 mock(EmailService.class),
-                mock(DebatePrivacy.class)
+                mock(DebatePrivacy.class),
+                new AttemptLimiter()
         );
         String address = "reset-password@example.test";
         String password = "ễ".repeat(40);
@@ -99,7 +101,7 @@ class AuthServicePasswordTests {
         code.setPurpose("RESET");
         code.setCodeHash(encoder.encode("123456"));
 
-        when(users.findByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(user));
+        when(users.findLockedByEmailAndDeletedAtIsNull(address)).thenReturn(Optional.of(user));
         when(codes.findFirstByEmailAndPurposeAndConsumedAtIsNullAndExpiresAtAfterOrderByExpiresAtDesc(
                 eq(address), eq("RESET"), any(Instant.class))).thenReturn(Optional.of(code));
         when(sessions.findByUserIdAndRevokedFalse(user.getId())).thenReturn(java.util.List.of());
@@ -111,7 +113,7 @@ class AuthServicePasswordTests {
 
     private static UserEntity captorSavedUser(UserRepository users) {
         var captor = org.mockito.ArgumentCaptor.forClass(UserEntity.class);
-        verify(users).save(captor.capture());
+        verify(users).saveAndFlush(captor.capture());
         return captor.getValue();
     }
 

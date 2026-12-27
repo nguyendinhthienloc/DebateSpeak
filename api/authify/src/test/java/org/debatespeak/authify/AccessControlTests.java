@@ -10,7 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Callable;
@@ -248,7 +252,7 @@ class AccessControlTests {
                         .header("X-DebateSpeak-Client", "web"))
                 .andExpect(status().isOk());
         var session = sessions.findById(familyId).orElseThrow();
-        session.setRotatedAt(Instant.now().minusSeconds(11));
+        session.setRotatedAt(Instant.now().minusSeconds(31));
         sessions.save(session);
 
         mvc.perform(post("/api/v1/auth/refresh")
@@ -257,6 +261,34 @@ class AccessControlTests {
                 .andExpect(status().isUnauthorized());
 
         assertThat(sessions.findById(familyId).orElseThrow().isRevoked()).isTrue();
+    }
+
+    @Test
+    void aRefreshAskedAgainAfterTwentySecondsStillWorks() throws Exception {
+        MvcResult login = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + alice.getEmail() + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie original = refreshCookie(login);
+        String[] parts = original.getValue().split("\\.", 2);
+        UUID familyId = UUID.fromString(parts[0]);
+        mvc.perform(post("/api/v1/auth/refresh").cookie(original).header("X-DebateSpeak-Client", "web"))
+                .andExpect(status().isOk());
+
+        // The same rotation, but 20 seconds ago. The next secret is made from that time.
+        Instant rotatedAt = Instant.now().minusSeconds(20).truncatedTo(ChronoUnit.MILLIS);
+        String next = jwt.deriveRefreshSecret(familyId, parts[1], rotatedAt);
+        var session = sessions.findById(familyId).orElseThrow();
+        session.setRotatedAt(rotatedAt);
+        session.setCurrentToken(HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(next.getBytes(StandardCharsets.UTF_8))));
+        sessions.save(session);
+
+        MvcResult again = mvc.perform(post("/api/v1/auth/refresh").cookie(original).header("X-DebateSpeak-Client", "web"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(refreshCookie(again).getValue()).isEqualTo(familyId + "." + next);
     }
 
     @Test

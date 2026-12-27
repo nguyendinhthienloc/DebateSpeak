@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ActionLink } from '../components/ui';
 import { debateLength } from '../rooms/clock';
-import type { DebateRow } from '../rooms/contracts';
+import { reportPage, type DebateRow } from '../rooms/contracts';
 import { enoughReports, measureLines, recurringShown } from '../rooms/progress';
 import { useDebates } from '../rooms/useDebates';
 import { useProgress } from '../rooms/useProgress';
@@ -18,13 +18,13 @@ const later = 'Your past debates will appear here in a later release.';
 const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
 
 function Row({ row }: { row: DebateRow }) {
-  const hasReport = row.report_status === 'READY' || row.report_status === 'PROCESSING';
+  const toReport = reportPage(row);
   return <li className="history-row" tabIndex={-1}>
     <p className="history-motion">{row.motion}</p>
     <p className="small muted">You argued {row.side === 'FOR' ? 'For' : 'Against'}{row.partner_name && `, with ${row.partner_name}`}</p>
     <p className="small muted"><time dateTime={row.ended_at}>{formatDate(row.ended_at)}</time> · {debateLength(row.started_at, row.ended_at)} · {endings[row.end_reason]}</p>
-    {(row.has_transcript || hasReport) && <p className="history-links small">
-      {hasReport && <a className="history-link" href={`#/feedback/${row.room_id}`}>Open report<span className="sr-only"> of {row.motion}</span></a>}
+    {(row.has_transcript || toReport) && <p className="history-links small">
+      {toReport && <a className="history-link" href={`#/feedback/${row.room_id}`}>{toReport === 'open' ? 'Open' : 'Check'} report<span className="sr-only"> of {row.motion}</span></a>}
       {row.has_transcript && <a className="history-link" href={`#/transcripts/${row.room_id}`}>Read transcript<span className="sr-only"> of {row.motion}</span></a>}
     </p>}
     <p className="history-report">{reports[row.report_status]}</p>

@@ -42,6 +42,8 @@ export interface RoomSnapshot {
   has_transcript?: boolean;
   /** The feedback report of a finished debate. Missing means the server makes none. */
   report_status?: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+  /** The learner can ask for a report that could not be made again. */
+  report_can_retry?: boolean;
   /** Read it through `audienceOf`. Missing means the server has no listeners, and nothing about them is offered. */
   audience?: unknown;
   /** The caller listens to this room and has no seat in it. */
@@ -169,6 +171,7 @@ export interface DebateRow {
   ended_at: string;
   end_reason: 'MANUAL' | 'TIMER' | 'DISCONNECT' | 'CONCEDED' | 'MODERATED';
   report_status: 'READY' | 'PROCESSING' | 'UNAVAILABLE';
+  report_can_retry?: boolean;
   has_transcript?: boolean;
 }
 
@@ -247,4 +250,10 @@ export function isTypedTurn(value: unknown): value is TypedTurn {
 
 export function isTurnList(value: unknown): value is { turns: TypedTurn[] } {
   return isRecord(value) && Array.isArray(value.turns) && value.turns.every(isTypedTurn);
+}
+
+/** Whether a finished debate has a report page worth opening. `retry`: there is no report, but its page can ask for one again. */
+export function reportPage(debate: Pick<RoomSnapshot, 'report_status' | 'report_can_retry'>): 'open' | 'retry' | undefined {
+  if (debate.report_status === 'READY' || debate.report_status === 'PROCESSING') return 'open';
+  return debate.report_status === 'UNAVAILABLE' && debate.report_can_retry ? 'retry' : undefined;
 }

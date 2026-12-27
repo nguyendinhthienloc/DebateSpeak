@@ -49,7 +49,7 @@ test('partial, still writing and empty are said plainly; nothing is made up', as
   await expect(page.getByText('The last lines are still being written.', { exact: true })).toBeVisible();
   server.body = { ...transcript, status: 'PARTIAL' };
   await page.getByRole('button', { name: 'Check again', exact: true }).click();
-  await expect(page.getByText('Part of this debate was not transcribed.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Some words may be missing.', { exact: true })).toBeVisible();
   server.body = { ...transcript, lines: [] };
   await page.reload();
   await expect(page.getByText('Nothing was transcribed.', { exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test('the downloads hold the same words, with Markdown characters made harmless'
   expect(plain.name).toBe('debate-2026-12-03.txt');
   expect(plain.text).toContain('[00:04] Linh (For): Um, cars are very noisy.');
   expect(plain.text).toContain('[01:05] Sam (Against, typed): Buses are *noisy* too.');
-  expect(plain.text).toContain('Part of this debate was not transcribed.');
+  expect(plain.text).toContain('Some words may be missing.');
   const markdown = await save('Download Markdown');
   expect(markdown.name).toBe('debate-2026-12-03.md');
   expect(markdown.text).toContain('# Cities should ban private cars from the centre');

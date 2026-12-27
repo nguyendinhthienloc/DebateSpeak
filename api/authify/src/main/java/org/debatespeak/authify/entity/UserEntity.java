@@ -49,6 +49,10 @@ public class UserEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** Access tokens issued before this time are refused. */
+    @Column(name = "password_reset_at")
+    private Instant passwordResetAt;
+
     public UserEntity() {}
 
     // Getters & Setters (trong IntelliJ bấm Alt + Insert -> Getter and Setter -> chọn tất cả)
@@ -76,4 +80,6 @@ public class UserEntity {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public Instant getPasswordResetAt() { return passwordResetAt; }
+    public void setPasswordResetAt(Instant passwordResetAt) { this.passwordResetAt = passwordResetAt; }
 }

@@ -27,7 +27,6 @@ public class ModerationController {
     @Autowired AbuseRepository abuse;
     @Autowired RoomParticipantRepository seats;
     @Autowired TranscriptSegmentRepository lines;
-    @Autowired PurgeRepository purges;
     @Autowired RoomService service;
     @Autowired ObjectMapper json;
 
@@ -189,6 +188,7 @@ public class ModerationController {
     public Object resolve(@PathVariable UUID id,@RequestBody Decision decision) {
         var user = admin();
         var roomId = abuse.roomOf(id).orElseThrow(this::missing);
+        service.closeIfOverdue(roomId); // A debate whose time is up keeps its report.
         var room = rooms.findLockedById(roomId).orElseThrow(this::missing);
         var item = abuse.findLockedById(id).orElseThrow(this::missing);
         if (user.getId().equals(item.reporter)||user.getId().equals(item.reported))
@@ -204,10 +204,7 @@ public class ModerationController {
             case "DISMISS" -> { return Map.of("status","resolved"); }
             default -> throw invalid();
         }
-        if ("LIVE".equals(room.getStatus())) {
-            service.end(room,"MODERATED",null,item.decidedAt);
-            purges.save(new PurgeEntity(roomId,"media"));
-        }
+        if ("LIVE".equals(room.getStatus())) privacy.endByModerator(room);
         return Map.of("status","resolved");
     }
 }

@@ -54,6 +54,7 @@ def implementation_digest():
         "claims.py",
         "judging.py",
         "learning.py",
+        "turns.py",
         "pipeline.py",
         "provider.py",
         "factcheck_bridge.py",
