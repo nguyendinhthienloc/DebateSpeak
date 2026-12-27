@@ -32,7 +32,6 @@ class SpeechIntegrationTests {
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry props) {
         props.add("app.internal-worker-secret", () -> KEY);
-        props.add("app.jwt.secret", () -> SIGNING);
         props.add("JWT_SECRET", () -> SIGNING);
         String dbPort = System.getProperty("speech.pgPort");
         if (dbPort != null) {
