@@ -20,7 +20,7 @@ from workers.transcription.vad import FRAME_SAMPLES
 async def recognize(socket):
     """Use distinct synthetic amplitudes to test speaker attribution without human audio."""
     frame = await socket.recv()
-    text = {2000: "First argument", 4000: "Second argument"}[
+    text = {2000: "First argument.", 4000: "Second argument."}[
         struct.unpack_from("<h", frame)[0]
     ]
     event = {
@@ -44,7 +44,7 @@ async def recognize(socket):
     }
     await socket.send(json.dumps(event))
     assert json.loads(await socket.recv()) == {"type": "CloseStream"}
-    event["is_final"] = True
+    event["is_final"] = event["speech_final"] = True
     await socket.send(json.dumps(event))
 
 
@@ -88,10 +88,10 @@ async def main():
         worker = session(assignment)
         await asyncio.gather(
             worker.process_live(
-                a, assignment.identities[a], "track-a", audio(2000), 200
+                a, assignment.identities[a], "track-a", audio(2000), lambda: 232
             ),
             worker.process_live(
-                b, assignment.identities[b], "track-b", audio(4000), 100
+                b, assignment.identities[b], "track-b", audio(4000), lambda: 132
             ),
         )
         assert worker.status == "ACTIVE"
@@ -100,7 +100,7 @@ async def main():
         assert [s.next_seq for s in updated.speakers] == [2, 2]
         resumed = session(updated)
         await resumed.process_live(
-            a, updated.identities[a], "new-track", audio(2000), 300
+            a, updated.identities[a], "new-track", audio(2000), lambda: 332
         )
         assert resumed.status == "ACTIVE"
         await resumed.close()
@@ -125,9 +125,9 @@ async def main():
         assert [
             (line["user_id"], line["text"], line["at_ms"]) for line in result["lines"]
         ] == [
-            (b, "Second argument", 100),
-            (a, "First argument", 200),
-            (a, "First argument", 300),
+            (b, "Second argument.", 100),
+            (a, "First argument.", 200),
+            (a, "First argument.", 300),
         ]
         assert all(
             line["source"] == "SPOKEN" and line["unclear"] for line in result["lines"]

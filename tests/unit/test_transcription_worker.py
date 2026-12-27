@@ -474,7 +474,9 @@ async def test_live_interim_before_track_end_and_final_persistence():
         )
         await session.process_live("a", "NEGATIVE", "mic", audio(), lambda: 232)
     assert session.status == "ACTIVE"
+    # The open line is shown again when its words are certain, and ends with the track.
     assert [(msg.segment, msg.final) for msg in captions.messages] == [
+        (1, False),
         (1, False),
         (1, True),
     ]
