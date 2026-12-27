@@ -466,6 +466,8 @@ The live stage must distinguish availability of captions from recording. A missi
 
 ## SCRUM-75 report resilience and retry projection (2026-12-27)
 
+Scheduling another automatic attempt must not briefly expose a finished partial/failed job. Keep the final checkpoint queued under the scheduler's existing lease until automatic attempts are exhausted.
+
 Judge answers must fit a bounded response budget without rejecting an entire assessment solely because one language dimension cites unclear words. Coaching rejects remain attributable: an affected speaker/component with no accepted item stays unavailable, while accepted grounded items remain usable.
 
 Learners must see that report refresh is pending throughout queued and active retries. Summary and practice remain PROCESSING while any stage is unfinished, including when a previous report and some fact-check verdicts are retained. The backend must not save those projections as finished. Keep completed checkpoints and usable evidence; restore final report statuses when retries succeed or exhaust their bounded attempts. Verify both participants through the private feedback endpoint without cloud credentials.

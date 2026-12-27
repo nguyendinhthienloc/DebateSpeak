@@ -120,7 +120,14 @@ async def test_failed_stage_preserves_independent_success_and_retry_only_failed_
 async def test_report_is_not_finished_while_an_automatic_retry_is_waiting(
     job_try, status, part
 ):
-    pipeline = FaultInjectedPipeline(failures={"judge": 1})
+    saved_statuses = []
+
+    class ObservedStore(MemoryStore):
+        async def save(self, job_id, record):
+            saved_statuses.append(record["status"])
+            await super().save(job_id, record)
+
+    pipeline = FaultInjectedPipeline(failures={"judge": 1}, store=ObservedStore())
     await pipeline.submit("waiting-job", valid_request())
     try:
         await analyze_debate({"pipeline": pipeline, "job_try": job_try}, "waiting-job")
@@ -130,6 +137,10 @@ async def test_report_is_not_finished_while_an_automatic_retry_is_waiting(
     record = await pipeline.store.get("waiting-job")
     assert retried == (job_try == 1)
     assert record["status"] == status
+    if retried:
+        assert not {"partial", "failed"}.intersection(saved_statuses)
+    else:
+        assert saved_statuses[-1] == "partial"
     for name in ("language", "argument"):  # Fake outputs are not real coach reports.
         record["stages"][name]["status"] = "failed"
     record["stages"]["fact_check"]["status"] = "failed"
