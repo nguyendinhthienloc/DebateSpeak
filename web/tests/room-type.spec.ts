@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fakeMic, openLiveRoom, openReadyRoom, samId } from './helpers/rooms';
+import { fakeMic, linhId, openLiveRoom, openReadyRoom, roomId, samId } from './helpers/rooms';
 
 test('Type instead skips the microphone and unlocks Ready after consent', async ({ page }) => {
   await fakeMic(page, { signal: true });
@@ -100,3 +100,64 @@ test('on a phone the panel is a bottom sheet on screen', async ({ page }) => {
   const sheet = (await page.locator('.type-panel').boundingBox())!;
   expect(Math.round(sheet.y + sheet.height)).toBe(844);
 });
+
+test('a draft survives closing and opening the panel', async ({ page }) => {
+  await openLiveRoom(page, { myInput: 'TYPE' });
+  await page.getByRole('textbox', { name: 'Type your turn' }).fill('Half a thought');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Type your turn' })).toHaveValue('Half a thought');
+});
+
+test('a partner turn saved just before yours is not lost', async ({ page }) => {
+  const room = await openLiveRoom(page, { myInput: 'TYPE' });
+  await page.getByRole('textbox', { name: 'Type your turn' }).fill('Mine.');
+  room.addTurn({ seq: 1, user_id: samId, text: 'Theirs came first.', at_ms: 5000 });
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('log')).toContainText('Mine.');
+  await expect(page.getByRole('log')).toContainText('Theirs came first.', { timeout: 7000 });
+});
+
+test('a turn that was saved but whose answer was lost is not offered for sending twice', async ({ page }) => {
+  const room = await openLiveRoom(page, { myInput: 'TYPE' });
+  await page.route(url => url.pathname.endsWith(`/api/v1/rooms/${roomId}/turns`), route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    room.addTurn({ seq: 1, user_id: linhId, text: 'Said once.', at_ms: 5000 });
+    return route.abort();
+  });
+  await page.getByRole('textbox', { name: 'Type your turn' }).fill('Said once.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Type your turn' })).toHaveValue('');
+  await expect(page.getByRole('log').getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByText('Your turn was not sent. Try again.')).toHaveCount(0);
+});
+
+test('the list follows the newest turn, but not while you read an older one', async ({ page }) => {
+  const room = await openLiveRoom(page, { myInput: 'TYPE' });
+  const add = async (seq: number) => {
+    room.addTurn({ seq, user_id: samId, text: `Turn ${seq}. ${'Some words about buses. '.repeat(8)}`, at_ms: seq * 1000 });
+    await page.evaluate(value => window.__audio.emit({ type: 'turn', seq: value }), seq);
+    await expect(page.getByRole('log')).toContainText(`Turn ${seq}.`);
+  };
+  for (let seq = 1; seq <= 12; seq += 1) await add(seq);
+  await expect(page.getByRole('log').getByRole('listitem').last()).toBeInViewport();
+  await page.getByRole('log').evaluate(list => { list.scrollTop = 0; });
+  await add(13);
+  await expect(page.getByRole('log').getByRole('listitem').first()).toBeInViewport();
+});
+
+for (const [width, height] of [[640, 400], [740, 360], [667, 375], [844, 390]]) {
+  test(`Send can be reached at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const room = await openLiveRoom(page, { myInput: 'TYPE' });
+    for (let seq = 1; seq <= 8; seq += 1) room.addTurn({ seq, user_id: samId, text: 'Some words about buses. '.repeat(6), at_ms: seq * 1000 });
+    await page.evaluate(() => window.__audio.emit({ type: 'turn', seq: 8 }));
+    await expect(page.getByRole('log').getByRole('listitem')).toHaveCount(8);
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    await page.getByRole('textbox', { name: 'Type your turn' }).fill('Reachable.');
+    await send.scrollIntoViewIfNeeded();
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click();
+    await expect.poll(() => room.turns().length).toBe(1);
+  });
+}

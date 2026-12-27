@@ -58,7 +58,8 @@ register more accounts.
 - Mocked: sign in, register, refresh, sign out, profile, sessions and signing
   one out, account deletion, admin find/suspend/reactivate, topics and managing
   them, every room endpoint, typed turns, extra time, concede, abuse reports and
-  the moderator's queue, debate history, transcripts, feedback reports and progress.
+  the moderator's queue, debate history, transcripts, feedback reports and progress,
+  listeners, and the debate rating. The rating's judge is fixed: whoever speaks first scores 62, the other 48.
 - **Reports and captions are samples, and say so.** No AI and no speech-to-text
   run. A typed debate of four or more turns, taking turns, gets a sample report
   when it ends; Linh's four latest seeded debates have one too.
@@ -121,6 +122,8 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | **Read the transcript** on the wrap-up, or **Read transcript** in Debate history | Every line with name, side and time; **Download text** or **Download Markdown**. On the mock: typed debates, and Linh's four latest seeded debates with spoken lines. **Not what I said** strikes out your own spoken line and hides the notes about it; **Undo** brings them back |
 | **Your progress** at the top of Debate history | After 3 or more ready reports: one sentence per speaking measure (up, down or about the same) and up to 3 patterns that came back, each linking to its reports. On the mock Linh has 3 ready sample reports, 4 after **Try the missing parts again**; the patterns are labelled as samples. Hidden on the real backend until `GET /me/progress` exists |
 | **Open report** in Debate history | The feedback report. On the mock Linh's four latest seeded debates have a **sample** report that no AI wrote: the newest one has missing parts and **Try the missing parts again**. One sample note quotes words nobody said, so the page must leave it out and say so. Hidden on the real backend |
+| Invite screen, **Allow listeners**, then open the listener link as Mai | Mai waits, and hears nothing unless both debaters tick **Let listeners hear this debate**. Both then see "1 listening: Mai", and **Stop listeners** ends it for good. Mock only for now |
+| Create room, **Rated** | The partner is told before agreeing. After a debate with 100 words from each, the report says "Rating +15" or so, and Profile shows the new rating. Mai's Profile suggests level B1. Mock only for now |
 | Gear, **Report a problem**, then sign in as Alex: **Account**, **Reports** | The reporter reads "Report sent. A moderator will review it." and the partner is told nothing. Alex can dismiss it, end a live debate (both read "A moderator ended the debate.") or suspend. Mock only: the real backend does not have it yet, so the button is hidden there |
 | On **Debate finished** | Partner and length, "There is no feedback report for this debate." on the mock ("coming in a later release" on the real backend), **Back to home** and **Set up another room** |
 
@@ -170,6 +173,9 @@ As of 2026-12-04. "Branch" means built on the frontend stack, not yet merged int
 | Captions, transcript, marking a wrong line | Branch | Question 6 | Mock (fake captions) |
 | Feedback report, progress | Branch | Questions 7 to 9 | Mock (sample reports); `npm run check:contract` for a server's answers |
 | Fact-check | Branch (report's Evidence part) | PR #93 and #94, open | See question 9 |
+| Colour and light or dark mode (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Nothing needed | **Account**, **Appearance** |
+| Listeners (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Not built: N5 | Mock |
+| Debate rating (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Not built: N6 | Mock |
 
 More room checks with the mock:
 
@@ -227,8 +233,9 @@ Open exactly `http://localhost:5173`; the API rejects other origins with 403.
 Restart Vite after editing `.env`, and remove the line to go back to `/api/v1`.
 The mock ignores this line.
 
-Seeded accounts: `learner@example.com` and `admin@debatespeak.org`; passwords
-are in `api/authify/.../service/AuthService.java`. Registering emails a code, so
+Seeded accounts: `learner@example.com` and `admin@debatespeak.org`. The API creates
+them only when `SEED_LEARNER_PASSWORD` and `SEED_ADMIN_PASSWORD` (12 to 128
+characters) are set before it starts. Never set them on a public server. Registering emails a code, so
 without mail settings expect it to fail; use the seeded accounts.
 
 | Check | Expected |
@@ -256,8 +263,8 @@ They reuse a dev server already on port 5173.
 
 **Four people on the mock API.** This walk signs in all four accounts, runs two
 rooms at once, and tries a full room, a typed debate, timed turns by voice with
-a point of information, one debate from signing in to its report, sessions,
-suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
+a point of information, one debate from signing in to its report, a rated debate, a
+listener who is stopped, sessions, suspension and deletion. It starts its own mock on port 5175 and saves desktop and phone
 pictures of each screen in `ui-review/` (not committed):
 
 ```powershell

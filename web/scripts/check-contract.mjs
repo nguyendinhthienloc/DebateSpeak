@@ -10,7 +10,7 @@ import { build } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bundle = await build({
-  stdin: { contents: "export * from './src/rooms/contracts'; export * from './src/rooms/feedback'; export * from './src/rooms/progress';", resolveDir: root, loader: 'ts' },
+  stdin: { contents: "export * from './src/rooms/contracts'; export * from './src/rooms/feedback'; export * from './src/rooms/progress'; export * from './src/rooms/rating';", resolveDir: root, loader: 'ts' },
   bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'silent',
 });
 const page = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
@@ -46,6 +46,7 @@ function unique(name, items) {
 function checkRoom(room) {
   if (!page.isRoomSnapshot(room)) { say.refused('room'); return narrow(page.isRoomSnapshot, room); }
   say.ok('room', ` (${room.status})`);
+  if (room.audience !== undefined && !page.audienceOf(room)) say.problem('audience does not match the shape, so nothing about listeners is shown (N5)');
   if (room.status !== 'ENDED') return;
   if (room.report_status === undefined) say.look('no report_status: the wrap-up and history offer no report');
   if (room.has_transcript !== true) say.look('no has_transcript: the transcript is not offered');
@@ -76,6 +77,7 @@ function whyHidden(quote, transcript, mustBe) {
 }
 
 function checkFeedback(feedback, transcript, me) {
+  if (isRecord(feedback) && feedback.rating !== undefined && !page.ratingResultOf(feedback)) say.problem('rating does not match the shape or does not add up, so it is not shown (N6)');
   const parts = ['summary', 'language', 'argument', 'evidence', 'practice'];
   if (!page.isFeedback(feedback)) {
     say.refused('feedback');

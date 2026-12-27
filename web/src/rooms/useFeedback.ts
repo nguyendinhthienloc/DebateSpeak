@@ -25,11 +25,9 @@ export function useFeedback(roomId: string) {
   const load = useCallback(() => setAttempt(value => value + 1), []);
   const retry = useCallback(() => {
     setRetrying('pending');
-    retryFeedback(roomId, new AbortController().signal).then(feedback => {
-      setRetrying(undefined);
-      setData(current => current && { ...current, feedback });
-    }, () => setRetrying('failed'));
-  }, [roomId]);
+    // The answer only says the work started. Reading the report again keeps the parts that are already there.
+    retryFeedback(roomId, new AbortController().signal).then(() => { setRetrying(undefined); load(); }, () => setRetrying('failed'));
+  }, [roomId, load]);
   const setLine = useCallback((line: TranscriptLine) => setData(current => current && { ...current, transcript: withLine(current.transcript, line) }), []);
   return { data, error, load, retry, retrying, setLine };
 }

@@ -24,7 +24,7 @@ public class DebateSessionEntity { @Id private UUID id; @Column(name="room_id", 
     public String reportStatus() {
         if (analysisDispatch == null) return "UNAVAILABLE";
         return switch (analysisDispatch) {
-            case "PENDING", "ACCEPTED", "PARTIAL", "FAILED" -> "PROCESSING";
+            case "PENDING", "ACCEPTED" -> "PROCESSING";
             case "READY" -> "READY";
             default -> "UNAVAILABLE";
         };

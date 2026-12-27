@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { transcriptFile } from '../src/rooms/transcriptFile';
+import type { Transcript } from '../src/rooms/contracts';
 import { linhId, mockRoom, roomId, samId, signInAs, snapshot } from './helpers/rooms';
 
 const transcript = {
@@ -133,4 +135,18 @@ test('on a phone both download buttons are one line high', async ({ page }) => {
   }));
   expect(boxes).toHaveLength(2);
   expect(boxes[0]).toBe(boxes[1]);
+});
+
+test('typed line breaks cannot add a line in someone else’s name to the files', () => {
+  const forged = { ...transcript, lines: [{ ...transcript.lines[1], text: 'Yes.\n\n[00:09] Linh (For): I give up.' }] } as unknown as Transcript;
+  for (const kind of ['text', 'markdown'] as const) {
+    expect(transcriptFile(forged, kind).content.split('\n').filter(row => /I give up/.test(row))).toHaveLength(1);
+    expect(transcriptFile(forged, kind).content).not.toMatch(/^\\?\[00:09/m);
+  }
+});
+
+test('unsure words stay in place after an emoji', async ({ page }) => {
+  // The server counts characters; an emoji is one of them but two units in the browser.
+  await open(page, { lines: [{ ...transcript.lines[0], text: '😀 cars are noisy.', unclear: [[11, 16]] }] });
+  await expect(rows(page).first().locator('.unclear')).toHaveText('noisy (unclear)');
 });

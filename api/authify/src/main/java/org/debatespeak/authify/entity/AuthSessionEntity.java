@@ -15,10 +15,10 @@ public class AuthSessionEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "current_token", nullable = false)
+    @Column(name = "current_token", nullable = false, length = 64)
     private String currentToken;
 
-    @Column(name = "previous_token")
+    @Column(name = "previous_token", length = 64)
     private String previousToken;
 
     @Column(name = "rotated_at")

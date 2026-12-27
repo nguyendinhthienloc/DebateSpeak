@@ -105,6 +105,22 @@ test('the card says plainly what is not set, and Cancel puts back what was saved
   expect(patches).toBe(0);
 });
 
+test('emptying the native language sends empty text, which the server clears', async ({ page }) => {
+  await restoreAs(page);
+  let sent: unknown;
+  await page.route('**/api/v1/users/me', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, json: profile });
+    sent = route.request().postDataJSON().native_language;
+    return route.fulfill({ status: 200, json: { ...profile, native_language: null } });
+  });
+  await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await page.getByLabel('Native language (optional)').fill('');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Your details', exact: true })).toContainText('Not set');
+  expect(sent).toBe('');
+});
+
 test('saving a profile without role keeps the admin role from sign-in', async ({ page }) => {
   await restoreAs(page, { ...user, role: 'ADMIN' } as typeof user);
   await page.route('**/api/v1/users/me', route => route.fulfill({ status: 200, json: profile }));
@@ -160,6 +176,7 @@ test('a 401 on a signed-in request ends the session', async ({ page }) => {
 });
 
 test('signed-out visitors get a sign-in prompt and no protected request', async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
   const protectedCalls: string[] = [];
   page.on('request', request => { if (request.headers().authorization) protectedCalls.push(request.url()); });
   for (const [route, title] of [['/account/sessions', 'Active sessions'], ['/account/delete', 'Delete account'], ['/admin/users', 'Manage accounts']]) {

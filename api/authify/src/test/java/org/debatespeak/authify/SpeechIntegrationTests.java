@@ -50,6 +50,7 @@ class SpeechIntegrationTests {
     @Autowired RoomRepository rooms;
     @Autowired DebateSessionRepository sessions;
     @Autowired TranscriptSegmentRepository lines;
+    @Autowired FeedbackReportStore feedbackReports;
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Value("${local.server.port}") int port;
@@ -132,7 +133,7 @@ class SpeechIntegrationTests {
         });
         server.start();
         try {
-            var dispatch = new AnalysisDispatch(sessions, rooms, participants, topics, lines, users, mapper,
+            var dispatch = new AnalysisDispatch(sessions, rooms, participants, topics, lines, users, feedbackReports, mapper,
                     "http://127.0.0.1:" + server.getAddress().getPort(), KEY);
             dispatch.sendPending();
             dispatch.sendPending();
@@ -141,6 +142,8 @@ class SpeechIntegrationTests {
             assertThat(bodies.get(0)).isEqualTo(bodies.get(1));
             var request = mapper.readTree(bodies.get(0));
             assertThat(request.get("segments").size()).isEqualTo(2);
+            assertThat(request.get("segments").get(0).has("source")).isFalse();
+            assertThat(request.get("segments").get(0).has("words")).isFalse();
             assertThat(request.get("consent").get(a.getId().toString()).asBoolean()).isTrue();
             assertThat(sessions.findByRoomId(id).orElseThrow().getAnalysisDispatch()).isEqualTo("ACCEPTED");
         } finally {

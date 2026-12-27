@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DebateSpeak AI</title>
+    <script>
+      // The saved look, before the first paint. src/appearance.ts checks the values and takes over from here.
+      (function () {
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem('debatespeak-appearance')); } catch (error) { /* defaults */ }
+        var mode = saved && saved.mode;
+        var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.accent = (saved && saved.accent) || 'blue';
+        document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

@@ -25,6 +25,7 @@ public class ReportController {
     @Autowired UserRepository users;
     @Autowired TopicRepository topics;
     @Autowired PrivateAnalysis remote;
+    @Autowired FeedbackReportStore feedbackReports;
     @Autowired DebatePrivacy privacy;
     @Autowired TranscriptionService transcripts;
 
@@ -58,16 +59,29 @@ public class ReportController {
 
     private Map<String,Object> project(RoomEntity room, DebateSessionEntity session, UUID user) {
         String state = session.getAnalysisDispatch();
+        var saved = feedbackReports.read(room.getId(), user, session.jobId());
+        // While a job runs, a saved report is from before a retry.
+        if (saved.isPresent() && !"ACCEPTED".equals(state)) return saved.get();
         if ("ACCEPTED".equals(state) || "PARTIAL".equals(state) || "READY".equals(state)) {
-            var data = remote.feedback(session.jobId(),user);
-            if (data.isEmpty()) session.setAnalysisDispatch("EXPIRED");
-            else {
-                if ("READY".equals(((Map<?,?>)data.get("summary")).get("status")))
-                    session.setAnalysisDispatch("READY");
+            Map<String,Object> data;
+            try {
+                data = remote.feedback(session.jobId(),user);
+            } catch (ApiException offline) {
+                if (saved.isPresent()) return saved.get();
+                throw offline;
+            }
+            if (!data.isEmpty()) {
+                feedbackReports.saveIfFinished(room.getId(), user, session.jobId(), data);
+                // The session is shared: AnalysisDispatch.reconcile closes it after saving both reports.
+                session.setAnalysisDispatch("ACCEPTED");
                 return data;
             }
+            if (saved.isPresent()) return saved.get();
+            state = "EXPIRED";
+            session.setAnalysisDispatch(state);
         }
-        return pending(room,"PENDING".equals(state),"FAILED".equals(state));
+        return pending(room,"PENDING".equals(state),
+                "FAILED".equals(state) || "PARTIAL".equals(state));
     }
 
     @Transactional
@@ -88,11 +102,8 @@ public class ReportController {
             throw new ApiException(HttpStatus.CONFLICT,"retry_denied","Retry unavailable");
         if (!session.allowRetry(Instant.now()))
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,"slow_down","Try again later");
-        if ("FAILED".equals(session.getAnalysisDispatch())) session.setAnalysisDispatch("PENDING");
-        else {
-            remote.retry(session.jobId());
-            session.setAnalysisDispatch("ACCEPTED");
-        }
+        if (remote.retry(session.jobId())) session.setAnalysisDispatch("ACCEPTED");
+        else session.invalidate(true); // The service has no such job: send the debate as a new one.
         return pending(room,true,false);
     }
 
@@ -153,7 +164,9 @@ public class ReportController {
             row.put("ended_at",r.getEndedAt());
             row.put("end_reason",r.getEndReason());
             row.put("has_transcript",lines.existsByRoomId(r.getId()));
-            row.put("report_status",sessions.findByRoomId(r.getId()).map(DebateSessionEntity::reportStatus).orElse("UNAVAILABLE"));
+            row.put("report_status",sessions.findByRoomId(r.getId())
+                    .map(session -> feedbackReports.status(r.getId(), user, session.jobId(), session.getAnalysisDispatch()))
+                    .orElse("UNAVAILABLE"));
             rows.add(row);
         }
         var result = new LinkedHashMap<String,Object>();
@@ -173,7 +186,8 @@ public class ReportController {
         var kinds = new LinkedHashMap<String,Set<UUID>>();
         for (var room : rooms.ready(user,PageRequest.of(0,5))) {
             var session = sessions.findByRoomId(room.getId()).orElseThrow();
-            var data = remote.feedback(session.jobId(),user);
+            var data = feedbackReports.read(room.getId(), user, session.jobId())
+                    .orElseGet(() -> remote.feedback(session.jobId(),user));
             if (data.isEmpty() || !sessions.findByRoomId(room.getId()).map(s -> s.jobId().equals(session.jobId())).orElse(false)) continue;
             var language = (Map<?,?>)data.get("language");
             reports.addFirst(Map.of("room_id",room.getId(),"ended_at",room.getEndedAt()));

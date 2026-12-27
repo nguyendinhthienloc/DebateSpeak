@@ -66,12 +66,15 @@ Reports combine speaker-linked quotes, language metrics, argument findings, sele
 
 ### Deferred features and open decisions
 
+- Added on 2026-12-24 in the web app and mock only, with the team's agreement as reported by the frontend owner: listeners for a live debate (FR-60) and a private debate rating (FR-66). A rating is shown only to its owner, names no winner and is not a ranking. Neither works on a real server yet.
 - Deferred in the Vision Document: video, audience rooms, tournaments, public rankings/ELO, automatic partner matching, payments, separate teacher dashboards, advanced phoneme-level scoring, multi-provider judge panels, sophisticated proficiency progression, and multi-region infrastructure. The proposal also identifies audience participation as post-MVP.
 - Build 1 UI is English only, confirmed by the user on 2026-10-29. Behavior, layout, states and accessibility are planned in [the Build 1 UX brief](docs/pa2/BUILD1_UX_BRIEF.md); the selected Cream & Yellow visual system is recorded in [DESIGN.md](DESIGN.md). The [complete Build 1 Figma flow](docs/design/BUILD1_FIGMA_FLOW.md) is built as editable desktop/mobile screens with fixed-sample prototype navigation; frontend account forms and room/profile previews now exist; backend integration remains unfinished.
 - Open: primary audience priority, human Evaluator scope, localization beyond Build 1, provider retention and shared-debate deletion behavior, a numeric AI processing budget, and provider integration details.
 - At init, no visual system or logo asset was confirmed. The user subsequently selected Cream & Yellow; preserve that colour direction. Typography (SCRUM-53, 2026-11-17): Archivo display headings with Inter for text and controls. A binding logo asset remains undecided.
 
 ## Brand Commitments
+
+User-selected on 2026-12-24: people choose the main colour (Blue by default, Red, Yellow or Green) and light or dark mode; see "Appearance" in [DESIGN.md](DESIGN.md). This replaces the single yellow accent below; Yellow stays as one of the choices.
 
 User-selected on 2026-10-29: **Cream & Yellow** (formerly Speak Up). Use soft cream `#F6F5F1`, white surfaces `#FFFFFF`, saturated yellow action/accent `#FFD000`, and ink text/outlines `#1C201E`. Keep one unified yellow family, readable darker secondary actions, and no pastel status panels. The active Figma colour-variable collection is `DebateSpeak / Cream & Yellow`; see [the selected colour system](docs/design/MOTIVATION_PALETTES.md).
 

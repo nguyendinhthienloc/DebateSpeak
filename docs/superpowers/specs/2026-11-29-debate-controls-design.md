@@ -76,7 +76,7 @@ Added 2026-12-03, before the build:
 - **Request:** an **Ask for 2 more minutes** item in the End debate dialog (so the dock does not grow). Once per debate, and not in the last 15 seconds.
 - **Partner sees:** a card above the dock, "Linh asks for 2 more minutes", **Accept** / **Not now**. Expires after 20 seconds as Not now. No pressure wording.
 - **Accepted:** the server moves `ends_at` by 120 seconds; both clocks follow the next snapshot. The status reads "2 minutes added".
-- **Server:** needed, because the clock is server-owned. See API below.
+- **Server:** needed, because the clock is server-owned. Backend implementation and endpoint regression tests are in `api/authify`; see API below and N4 in `web/API_CONTRACT.md`.
 
 Added 2026-12-03, before the build:
 

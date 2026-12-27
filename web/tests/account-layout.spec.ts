@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signInAs } from './helpers/rooms';
 
-const pages = ['/profile', '/profile/history', '/account/sessions', '/account/delete', '/admin/users', '/admin/reports', '/admin/topics'];
+const pages = ['/profile', '/profile/history', '/account/appearance', '/account/sessions', '/account/delete', '/admin/users', '/admin/reports', '/admin/topics'];
 const id = 'd817b684-08e9-49c0-806a-a045fb7f060c';
 const created_at = '2026-11-12T08:00:00Z';
 
@@ -25,7 +25,7 @@ test('every account page shares one heading line and one account menu, on the le
   const places: string[] = [];
   for (const path of pages) {
     await page.goto(`/#${path}`);
-    await expect(nav(page).getByRole('link')).toHaveText(['Profile', 'Debate history', 'Change password', 'Active sessions', 'Manage accounts', 'Reports', 'Manage motions', 'Delete account']);
+    await expect(nav(page).getByRole('link')).toHaveText(['Profile', 'Debate history', 'Appearance', 'Change password', 'Active sessions', 'Manage accounts', 'Reports', 'Manage motions', 'Delete account']);
     await expect(nav(page).locator('[aria-current="page"]')).toHaveCount(1);
     await page.locator('main').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
     const heading = (await page.locator('h1').boundingBox())!;

@@ -1,9 +1,9 @@
 ---
-name: DebateSpeak AI — Cream & Yellow
-description: Cream ground, Ink structure and committed Yellow for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
+name: DebateSpeak AI
+description: Neutral ground, Ink structure and one main colour the person chooses (Blue by default) for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
 colors:
-  primary: "#FFD000"
-  primary-hover: "#E6B900"
+  primary: "#5AA9FF"
+  primary-hover: "#3D94F2"
   background: "#F6F5F1"
   surface: "#FFFFFF"
   ink: "#1C201E"
@@ -11,14 +11,14 @@ colors:
   placeholder: "#707670"
   border: "#7A817A"
   line: "rgb(28 32 30 / .28)"
-  link: "#665000"
+  link: "#0B4F9E"
   success: "#16623D"
   warning: "#815000"
   error: "#A82344"
   disabled: "#DEDFDA"
   contrast-surface: "#1C201E"
   on-ink: "#FFFFFF"
-  focus-on-contrast: "#FFD000"
+  focus-on-contrast: "#5AA9FF"
   stage-floor: "#2A2F2C"
   stage-edge: "#3B413D"
   floor-cream: "#E8E5DC"
@@ -202,7 +202,7 @@ components:
 
 Frontend work is independent of Figma. The current visual authority is this
 file, `web/src/index.css`, `web/src/pages/account.css`, shared components and
-rendered browser checks. Keep Cream & Yellow, Inter, responsive layouts and
+rendered browser checks. Keep the Appearance palette below, Inter, responsive layouts and
 accessible controls. Figma updates require an explicit user request; neither
 Foundations nor Build 1 flow is a dependency, approval gate or sync requirement.
 The older Figma details below are historical design research, not current
@@ -210,6 +210,63 @@ implementation instructions. For account APIs use `docs/api/fg01-auth-contract.m
 Recovery pages reuse account geometry and expose Change password after email
 verification and from Profile. That action requests a separate password-reset
 code; verification alone never grants password-change authorization.
+
+## Appearance — December 24, 2026
+
+Requested by the user. Supersedes every older note that fixes the main colour to Yellow, allows one
+brand hue only, or assumes light mode. Where older text says "Yellow" as the main colour, read "the
+main colour"; "Cream" and "White" are the light-mode page and surface. Requirement: FR-65.
+Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
+
+- **Main colour.** One of four, chosen on Account → Appearance. Only one is on screen at a time.
+
+  | Name | Main | Hover | Links, light mode | Ink on main |
+  |---|---|---|---|---|
+  | Blue (default) | `#5AA9FF` | `#3D94F2` | `#0B4F9E` | 6.7:1 |
+  | Red | `#FF7F73` | `#F2665A` | `#9C2A20` | 6.7:1 |
+  | Yellow | `#FFD000` | `#E6B900` | `#665000` | 11.2:1 |
+  | Green | `#3FCB7E` | `#2FB56C` | `#14603A` | 7.9:1 |
+
+- **Ink on the main colour, always.** Muted text there becomes Ink too: Muted on Blue is only 3.6:1.
+- **Dark mode.** Page `#141816`, surface `#232A26`, text and edges `#F1F3F0`, muted `#BCC4BE`,
+  borders `#8D968F`. Links use the main colour. Dark panes and stages go to `#0C0F0E` and gain a light
+  edge, because their fill alone no longer stands off the page.
+- **Panes and stages are dark in both modes:** the header bar, the motions pane, the report summary,
+  the auth stage, the welcome stage and the live debate. Plates on them follow the mode.
+- **Status colours do not follow the main colour.** Success, Warning and Error keep their own hue and
+  always come with words.
+- **Mode.** Light, Dark or Match my device (default). It follows the device while the page is open.
+- **Tokens.** `--ink` is text and edges and changes with the mode. `--pane` is a dark region and
+  `--on-accent` is text on the main colour or on a white plate; neither may be replaced by `--ink`.
+
+## Live audience — December 24, 2026
+
+Requirement: FR-60. Nothing here appears unless the server sends `audience`.
+
+- **Offering it.** On Invite, and on Agree for the creator: a quiet switch, "Allow listeners", below the
+  seat invite and visually second to it. When on, it shows the listener code and Copy listener link.
+- **Consent.** A second box under "I agree for this debate", unticked and not needed for Ready. The page
+  never shows the partner's answer.
+- **On the stage.** One line under the motion names who is listening. "Stop listeners" beside it is a text
+  action, never in the dock, where it could be hit mid-sentence. No confirmation; it is final for the debate.
+  When only one debater agreed, there is no line, so neither learns the other's answer.
+- **The listener's stage.** The same stage with the clock, motion and spotlight. The dock has only audio
+  settings and a fixed line: "Listening · you cannot speak", or "Reading · you cannot type".
+- **Endings** use the room notice: what happened, and Back to home.
+
+## Debate rating — December 24, 2026
+
+Requirement: FR-66. Nothing here appears unless the server sends a rating. This is the one exception to "no
+score wording on Profile" below; winner, loser, rank and streak wording stay banned everywhere.
+
+- **Create room.** "Practice or rated", Practice chosen, with one Muted sentence saying what Rated does.
+- **Before agreeing.** The invite and the agreement each say in one line whether the debate is rated.
+- **Profile.** The rating stands beside the level: "B1 · Rating 1012". The Muted note says who sees it and that
+  it is not a certificate.
+- **Report.** One edged row above Summary: "Rating +12" or "Rating −8", why, and the rating now. No colour, icon or
+  animation marks a rise or a fall. "Not rated" always gives its reason.
+- **Next level.** A suggestion on Profile with one secondary action. The app never changes a level by itself and never
+  suggests moving down.
 
 ## SCRUM-xx debate controls — November 29, 2026 (proposed; built items are marked)
 
@@ -259,7 +316,8 @@ Performer and peer review are to be recorded by the branch owner; no approval is
   reports, then a Muted note that these are not a level or a grade. No charts, no score trends. *Built 2026-12-04 on
   `feature/SCRUM-xx-progress-trends`, hidden until the server supports it.*
 - **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
-  streak wording on the wrap-up, Profile or Home.
+  streak wording on the wrap-up, Profile or Home. Exception since 2026-12-24: the learner's own rating on
+  Profile ("Debate rating" above).
 - **Profile history.** Its own account page, Debate history, opened from the account menu
   (motion, partner, date, length, how it ended, report status). Home keeps the latest three
   with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;

@@ -79,3 +79,15 @@ test('the checker names what the page would refuse or hide', () => {
   expect(hidden.out).toContain('language.notes[0] (language-1) is hidden: its quote is not in line line-1');
   expect(hidden.code).toBe(1);
 });
+
+test('the checker says when the audience or the rating would be hidden', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'contract-'));
+  const file = (name: string, value: unknown) => { const path = join(folder, name); writeFileSync(path, JSON.stringify(value)); return path; };
+  const room = check('--me', me, '--room', file('room.json', { ...example('room-ended'), audience: { allowed: true } }));
+  expect(room.code).toBe(1);
+  expect(room.out).toContain('audience does not match the shape');
+  const report = check('--me', me, '--transcript', 'contract/transcript.json', '--feedback',
+    file('feedback.json', { ...example('feedback'), rating: { status: 'RATED', before: 1000, after: 1012, change: 5 } }));
+  expect(report.code).toBe(1);
+  expect(report.out).toContain('rating does not match the shape');
+});
