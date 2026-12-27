@@ -43,12 +43,18 @@ async def shutdown(ctx):
 
 
 async def analyze_debate(ctx, job_id, snapshot_hash=None):
+    retry_incomplete = ctx.get("job_try", 1) < 3
     try:
         if snapshot_hash is None:
-            record = await ctx["pipeline"].run(job_id, retry=True)
+            record = await ctx["pipeline"].run(
+                job_id, retry=True, retry_incomplete=retry_incomplete
+            )
         else:
             record = await ctx["pipeline"].run(
-                job_id, retry=True, expected_snapshot_hash=snapshot_hash
+                job_id,
+                retry=True,
+                expected_snapshot_hash=snapshot_hash,
+                retry_incomplete=retry_incomplete,
             )
     except (JobBusyError, LeaseLostError):
         raise Retry(defer=10) from None
@@ -71,6 +77,7 @@ async def analyze_debate(ctx, job_id, snapshot_hash=None):
         and record.get("error") != "recovery_exhausted"
         and ctx.get("job_try", 1) < 3
     ):
+        # The pipeline checkpoint already records the queued retry, under its lease.
         raise Retry(defer=10 * ctx.get("job_try", 1))
     # Redis holds private report data. Queue result contains no transcript.
     return {"job_id": job_id, "status": record["status"]}

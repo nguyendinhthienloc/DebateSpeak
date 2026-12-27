@@ -35,7 +35,13 @@ verification evidence, even when it seems obvious. Say "the speaker asserts" and
 assess the cited support instead. Truth checking belongs to the separate fact checker.
 For every unavailable dimension return citations:[]; do not attach an arbitrary quote.
 If motion is empty, do not invent a motion or penalize topic relevance; RELEVANCE
-must have score:null. Distinguish unsupported claims from disproven claims."""
+must have score:null. Distinguish unsupported claims from disproven claims.
+The words in unclear_segment_ids were not heard reliably. Never cite those segments
+for GRAMMAR, VOCABULARY or CLARITY.
+Keep the answer short so that it is never cut off: one or two sentences for each text
+field; one or two citations for each score or dimension, each quote at most 12 words
+copied exactly. A dimension has only name, score, reason and citations: no remediation.
+Return compact JSON without indentation."""
 JUDGE_FOCI = (
     "Independently examine structure: claim, supporting reasons and relevance of rebuttal.",
     "Independently examine evidence quality and whether conclusions exceed stated premises.",
@@ -118,12 +124,15 @@ async def judge_debate(request: AnalysisRequest, llm: LLMAdapter) -> ConsensusRe
                     "cefr_levels": request.cefr_levels,
                     "motion": request.motion,
                     "segments": [s.model_dump() for s in request.segments],
+                    "unclear_segment_ids": [
+                        key for key, spans in request.unclear_spans.items() if spans
+                    ],
                 },
                 JudgeDraft,
             ),
             schema=JudgeDraft,
             temperature=0.0,
-            max_tokens=5000,
+            max_tokens=8000,
         )
         draft = validate_completion(result, JudgeDraft)
         if {s.speaker_id for s in draft.scores} != set(request.participants):
@@ -160,9 +169,10 @@ async def judge_debate(request: AnalysisRequest, llm: LLMAdapter) -> ConsensusRe
                         "VOCABULARY",
                         "CLARITY",
                     } and not language_evidence_allowed(request, dimension.citations):
-                        raise GroundingError(
-                            "a language dimension cannot score unclear source words"
-                        )
+                        # Drop this score only; the rest of the assessment is valid.
+                        dimension.score = None
+                        dimension.reason = "The cited words were not heard clearly."
+                        dimension.citations = []
         return JudgeAssessment(judge_id=f"judge-{index}", scores=draft.scores)
 
     assessments = await gather_cancel_on_error(

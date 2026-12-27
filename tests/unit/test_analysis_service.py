@@ -3,12 +3,14 @@
 This proves wiring/schema/safety, not real-provider judgement quality.
 """
 
+import asyncio
 import json
 from collections import Counter
 
 import httpx
 import pytest
 from app.adapters.llm import LLMResult
+from arq import Retry
 
 from workers.analysis.factcheck_bridge import build_fact_checker
 from workers.analysis.models import AnalysisRequest, ClaimReport, CoachReport
@@ -523,3 +525,99 @@ async def test_failed_retry_keeps_finished_verdicts_and_the_report(monkeypatch, 
     assert record["stages"]["fact_check"]["output"]["results"] == before
     assert record["stages"]["report"]["status"] == "succeeded"
     assert llm.calls["LearningReport"] == 1  # nothing new, so no paid rewrite
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("recovers", [False, True])
+async def test_partial_evidence_retry_stays_processing_until_final_attempt(
+    monkeypatch, recovers
+):
+    pipeline, search, llm, first = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    kept = first["stages"]["fact_check"]["output"]["results"]
+    with pytest.raises(Retry):
+        await analyze_debate({"pipeline": pipeline, "job_try": 1}, "two-claims")
+    queued = await pipeline.store.get("two-claims")
+    assert queued["status"] == "queued"
+    assert queued["stages"]["fact_check"]["output"]["results"] == kept
+
+    app = create_app(pipeline.store, token="unit-test-service-token")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+        headers={"Authorization": "Bearer unit-test-service-token"},
+    ) as client:
+
+        async def check_pending():
+            for viewer in ("a", "b"):
+                response = await client.get(
+                    f"/internal/analysis/two-claims/feedback?viewer_id={viewer}"
+                )
+                assert response.status_code == 200
+                body = response.json()
+                assert body["summary"] == {"status": "PROCESSING"}
+                assert body["practice"] == {"status": "PROCESSING"}
+                assert body["can_retry"] is False
+                # The backend's saveIfFinished must reject these projections.
+                assert any(
+                    body[part]["status"] == "PROCESSING"
+                    for part in (
+                        "summary",
+                        "language",
+                        "argument",
+                        "evidence",
+                        "practice",
+                    )
+                )
+
+        await check_pending()
+        queued_feedback = (
+            await client.get("/internal/analysis/two-claims/feedback?viewer_id=a")
+        ).json()
+        assert queued_feedback["evidence"]["status"] == "READY"
+        assert queued_feedback["evidence"]["claims"][0]["verdict"] == "SUPPORTED"
+        assert queued_feedback["evidence"]["claims"][1]["checked"] is False
+
+        if recovers:
+            search.failing = set()
+        entered, release = asyncio.Event(), asyncio.Event()
+        original = pipeline.fact_check
+
+        async def paused_check(claims):
+            entered.set()
+            await release.wait()
+            return await original(claims)
+
+        pipeline.fact_check = paused_check
+        search.asked = []
+        task = asyncio.create_task(
+            analyze_debate({"pipeline": pipeline, "job_try": 3}, "two-claims")
+        )
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=5)
+            running = await pipeline.store.get("two-claims")
+            assert running["status"] == "running"
+            assert running["stages"]["fact_check"]["output"]["results"] == kept
+            await check_pending()
+        finally:
+            release.set()
+            final = await asyncio.wait_for(task, timeout=5)
+
+        assert final["status"] == ("completed" if recovers else "partial")
+        assert search.asked == [FAILING_CLAIM]
+        assert llm.calls["LearningReport"] == (2 if recovers else 1)
+        for viewer in ("a", "b"):
+            body = (
+                await client.get(
+                    f"/internal/analysis/two-claims/feedback?viewer_id={viewer}"
+                )
+            ).json()
+            assert body["can_retry"] is (not recovers)
+            assert all(
+                body[part]["status"] != "PROCESSING"
+                for part in ("summary", "language", "argument", "evidence", "practice")
+            )
+            assert body["evidence"]["status"] == "READY"
+            if viewer == "a":
+                claims = body["evidence"]["claims"]
+                assert claims[0]["verdict"] == "SUPPORTED"
+                assert claims[1].get("checked", True) is recovers

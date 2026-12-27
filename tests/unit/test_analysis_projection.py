@@ -92,6 +92,28 @@ async def completed_record():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("job_status", ["queued", "running"])
+async def test_retained_report_is_not_published_as_final_during_retry(job_status):
+    record = await completed_record()
+    record["status"] = job_status
+    record["stages"]["fact_check"]["status"] = "partial"
+    for viewer in ("A", "B"):
+        body = project_feedback(record, viewer)
+        assert body["summary"] == {"status": "PROCESSING"}
+        assert body["practice"] == {"status": "PROCESSING"}
+        assert body["language"]["status"] == "READY"
+        assert body["argument"]["status"] == "READY"
+    assert record["stages"]["report"]["status"] == "succeeded"
+
+    record["status"] = "partial"  # The bounded retry has finished.
+    for viewer in ("A", "B"):
+        body = project_feedback(record, viewer)
+        assert body["summary"]["status"] == "READY"
+        assert body["practice"]["status"] == "READY"
+        assert body["can_retry"] is True
+
+
+@pytest.mark.asyncio
 async def test_caller_report_maps_every_part_without_partner_private_output():
     record = await completed_record()
     for viewer, other in (("A", "B"), ("B", "A")):
@@ -312,10 +334,14 @@ async def test_judge_rejects_fabricated_numeric_fluency_without_real_speech_metr
 
 @pytest.mark.asyncio
 async def test_language_dimension_cannot_penalize_unclear_source_words():
-    with pytest.raises(GroundingError):
-        await judge_debate(
-            request(unclear_spans={"sA": [(0, 6)]}), ScriptedLLM(structured_output)
-        )
+    report = await judge_debate(
+        request(unclear_spans={"sA": [(0, 6)]}), ScriptedLLM(structured_output)
+    )
+    owner = next(s.speaker_id for s in request().segments if s.segment_id == "sA")
+    unclear = next(s for s in report.speakers if s.speaker_id == owner)
+    language = {"GRAMMAR", "VOCABULARY", "CLARITY"}
+    assert all(d.score is None for d in unclear.dimensions if d.name in language)
+    assert any(d.score is not None for d in unclear.dimensions)
 
 
 def test_dimension_consensus_requires_whole_panel_and_uses_own_dimension_medians():

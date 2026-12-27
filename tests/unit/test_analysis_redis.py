@@ -202,7 +202,7 @@ async def test_checkpoint_save_never_resurrects_an_absent_job(redis):
 @pytest.mark.asyncio
 async def test_worker_lease_loss_requests_safe_retry_without_exception_text():
     class LostLeasePipeline:
-        async def run(self, job_id, retry):
+        async def run(self, job_id, retry, *, retry_incomplete=False):
             raise LeaseLostError("private lease failure details")
 
     with pytest.raises(ArqRetry) as failure:
@@ -224,7 +224,7 @@ async def test_queued_job_deleted_before_execution_returns_not_found():
 @pytest.mark.asyncio
 async def test_worker_does_not_disguise_checkpoint_schema_bug_as_deleted_job():
     class CorruptCheckpointPipeline:
-        async def run(self, job_id, retry):
+        async def run(self, job_id, retry, *, retry_incomplete=False):
             raise KeyError("stages")
 
     with pytest.raises(KeyError, match="stages"):

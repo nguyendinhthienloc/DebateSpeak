@@ -31,6 +31,23 @@ def now():
     return datetime.now(UTC).isoformat()
 
 
+def lost_all_items(payload):
+    """True when rejections left a speaker with no accepted note or point.
+
+    An empty section would wrongly read as "nothing found" for that speaker.
+    """
+    if payload.get("rejected_count", 0) <= 0:
+        return False
+    rejections = payload.get("rejections") or []
+    if len(rejections) != payload["rejected_count"]:
+        return True  # Unknown whose items were rejected.
+    accepted = {("feedback", i["speaker_id"]) for i in payload.get("feedback", [])}
+    accepted |= {("point", i["speaker_id"]) for i in payload.get("points", [])}
+    return any(
+        (r["component"], r["expected_speaker_id"]) not in accepted for r in rejections
+    )
+
+
 def dependency_ready(name, stage):
     # Claims that failed are passed on as not checked; the rest stay usable.
     return stage["status"] == "succeeded" or (
@@ -105,15 +122,32 @@ class AnalysisPipeline:
                 raise ValueError("job_id already belongs to a different snapshot")
         return record
 
-    async def run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         try:
             return await self._run(
-                job_id, retry=retry, expected_snapshot_hash=expected_snapshot_hash
+                job_id,
+                retry=retry,
+                expected_snapshot_hash=expected_snapshot_hash,
+                retry_incomplete=retry_incomplete,
             )
         except (JobCancelledError, JobExpiredError):
             return await self._stopped_result(job_id)
 
-    async def _run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def _run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         validate_job_id(job_id)
         if await self.store.cancellation(job_id):
             return await self._stopped_result(job_id)
@@ -213,7 +247,7 @@ class AnalysisPipeline:
                         if payload.get("demo") is True:
                             record["demo"] = True
                         partial = (
-                            payload.get("rejected_count", 0) > 0
+                            lost_all_items(payload)
                             or payload.get("truncated_count", 0) > 0
                             or payload.get("available") is False
                         )
@@ -302,6 +336,10 @@ class AnalysisPipeline:
                     else "failed"
                 )
             )
+            if retry_incomplete and record["status"] in {"partial", "failed"}:
+                # Publish the retry decision under the current lease; there is
+                # no terminal checkpoint for readers to save before requeueing.
+                record["status"] = "queued"
             await self._save(record)
             return record
 
