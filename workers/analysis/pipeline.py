@@ -166,15 +166,32 @@ class AnalysisPipeline:
                 raise ValueError("job_id already belongs to a different snapshot")
         return record
 
-    async def run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         try:
             return await self._run(
-                job_id, retry=retry, expected_snapshot_hash=expected_snapshot_hash
+                job_id,
+                retry=retry,
+                expected_snapshot_hash=expected_snapshot_hash,
+                retry_incomplete=retry_incomplete,
             )
         except (JobCancelledError, JobExpiredError):
             return await self._stopped_result(job_id)
 
-    async def _run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def _run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         validate_job_id(job_id)
         if await self.store.cancellation(job_id):
             return await self._stopped_result(job_id)
@@ -364,6 +381,10 @@ class AnalysisPipeline:
                     else "failed"
                 )
             )
+            if retry_incomplete and record["status"] in {"partial", "failed"}:
+                # Publish the retry decision under the current lease; there is
+                # no terminal checkpoint for readers to save before requeueing.
+                record["status"] = "queued"
             await self._save(record)
             return record
 

@@ -12,13 +12,7 @@ from .factcheck_bridge import build_fact_checker
 from .lifecycle import RuntimeSettings
 from .pipeline import AnalysisPipeline
 from .provider import from_env
-from .store import (
-    JobBusyError,
-    JobCancelledError,
-    JobExpiredError,
-    LeaseLostError,
-    RedisStore,
-)
+from .store import JobBusyError, LeaseLostError, RedisStore
 from .telemetry import TrackedLLM
 
 
@@ -49,12 +43,18 @@ async def shutdown(ctx):
 
 
 async def analyze_debate(ctx, job_id, snapshot_hash=None):
+    retry_incomplete = ctx.get("job_try", 1) < 3
     try:
         if snapshot_hash is None:
-            record = await ctx["pipeline"].run(job_id, retry=True)
+            record = await ctx["pipeline"].run(
+                job_id, retry=True, retry_incomplete=retry_incomplete
+            )
         else:
             record = await ctx["pipeline"].run(
-                job_id, retry=True, expected_snapshot_hash=snapshot_hash
+                job_id,
+                retry=True,
+                expected_snapshot_hash=snapshot_hash,
+                retry_incomplete=retry_incomplete,
             )
     except (JobBusyError, LeaseLostError):
         raise Retry(defer=10) from None
@@ -77,17 +77,7 @@ async def analyze_debate(ctx, job_id, snapshot_hash=None):
         and record.get("error") != "recovery_exhausted"
         and ctx.get("job_try", 1) < 3
     ):
-        # Until the last try, readers must see an unfinished job: the API saves
-        # the first finished report and does not read it again.
-        store = ctx["pipeline"].store
-        try:
-            async with store.lock(job_id):
-                latest = await store.get(job_id)
-                if latest is not None and latest["status"] not in terminal:
-                    latest["status"] = "queued"
-                    await store.save(job_id, latest)
-        except (JobBusyError, LeaseLostError, JobCancelledError, JobExpiredError):
-            pass  # Another run or a deletion owns the job now.
+        # The pipeline checkpoint already records the queued retry, under its lease.
         raise Retry(defer=10 * ctx.get("job_try", 1))
     # Redis holds private report data. Queue result contains no transcript.
     return {"job_id": job_id, "status": record["status"]}

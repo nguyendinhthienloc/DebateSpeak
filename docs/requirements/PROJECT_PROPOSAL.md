@@ -152,9 +152,10 @@ Build 1 implementation is scheduled for Sprint 3 (PA3).
 **Debate controls — proposed 2026-11-29, now built.** Timed turns soft-mute the
 off-turn speaker in their own browser (a format aid, not a security control); the
 off-turn debater can offer a Point of information; free flow allows one 2-minute
-extension both debaters accept; either debater can concede the motion, with no
-winner or ranking recorded; abuse reports (FR-16) get a place on the stage; and
-Profile lists debate history (FR-50). New requirements FR-61 to FR-64. Details:
+extension, if the other debater accepts the request within 20 seconds;
+either debater can concede the motion, with no winner or ranking recorded; abuse
+reports (FR-16) get a place on the stage; and Profile lists debate history
+(FR-50). New requirements FR-61 to FR-64. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
 
@@ -464,6 +465,14 @@ Room participants can opt into displaying captions while their voice room is ass
 The live stage must distinguish availability of captions from recording. A missing availability signal must not tell students that speech processing is active.
 
 
+## SCRUM-75 report resilience and retry projection (2026-12-27)
+
+Scheduling another automatic attempt must not briefly expose a finished partial/failed job. Keep the final checkpoint queued under the scheduler's existing lease until automatic attempts are exhausted.
+
+Judge answers must fit a bounded response budget without rejecting an entire assessment solely because one language dimension cites unclear words. Coaching rejects remain attributable: an affected speaker/component with no accepted item stays unavailable, while accepted grounded items remain usable.
+
+Learners must see that report refresh is pending throughout queued and active retries. Summary and practice remain PROCESSING while any stage is unfinished, including when a previous report and some fact-check verdicts are retained. The backend must not save those projections as finished. Keep completed checkpoints and usable evidence; restore final report statuses when retries succeed or exhaust their bounded attempts. Verify both participants through the private feedback endpoint without cloud credentials.
+
 ## SCRUM-74 and SCRUM-82 integration
 
 Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
@@ -474,3 +483,5 @@ A participant may end a live debate by conceding. Record the participant and rea
 
 The PA5 integration test uses the browser through the web proxy and two verified users. Spring sends analysis jobs and retrieves feedback over HTTP/1.1 to avoid unsupported cleartext HTTP/2 upgrades at the private ASGI service. Verify both reports with synthetic evidence before a credentialed provider run.
 The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
+
+During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.

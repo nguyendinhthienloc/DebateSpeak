@@ -1,6 +1,6 @@
 # Room API contract (FG-03, FG-04)
 
-This contract describes the integrated PA5 working branch. The shared PA5 branch may lag behind it.
+See the [consolidated backend contract](../docs/api/BACKEND_CONTRACT.md) for accounts, rooms, audience access and report delivery on PA5.
 
 - Shapes the UI accepts: `src/rooms/contracts.ts`, `src/rooms/feedback.ts`, `src/rooms/progress.ts`. Calls: `src/rooms/api.ts`.
 - AI parts (captions, transcript, report, progress): who sends what, and how to check an answer:
