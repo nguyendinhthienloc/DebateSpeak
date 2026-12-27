@@ -1,40 +1,24 @@
 # Backend API contract
 
-Everything the web app calls on the server, in one file: accounts (FG-01), rooms
-(FG-03, FG-04), and the calls the frontend already makes that the server has not
-built yet (FG-05 to FG-10, moderation, motions, history).
+This guide combines account, room and report contracts for the PA5 web client.
+See the [auth contract](fg01-auth-contract.md), [account guide](fg01-accounts-guide.md),
+[room API](../../web/API_CONTRACT.md) and [AI handoff](../../web/AI_HANDOFF.md) for details.
 
-Merged on 2026-12-14 from four files, which still exist:
-[fg01-auth-contract.md](fg01-auth-contract.md), [fg01-accounts-guide.md](fg01-accounts-guide.md),
-`web/API_CONTRACT.md` and `web/AI_HANDOFF.md` (the last one is on
-`feature/SCRUM-xx-ai-handoff`, not yet on `pa5`). Where they disagree, the frontend's
-type guards decide: `web/src/auth/contracts.ts` and `web/src/rooms/contracts.ts`.
+## 1. PA5 implementation status
 
-Backend owner: Tài. Section 5 is a request, not an agreement, until Tài confirms.
+| Area | Public interface | Implementation |
+| --- | --- | --- |
+| Accounts | Sign-in, verification, profile, sessions and moderation | Spring, section 3 |
+| Rooms | Motions, invitation, readiness, media tokens and typed turns | Spring and LiveKit, section 4 |
+| Debate controls | Concession and free-flow extension | Spring, section 5.1 |
+| Moderation | Participant reports and administrator decisions | Spring, section 5.2 |
+| History and reports | Transcript, flags, feedback, retry and progress | Spring, section 5.4 |
+| Captions | LiveKit data and persisted speech | Requires a configured transcription worker |
+| Fact checks | Evidence in participant feedback | Private analysis service, section 6 |
+| Audience | Listener invitations and consent | Spring and LiveKit, section 7 |
 
-## 1. Status on `pa5` (2026-12-14)
-
-"Server" means a route in `api/authify` on `pa5`. "Frontend" means the web code
-that calls it is merged into `pa5`; otherwise the branch that carries it is named.
-
-| Area | Endpoints | Server | Frontend |
-| --- | --- | --- | --- |
-| Accounts | `/auth/*`, `/users/me`, `/admin/users/*` (section 3) | Built | On pa5 |
-| Rooms | `/topics`, `/rooms`, lookup, join, ready, leave, cancel, end, token, turns (section 4) | Built | On pa5 |
-| Concede | `end` with `CONCEDED` | **Refused** (`RoomService.end` accepts `MANUAL` and `DISCONNECT` only) | **On pa5** (PR #100) |
-| More time | `POST /rooms/{id}/extension` | Missing | On pa5 (PR #101) |
-| Debate history | `GET /me/debates` | Missing | `feature/SCRUM-xx-debate-history` |
-| Abuse reports | `/rooms/{id}/reports`, `/admin/reports*` | Missing | `feature/SCRUM-xx-report-problem` |
-| Motions | `/admin/topics`, `POST /topics`, `PATCH /topics/{id}` | Missing | `feature/SCRUM-xx-topics` |
-| Captions, transcript | `captions` field, `GET /rooms/{id}/transcript` | Missing | `feature/SCRUM-xx-transcript` |
-| Report | `/rooms/{id}/feedback`, `…/retry`, `…/transcript/{line_id}/flag` | Missing in `api/authify`; the analysis service exists (section 6.5) | `feature/SCRUM-xx-feedback-report` |
-| Progress | `GET /me/progress` | Missing | `feature/SCRUM-xx-progress-trends` |
-| Fact-check panel | `/rooms/{id}/fact-check` | Missing (PR #93, not merged) | PR #93 |
-
-Until the server has a row, the page hides or explains it (a missing field or a 404),
-so each backend change can merge before or after its frontend. **The exception is
-Concede:** it is on `pa5` and the server refuses it, so today the button always
-answers "Conceding did not work" (question 1).
+The room API and AI workers have separate responsibilities. A working call or typed
+debate does not guarantee a report. For runtime settings see the [PA5 setup guide](../../README.md#pa5-web-test-with-private-analysis).
 
 ## 2. Connect
 
@@ -176,13 +160,9 @@ Field names the UI maps: `email`, `password`, `display_name`, `cefr_level`, `cod
   families, write an audit row. Login then answers 403 `account_suspended`, refresh 401.
   An admin cannot suspend themselves. **Reactivate** clears it and audits it; no
   sessions come back.
-- **Rate limits (429):** login, register, code requests, reset, verify, delete.
-- **Secrets** (JWT secret, mail and database passwords) come from the environment;
-  `.env.example` holds placeholders only.
-
-Still missing on 2026-11-14 and not re-checked since: rate limiting, the 7-day
-hard-delete job, and Argon2id (the build uses BCrypt). Agree on the unverified-login
-flow before enforcing verification: the frontend has no screen for it.
+- Repeated sign-in failures and verification or recovery code requests can return 429.
+- Keep JWT signing keys, mail credentials and database passwords in local configuration.
+  The server uses BCrypt for password storage.
 
 ### 3.7 Data and configuration
 
@@ -198,7 +178,7 @@ flow before enforcing verification: the frontend has no screen for it.
 | `VITE_API_BASE_URL` | Repo-root `.env`, read by `web/`; restart Vite after a change |
 | `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | JDBC URL, for example `jdbc:postgresql://localhost:5432/debatespeak` |
 | `FRONTEND_URL` | Exact web origin for CORS and the Origin check; default `http://localhost:5173` |
-| `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_SECONDS` | Never committed |
+| `APP_JWT_SECRET`, `JWT_SECRET` | Never committed |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP sender for codes; never committed |
 
 Run the service with `.\mvnw spring-boot:run` from `api/authify` (JDK 17 or newer); see
@@ -255,8 +235,8 @@ Snapshot (ids are strings, times UTC ISO-8601):
 - `code`: 8 characters (shown as `K7Q2 M9XA`); `null` once the room is cancelled or ended.
 - `side`: `null` until `READY`. `input`: `null` until that person presses Ready.
 - `server_now`: on **every** snapshot; the page corrects its clock with it.
-- `end_reason`: `MANUAL`, `TIMER`, `DISCONNECT`, `CANCELLED` or `EXPIRED`.
-  `ended_by` is the user id for `MANUAL`, otherwise `null`.
+- `end_reason`: `MANUAL`, `TIMER`, `DISCONNECT`, `CONCEDED`, `MODERATED`, `CANCELLED` or `EXPIRED`.
+  `ended_by` identifies the participant for `MANUAL` and `CONCEDED`. Otherwise it is `null`.
 
 Topic: `{"id":"topic-1","motion":"…","category":"Society","cefr_level":"B1"}`.
 
@@ -279,7 +259,7 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
   restarts the 30-minute expiry (`LOBBY`). The creator leaving cancels the room.
 - **Expiry:** a `LOBBY` room past `expires_at` becomes `CANCELLED`, `EXPIRED`.
 - **Time limit:** the server ends the room at `started_at + duration_seconds` (`TIMER`).
-  Applying expiry and the time limit on every read is enough (but see question 3).
+  The server also checks time limits when neither participant is polling.
 - **Disconnect:** the page calls end with `DISCONNECT` after the partner has been gone
   from LiveKit for 60 s.
 - **Polling:** each open room polls `GET /rooms/{id}` every 2 s before the debate and
@@ -288,8 +268,8 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 ### 4.4 LiveKit token
 
 - Room name = room id (never the code). Identity = user id. Name = display name.
-- Grants: subscribe and publish data for everyone; publish microphone audio only when
-  the person's `input` is `VOICE`.
+- Debaters can subscribe and publish data. They can publish microphone audio only when
+  their `input` is `VOICE`. Listeners have subscribe-only grants.
 - Short-lived (a few minutes); the page asks for a new token each time it connects.
 - `url` is the LiveKit server the browser connects to (`LIVEKIT_URL`). Key and secret
   come from the environment only.
@@ -301,11 +281,11 @@ Trim the text; refuse empty or over 500 characters with 422. Store it as plain t
 speech. After saving, the page sends a LiveKit data message `{"seq":n}` on topic `turn`,
 so the partner fetches it at once; it also polls every 5 s.
 
-## 5. Called by the web, not on the server yet
+## 5. Debate controls, moderation and reports
 
-Design: [debate controls](../superpowers/specs/2026-11-29-debate-controls-design.md).
-Change log: [docs/pa4/Changes.md](../pa4/Changes.md) section 5. Which frontend branch
-carries each row: section 1.
+See the [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md)
+and [additional routes](../../web/API_CONTRACT.md#additional-backend-routes) for
+history aliases, exports and deletion.
 
 | Method and path | Who, when | Body | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- | --- |
@@ -335,16 +315,19 @@ are client-side.
 - `end_reason` gains `CONCEDED` (`ended_by` is the user who conceded) and `MODERATED`
   (`ended_by: null`).
 - `extension`: `null` or `{"requested_by","status":"PENDING"|"ACCEPTED"|"DECLINED","expires_at"}`.
-  A request expires after 20 s; from then on every read returns it as `DECLINED`. One
-  request per room, whatever the answer. Accepting adds 120 to `duration_seconds`. The
-  field must be present (`null` before any request): the page offers more time only then.
+  Either participant can request more time once per free-flow debate. Requests
+  are unavailable during the countdown and the last 15 seconds. Only the other
+  participant may respond before expiry. Acceptance adds 120 seconds to
+  `duration_seconds`. After 20 seconds an unanswered request reads as `DECLINED`.
+  The initial value is `null`.
+
 - `can_report: true` for a participant of a `LIVE` or `ENDED` room; Report a problem
   shows only then. Nothing about a report may appear in the other person's snapshot.
 - `captions`: `"ON"` while speech-to-text runs in a `LIVE` room, `"UNAVAILABLE"` when it
   broke, missing when there is none.
-- An `ENDED` room gains `has_transcript: true` and `report_status` (`READY`,
-  `PROCESSING`, `UNAVAILABLE`). The wrap-up opens the report on `READY` or `PROCESSING`;
-  missing means "coming in a later release". A room with a report must have a transcript.
+- An ended room exposes `has_transcript` and `report_status`. Open feedback on
+  `READY` or `PROCESSING`. A room without saved contributions from both debaters
+  cannot produce a grounded assessment.
 
 ### 5.2 Moderation
 
@@ -422,30 +405,22 @@ The page computes nothing: every number, note, verdict and quote comes from the 
 It checks each quote against the transcript and hides what does not match, so a wrong
 answer shows up as missing feedback, not as an error.
 
-### 6.1 Owners
+### 6.1 Data sources
 
-| Piece | Owner | What the page reads | Question |
-| --- | --- | --- | --- |
-| Captions while speaking | Khoa, SCRUM-72 | `caption` data messages from a hidden participant; `captions` in the room | 6 |
-| Transcript of a finished debate | Khoa saves the lines (SCRUM-72); Tài serves them (SCRUM-73, 74) | `GET /rooms/{id}/transcript`; `has_transcript` | 6 |
-| Speech numbers | Khoa, SCRUM-72 | `language.metrics` | 7 |
-| Summary, notes, scores, drills | Tuấn, SCRUM-75, 76 | `summary`, `language`, `argument`, `practice` | 7 |
-| Fact-check | Lộc, SCRUM-77 | `evidence` | 7, 9 |
-| Report endpoints, status, retry, flags | Tài, SCRUM-74 | `/feedback`, `/retry`, `/flag`; `report_status` | 7 |
-| Progress | Tài, SCRUM-74 | `GET /me/progress` | 8 |
-
-Complete example answers for one short debate (Linh speaking, Sam typing) are in
-`web/contract/` on `feature/SCRUM-xx-ai-handoff`: `room-ended.json`, `transcript.json`,
-`captions.json`, `feedback.json`, `feedback-processing.json`, `progress.json`.
+The transcription worker submits finalized speech. Spring persists those lines
+and typed turns and exposes the participant transcript. The analysis worker runs
+coaching, judging and claim checking. Spring serves each participant their own
+feedback and derives progress from saved reports.
+See the [web contract examples](../../web/contract/).
 
 ### 6.2 Order
 
-1. **Transcript first (question 6).** Every quote points at a transcript line by `id`.
-2. **The report (question 7), one part at a time.** Send a part that is not built as
+1. **Transcript first.** Every quote points at a transcript line by `id`.
+2. **The report, one part at a time.** Send a part that is not built as
    `{"status":"UNAVAILABLE"}` and switch it to `READY` only when all of it is real. Never
    send an empty list to fill a gap: the page would tell the learner "No claims were
    checked" about analysis that never ran.
-3. **Progress (question 8)**, once reports exist. It reuses each report's `metrics`.
+3. **Progress**, once reports exist. It reuses each report's `metrics`.
 
 ### 6.3 What makes the page hide something
 
@@ -476,84 +451,29 @@ Complete example answers for one short debate (Linh speaking, Sam typing) are in
 | `sources` | `title`, `url`, `snippet` | `title`, `url`, `snippet: ""` |
 | a result with `status: "not_selected"` | left out | — |
 
-### 6.5 What `pa5` already has (PR #116, 2026-12-10)
+### 6.5 Private analysis service
 
-Tuấn's analysis service (`workers/analysis/`, [README](../../workers/analysis/README.md))
-is merged. It is a **private** service: `PUT /internal/analysis/{job_id}` takes a
-transcript snapshot, and `GET /internal/analysis/{job_id}/feedback?viewer_id=…` returns
-the `Feedback` shape above for one viewer (`projection.py`). It is not called by
-`api/authify` yet, and the browser must never reach it. What is left for
-`GET /rooms/{id}/feedback`:
+Spring sends an authorized transcript snapshot to `PUT /internal/analysis/{job_id}`.
+It obtains feedback through `GET /internal/analysis/{job_id}/feedback?viewer_id=…`.
+The authenticated account determines the viewer. Keep service tokens out of the
+browser. The projected `quote.line_id` must equal the original transcript line ID.
+Unavailable measurements remain null. During automatic retries the summary and
+practice sections can remain in processing while finished work is retained.
+See the [analysis service guide](../../workers/analysis/README.md).
 
-- `api/authify` checks the caller is a participant, submits the snapshot when the room
-  ends (only with both consents), and forwards the projection with `viewer_id` from the
-  token, never from a parameter.
-- The projection uses `segment_id` as `quote.line_id`, so the transcript line `id`
-  served by `GET /rooms/{id}/transcript` must be that same `segment_id`.
-- `language.metrics` are all `null` and `language.scores` is empty: the page accepts
-  that and shows "not enough data" for every speech number until Khoa's metrics arrive.
-- The projection adds `demo`; the page ignores fields it does not know.
+## 7. Live audience
 
-## 7. Questions for Tài
+| Method and path | Request | Result |
+| --- | --- | --- |
+| PUT /rooms/{id}/audience | Creator sets `allowed` before the debate | Updated snapshot |
+| PUT /rooms/{id}/audience/consent | Debater sets `consent` | Updated snapshot |
+| POST /rooms/watch/lookup | Separate audience `code` | Listener preview |
+| POST /rooms/watch | Separate audience `code` | Listener snapshot |
 
-Open until Tài answers here or in the PR.
-
-1. **Can `POST /rooms/{id}/end` accept `CONCEDED`?** (asked 2026-12-03, FR-64)
-   In `RoomService.end`, add `"CONCEDED"` to the accepted reasons and set `ended_by` as
-   for `MANUAL`. `end_reason` is `varchar(16)`, so no migration. Test both sides'
-   snapshot. **The frontend is already on `pa5`**, so until this lands Concede always
-   fails with "Conceding did not work. The debate is still on, and you can still end it."
-2. **Can free flow get `POST /rooms/{id}/extension`?** (2026-12-03, FR-63) Three nullable
-   columns on `RoomEntity` (who asked, status, expiry), the `extension` field, and the
-   endpoint under the same row lock and `applyTime` as `end`. `REQUEST`: `LIVE`,
-   `FREE_FLOW`, countdown over, more than 15 s left, no earlier request. `ACCEPT` and
-   `DECLINE`: the other debater, before the expiry. Anything else is 409. Test a late
-   accept and a second request. Until then there is no `extension` field, so no offer.
-3. **Can the backend add `GET /me/debates`?** (2026-12-03, FR-50, a Must) The caller's
-   seats joined to `ENDED` rooms, the user from the token only. Two things in
-   `RoomService.applyTime` would make history wrong: a room is only ended by time when
-   someone reads it, so if both people close the tab it stays `LIVE` forever (apply the
-   time limit to the caller's `LIVE` rooms first); and a `TIMER` end stores
-   `ended_at = now`, so a room read the next day looks a day long (store
-   `started_at + duration_seconds`).
-4. **Abuse reports and the moderator queue?** (2026-12-03, FR-16, FR-17) One
-   `abuse_reports` table, the four rows in section 5, and `can_report`. `requireAdmin` and
-   `suspendUser` exist. A suspended person keeps talking today: `suspendUser` blocks API
-   calls but not an open LiveKit connection, so delete the LiveKit room on `END_DEBATE`
-   and `SUSPEND`.
-5. **Can admins manage the motions?** (2026-12-03, FR-07, a Must) `is_active`,
-   `vocabulary` and `@Version` on `TopicEntity`, the three rows behind `requireAdmin`, and
-   `listTopics` limited to active topics. **Copy the motion into the room first:**
-   `RoomService` reads `topic(room).getMotion()` for every snapshot, so editing a topic
-   would reword finished debates, transcripts and reports. Add a `motion` column to
-   `RoomEntity`, filled on create, and backfill old rooms.
-6. **Captions and a transcript?** (2026-12-03, FR-23 to FR-27, Tài and Khoa) A worker
-   that joins each `LIVE` room hidden, one STT stream per microphone track, saving final
-   lines as `source = "SPOKEN"`, plus `GET /rooms/{id}/transcript`. Three things in
-   today's code: `transcript_segments.text` holds 500 characters, so a long spoken line
-   fails; `GET /rooms/{id}/turns` returns every source and must return `TYPED` only; and
-   `workers/audio_pipeline.py` falls back to `LocalMockSTTAdapter`, which makes up text
-   with a confidence of 0.95. In a real room that would invent a learner's words: on
-   failure save nothing and send `captions: "UNAVAILABLE"`.
-7. **A feedback report for a finished debate?** (2026-12-03, FG-06 to FG-10, Tài, Khoa,
-   Tuấn) Needs question 6 first. The analysis service exists (6.5); the four endpoints
-   and the room fields do not. Only the caller's own report. Quotes exact, letter for
-   letter: architecture §20.3 says exact, the risk table in §16 says "normalized
-   whitespace/case", and a quote accepted that way is dropped on the page. Which is
-   right? At most 3 notes for A2, 5 for B1, 7 for B2, 10 for C1 (§10.1), none on unclear
-   words. Only the speaker can flag a line (the spec says any participant). Retry only
-   the missing parts, a limited number of times, and pressing it twice starts one job.
-8. **Progress over the last reports?** (2026-12-04, FR-51) Needs question 7. The numbers
-   are each report's `metrics`. Count only notes whose quote passed §20.3 and leave out
-   flagged lines. The page says up, down or about the same, never better, worse, a level
-   or a grade; keep `label` the same way.
-9. **Which fact-check shape goes to the learner?** (2026-12-04, FG-08, Lộc and Tài)
-   PR #93 adds `POST /rooms/{id}/fact-check` with its own wrap-up panel; the report has
-   an Evidence part. If both ship, a learner sees the same claims checked twice in two
-   ways. Proposal: one result per debate, made when the room ends, sent only as
-   `evidence` in `GET /rooms/{id}/feedback`. **Since PR #116 the Python stage on `pa5`
-   already feeds `evidence`, with `segment_id` as the line id**, which closes the gap
-   this question first raised. PR #93 is still open; decide before it merges.
+Both debaters must consent. Up to five listeners may join. Listener tokens allow
+subscription only. Listener access does not confer transcript or report access.
+See [backend contract status](../../web/API_CONTRACT.md#backend-contract-status) for
+the audience lifecycle and remaining integration checks.
 
 ## 8. Check against the frontend
 
@@ -568,10 +488,9 @@ Open until Tài answers here or in the PR.
    `recovery.spec.ts`, `account-management.spec.ts`, `tests/helpers/rooms.ts` and
    `tests/room-*.spec.ts`. Those tests mock the API, so passing them proves nothing
    about the server.
-5. For the answers read after a debate, `npm run check:contract` (on
-   `feature/SCRUM-xx-ai-handoff`) runs the page's own checks against a server:
+5. For the answers read after a debate, `npm run check:contract` runs the page's own checks against a server:
    `npm run check:contract -- --api http://localhost:8000/api/v1 --email <learner> --room-id <room id>`
    with `CHECK_PASSWORD` set. `!` is something the page would hide or get wrong (exit
-   code 1); a 404 means "not on this server yet" and is not a problem.
+   code 1). Investigate 404 responses for expected PA5 endpoints separately.
 
 Record results in the [frontend quickstart](../../specs/001-frontend-baseline/quickstart.md).

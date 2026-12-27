@@ -3,7 +3,7 @@ import { installFakeAudio } from './helpers/fakeAudio';
 import { openLiveRoom, roomId, samId, signInAs } from './helpers/rooms';
 
 test('the stage shows the countdown, then connects and opens the mic', async ({ page }) => {
-  await openLiveRoom(page, { startsInSeconds: 3 });
+  await openLiveRoom(page, { startsInSeconds: 3, fields: { captions: 'ON' } });
   await expect(page.getByTestId('countdown')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__audio.connects.length), { timeout: 6000 }).toBe(1);
   expect(await page.evaluate(() => window.__audio.connects[0].publishMic)).toBe(true);
@@ -69,6 +69,19 @@ test('a partner who comes back cancels the wait', async ({ page }) => {
   const calls = await openLiveRoom(page);
   await page.evaluate(() => window.__audio.emit({ type: 'partner', present: false, muted: false }));
   await page.evaluate(() => window.__audio.emit({ type: 'partner', present: true, muted: false }));
+  await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.', { exact: true })).toHaveCount(0);
+  await page.clock.fastForward(61_000);
+  expect(calls.ended()).toBe(0);
+});
+
+test('a lost partner who still types cancels the wait', async ({ page }) => {
+  await page.clock.install();
+  const calls = await openLiveRoom(page, { partnerInput: 'TYPE' });
+  await page.evaluate(() => window.__audio.emit({ type: 'partner', present: true, muted: false }));
+  await page.evaluate(() => window.__audio.emit({ type: 'partner', present: false, muted: false }));
+  await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.', { exact: true })).toBeVisible();
+  calls.addTurn({ seq: 1, user_id: samId, text: 'I am still here.', at_ms: 9000 });
+  await page.clock.fastForward(6_000);
   await expect(page.getByText('Sam lost connection. Waiting up to 60 seconds.', { exact: true })).toHaveCount(0);
   await page.clock.fastForward(61_000);
   expect(calls.ended()).toBe(0);

@@ -26,6 +26,10 @@ public class VerificationCodeEntity {
     @Column(name = "consumed_at")
     private Instant consumedAt;
 
+    // Null in rows from before this column existed.
+    @Column(name = "failed_attempts")
+    private Integer failedAttempts;
+
     public VerificationCodeEntity() {}
 
     public UUID getId() { return id; }
@@ -40,4 +44,8 @@ public class VerificationCodeEntity {
     public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
     public Instant getConsumedAt() { return consumedAt; }
     public void setConsumedAt(Instant consumedAt) { this.consumedAt = consumedAt; }
+    public int addFailedAttempt() {
+        failedAttempts = failedAttempts == null ? 1 : failedAttempts + 1;
+        return failedAttempts;
+    }
 }

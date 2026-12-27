@@ -54,6 +54,7 @@ def implementation_digest():
         "claims.py",
         "judging.py",
         "learning.py",
+        "turns.py",
         "pipeline.py",
         "provider.py",
         "factcheck_bridge.py",
@@ -79,6 +80,7 @@ def execution_identity(llm, env=None):
         "provider": getattr(llm, "provider", type(llm).__qualname__),
         "model": getattr(llm, "model", "unspecified-test-adapter"),
         "llm_endpoint": getattr(llm, "_base_url", "injected-adapter"),
+        "thinking_mode": getattr(llm, "thinking_mode", None),
         "search_provider": env.get("SEARCH_PROVIDER", "").strip().lower(),
     }
     fingerprint = hashlib.sha256(

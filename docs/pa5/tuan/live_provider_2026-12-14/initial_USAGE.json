@@ -1,0 +1,137 @@
+{
+  "reserved_upper_estimate_usd": 0.12168899999999999,
+  "calls": [
+    {
+      "call": 1,
+      "reserved_usd": 0.007086299999999999,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1463,
+      "completion_tokens": 797
+    },
+    {
+      "call": 2,
+      "reserved_usd": 0.0069441,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1327,
+      "completion_tokens": 486
+    },
+    {
+      "call": 3,
+      "reserved_usd": 0.007086599999999999,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1463,
+      "completion_tokens": 944
+    },
+    {
+      "call": 4,
+      "reserved_usd": 0.0069444,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1327,
+      "completion_tokens": 107
+    },
+    {
+      "call": 5,
+      "reserved_usd": 0.007286699999999999,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1617,
+      "completion_tokens": 4000
+    },
+    {
+      "call": 6,
+      "reserved_usd": 0.007286699999999999,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1617,
+      "completion_tokens": 3360
+    },
+    {
+      "call": 7,
+      "reserved_usd": 0.0073104,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1632,
+      "completion_tokens": 4000
+    },
+    {
+      "call": 8,
+      "reserved_usd": 0.007758,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 963,
+      "completion_tokens": 804
+    },
+    {
+      "call": 9,
+      "reserved_usd": 0.0034427999999999998,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1494,
+      "completion_tokens": 308
+    },
+    {
+      "call": 10,
+      "reserved_usd": 0.0034941,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1529,
+      "completion_tokens": 294
+    },
+    {
+      "call": 11,
+      "reserved_usd": 0.0034571999999999997,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1432,
+      "completion_tokens": 215
+    },
+    {
+      "call": 12,
+      "reserved_usd": 0.0035085,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1467,
+      "completion_tokens": 275
+    },
+    {
+      "call": 13,
+      "reserved_usd": 0.0083931,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1532,
+      "completion_tokens": 5000
+    },
+    {
+      "call": 14,
+      "reserved_usd": 0.0083934,
+      "status": "failed_or_cancelled_usage_unknown"
+    },
+    {
+      "call": 15,
+      "reserved_usd": 0.0083955,
+      "status": "failed_or_cancelled_usage_unknown"
+    },
+    {
+      "call": 16,
+      "reserved_usd": 0.0082995,
+      "status": "responded",
+      "http_status": 200,
+      "prompt_tokens": 1443,
+      "completion_tokens": 5000
+    },
+    {
+      "call": 17,
+      "reserved_usd": 0.0082998,
+      "status": "failed_or_cancelled_usage_unknown"
+    },
+    {
+      "call": 18,
+      "reserved_usd": 0.008301900000000001,
+      "status": "failed_or_cancelled_usage_unknown"
+    }
+  ]
+}

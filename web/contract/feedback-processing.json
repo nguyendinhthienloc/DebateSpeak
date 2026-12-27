@@ -1,0 +1,77 @@
+{
+  "motion": "Cities should ban private cars from the centre",
+  "can_retry": true,
+  "summary": {
+    "status": "PROCESSING"
+  },
+  "language": {
+    "status": "READY",
+    "metrics": {
+      "words": 46,
+      "words_per_minute": 112,
+      "fillers_per_100_words": 4.3,
+      "pauses": 3,
+      "longest_pause_ms": 2100,
+      "talk_share": 0.61,
+      "lexical_diversity": 0.74,
+      "words_per_sentence": 15.3
+    },
+    "notes": [
+      {
+        "id": "language-1",
+        "kind": "VOCABULARY",
+        "quote": {
+          "line_id": "line-1",
+          "text": "close it to them"
+        },
+        "problem": "“It” and “them” could mean the centre, the cars or the people.",
+        "repair": "Name both things: “close the centre to cars.”"
+      },
+      {
+        "id": "language-2",
+        "kind": "CLARITY",
+        "quote": {
+          "line_id": "line-5",
+          "text": "Um, the city can, like, pay"
+        },
+        "problem": "Two fillers, “um” and “like”, come before the main idea.",
+        "repair": "Pause in silence instead, then say it whole: “The city can pay for night buses.”"
+      }
+    ],
+    "scores": [
+      {
+        "name": "GRAMMAR",
+        "score": 78,
+        "reason": "Sentences were complete and in the right tense.",
+        "contested": false
+      },
+      {
+        "name": "VOCABULARY",
+        "score": 60,
+        "reason": "Clear words, but “it” and “them” were left unclear.",
+        "contested": false
+      },
+      {
+        "name": "FLUENCY",
+        "score": 55,
+        "reason": "Fillers in the last turn.",
+        "contested": false
+      },
+      {
+        "name": "CLARITY",
+        "score": 63,
+        "reason": "The main claim was easy to follow.",
+        "contested": false
+      }
+    ]
+  },
+  "argument": {
+    "status": "PROCESSING"
+  },
+  "evidence": {
+    "status": "UNAVAILABLE"
+  },
+  "practice": {
+    "status": "PROCESSING"
+  }
+}

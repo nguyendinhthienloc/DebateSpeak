@@ -9,6 +9,8 @@ test('room and join paths are recognised', () => {
   expect(matchDynamicRoute('/rooms/new')).toBeUndefined();
   expect(matchDynamicRoute('/rooms/not-a-uuid')).toBeUndefined();
   expect(matchDynamicRoute('/join/short')).toBeUndefined();
+  expect(matchDynamicRoute('/watch/w4tc-8hxz')).toEqual({ kind: 'watch', code: 'W4TC8HXZ' });
+  expect(matchDynamicRoute('/watch/short')).toBeUndefined();
 });
 
 for (const old of ['/rooms', '/rooms/new/settings', '/invite', '/rooms/waiting', '/rooms/ready', '/rooms/full', '/rooms/expired']) {

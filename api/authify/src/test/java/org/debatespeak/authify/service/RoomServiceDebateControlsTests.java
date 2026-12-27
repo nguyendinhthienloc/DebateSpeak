@@ -47,7 +47,11 @@ class RoomServiceDebateControlsTests {
 
     @BeforeEach
     void setUp() {
-        service = new RoomService(topics, rooms, participants, sessions, segments, users, new ObjectMapper());
+        service = new RoomService(topics, rooms, participants, sessions, segments, users,
+                mock(RoomListenerRepository.class), mock(FeedbackReportStore.class), new ObjectMapper(),
+                mock(TranscriptionService.class), mock(AfterCommit.class),
+                mock(org.springframework.transaction.PlatformTransactionManager.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "analysisUrl", "");
 
         room = new RoomEntity();
         room.setId(ROOM_ID);
@@ -63,12 +67,12 @@ class RoomServiceDebateControlsTests {
         bobSeat = seat(BOB_ID);
 
         when(rooms.findLockedById(ROOM_ID)).thenReturn(Optional.of(room));
-        when(participants.findByRoomIdAndUserId(ROOM_ID, ALICE_ID)).thenReturn(Optional.of(aliceSeat));
-        when(participants.findByRoomIdAndUserId(ROOM_ID, BOB_ID)).thenReturn(Optional.of(bobSeat));
-        when(participants.findByRoomIdOrderByCreatorDesc(ROOM_ID)).thenReturn(List.of(aliceSeat, bobSeat));
-        when(users.findById(ALICE_ID)).thenReturn(Optional.of(alice));
-        when(users.findById(BOB_ID)).thenReturn(Optional.of(bob));
-        when(topics.findById(TOPIC_ID.toString()))
+        lenient().when(participants.findByRoomIdAndUserId(ROOM_ID, ALICE_ID)).thenReturn(Optional.of(aliceSeat));
+        lenient().when(participants.findByRoomIdAndUserId(ROOM_ID, BOB_ID)).thenReturn(Optional.of(bobSeat));
+        lenient().when(participants.findByRoomIdOrderByCreatorDesc(ROOM_ID)).thenReturn(List.of(aliceSeat, bobSeat));
+        lenient().when(users.findById(ALICE_ID)).thenReturn(Optional.of(alice));
+        lenient().when(users.findById(BOB_ID)).thenReturn(Optional.of(bob));
+        lenient().when(topics.findById(TOPIC_ID.toString()))
                 .thenReturn(Optional.of(new TopicEntity(TOPIC_ID.toString(), "Test motion", "Society", "B1")));
     }
 

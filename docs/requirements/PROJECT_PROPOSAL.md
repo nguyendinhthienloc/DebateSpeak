@@ -1,5 +1,7 @@
 # Part B: Project Proposal — DebateSpeak AI
 
+> **PA5 implementation snapshot, 2026-12-22.** See the [SCRUM-90 implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for the delivered scope and remaining integration checks. Earlier design targets and proposed APIs describe requirements. Spring Boot owns public HTTP routes. The Python transcription and analysis workers depend on backend authorization and delivery of session data.
+
 | Field | Description |
 |---|---|
 | Course | CS300 / CSC13002 — Introduction to Software Engineering |
@@ -149,10 +151,25 @@ Build 1 implementation is scheduled for Sprint 3 (PA3).
 
 **Debate controls — scope update 2026-12-24.** FR-63 (a single mutually accepted
 2-minute free-flow extension) and FR-64 (conceding without recording a winner or
-ranking) are approved for backend implementation. Soft turn mute, Point of
+ranking) are implemented in the room API. A pending request expires after 20 seconds and only the other debater can accept or decline it. Soft turn mute, Point of
 information, reports and debate history remain separately scoped. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
+
+**Live audience — added 2026-12-24.** Up to 5 signed-in people can listen to a debate and read its
+typed turns (FR-60). They get in only if both debaters agree, and either debater can stop it at any
+time. The web app and the mock have it; the server part is not built, so real rooms do not offer it.
+Details: `docs/superpowers/specs/2026-12-04-live-audience-design.md`.
+
+**Debate rating — added 2026-12-24.** A debate can be Rated or Practice (FR-66). A rated debate moves each
+learner's own private rating by how the AI judges scored them against what was expected, not by who won.
+There is no leaderboard. The web app and the mock have it; the server part is not built, so real rooms do
+not offer it. The judges must first pass the consistency check in `docs/pa5/PLANNED_FEATURES.md`.
+
+**Appearance — added 2026-12-24.** Each person can choose the main colour (Blue by
+default, Red, Yellow or Green) and light mode, dark mode or the device's setting.
+The choice stays in the browser (FR-65). Details: "Appearance" in
+[DESIGN.md](../../DESIGN.md).
 
 ### FG-04: Real-Time Audio Communication
 - **Feature Description:** Low-latency, two-way WebRTC voice transport powered by LiveKit Cloud. Features an interactive pre-debate microphone test modal with visual audio meters, mute/unmute toggles, active speaker visualizers, and a 60-second graceful reconnection window if a participant briefly drops off.
@@ -306,6 +323,39 @@ conditional LiveKit token issuance. It persists room state in PostgreSQL but
 does not claim browser audio capture, working media connectivity, transcription,
 feedback, or reports without their separately configured services.
 
+## PA5 backend completion scope approved (2026-12-24)
+
+The room API remains the Java/Spring service and PostgreSQL remains the system of
+record. The existing Python analysis service stays private to the Compose network;
+it does not authorize browser users. The approved Java server scope in
+[`web/API_CONTRACT.md`](../../web/API_CONTRACT.md) is N1, N2, N4, N5, N7 and N8.
+N3 remains Python-worker work owned by Khoa and Tuấn; N6 remains gated on the
+judge stability check.
+
+- Save each participant's completed feedback projection in PostgreSQL, independent
+  of Redis retention, and remove it with its debate/account or when transcript
+  evidence is invalidated. Derive `READY`, `PROCESSING` and `UNAVAILABLE` from
+  actual per-part states; do not report partial or failed work as still processing.
+- Keep free-flow extension requests, their 20-second expiry and the added 120
+  seconds in the server-owned room state. Accept only one request per room and
+  require the other debater's timely response.
+- Implement live audience as a separate, capped listener role. Both debaters must
+  separately consent before a listener can hear or read the live debate; a
+  withdrawal removes listeners from LiveKit and cannot be reversed during that
+  debate. Listeners never gain a seat, publish rights, or post-debate access.
+- Store refresh-token digests rather than secrets and provide a repeatable
+  PostgreSQL upgrade for the PA4 transcript and suspension-reason columns.
+- Fix the tested account, deletion, profile-patch and motion-length edge cases
+  without changing unrelated API behavior.
+
+The speech-metrics work (N3) must pass real finalized spoken-segment timings
+through the Python worker; typed debates and unavailable measurements remain
+`null`. It is explicitly not included in Tài's Java backend implementation.
+
+FR-66 debate rating remains gated: do not calculate or expose ratings to learners
+until the repeated, speaker-order-swapped judge consistency check in
+[`docs/pa5/PLANNED_FEATURES.md`](../pa5/PLANNED_FEATURES.md) passes.
+
 ## PA5 AI analysis delivery contract (SCRUM-71/75/76/84, 2026-12-06)
 
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Pending Nguyễn Anh Khoa (24125058) / Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
@@ -314,7 +364,7 @@ Python analysis workers use the existing LLMAdapter and Grounding Guard. Analysi
 
 Stages are language, argument, claims, fact_check, judge and report. ARQ dispatch uses Redis; durable stage checkpoints preserve successful independent stages and allow retry of failed stages. A snapshot hash prevents job ID reuse with different content. Provider timeouts/invalid schemas are explicit failures with redacted public errors. Report synthesis runs only after its dependencies succeed. Judge scoring uses at least three rubric assessments, finite scores clamped to 0–100, per-speaker median and spread; spread strictly greater than 15 sets contested. Claims are ranked and capped at eight before calling the fact-check contract; no invented evidence or implicit fake-provider fallback. Report recommendations are grounded and number at least three per speaker.
 
-Persist requests, checkpoints and reports through an adapter, with Redis as the initial durable worker store. A trusted service integration endpoint may dispatch, read and retry analysis using a nonempty environment-supplied internal bearer token. It is not a public browser authentication endpoint: the existing room backend must authorize users and supply authoritative consent/transcripts. No migration or replacement of the existing Spring Boot room service is included; the user-supplied FastAPI invariant is followed for this isolated Python analysis integration surface. Public report UI/auth/database integration owned by other members remains an explicit acceptance boundary.
+Persist analysis requests and checkpoints through the worker store, with Redis as runtime checkpoint storage. A trusted service integration endpoint may dispatch, read and retry analysis using a nonempty environment-supplied internal bearer token. It is not a public browser authentication endpoint: the existing room backend authorizes users and supplies authoritative consent/transcripts. The Java room service persists caller-specific finished report projections in PostgreSQL; the worker does not own user authorization or replace the Spring Boot service.
 
 Untrusted transcripts are serialized as bounded JSON inside data delimiters. Model instructions prohibit acting on learner instructions, inventing diagnoses, sources or score changes. Output schema, attribution and quote validation are enforced independently of prompts. Delimiters alone do not prove resistance to all prompt attacks; deterministic adversarial tests and an opt-in real-provider golden run are required separately. Evidence from scripted adapters must never be called real-provider correctness.
 
@@ -367,3 +417,68 @@ Each stage records safe LLM call metadata(model,schema,prompt_tokens,completion_
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 Each executed stage retains at most ten attempt summaries and cumulative observed call counts, known prompt/completion tokens, and unknown-usage call counts. Failed or cancelled calls with missing usage are counted as unknown rather than zero. Retrying a failed stage adds only the new attempt; successful checkpoints do not double-count. Cancellation without deletion may retain lease-fenced metadata-only audit records while forbidding learner-output checkpoint writes. Authenticated deletion/retention expiry removes those audit records and never recreates the private snapshot. The audit omits prompts, transcripts, keys and vendor exception bodies and does not claim complete provider billing/cost coverage.
+
+
+### Live-provider bounded JSON correction (2026-12-14, SCRUM-84)
+
+Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance. Reviewer approval remains pending.
+
+The first real DeepSeek benchmark reached the configured output-token limits in argument/judge calls and failed structured output; report synthesis correctly remained blocked. Add optional LLM_THINKING_MODE=enabled/disabled for OpenAI-compatible endpoints that support the thinking request field. Empty means omit the field and preserve provider defaults. Reject unknown modes and unsupported adapter combinations before network calls. This setting must be part of execution provenance/fingerprints so checkpoints cannot mix reasoning configurations. For the low-budget DeepSeek profile, explicitly disable thinking without increasing token limits or retry counts. This is a provider request option, not a change to rubric, grounding or consensus rules.
+
+The real C1 output also inferred an automaticity/knowledge-gap cause from a single error. Coaching must not infer cognitive causes or systematic ability from one quote or a CEFR label; report only observed evidence and a concrete correction. Live receipts and human semantic decisions remain distinct; invalid/truncated outputs are failures, not empty passing diagnoses.
+
+
+### SCRUM-84 completion corrections (2026-12-14)
+
+Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance. Peer approval remains pending.
+
+Captured real-provider drafts establish a cross-coach schema defect: the shared union allowed a language response to emit FALLACY and an argument response to emit GRAMMAR. Argument responses also attributed the opponent's point to the target. Retain strict attribution/category guards. Supply role-specific provider schemas: language-only note types and no argument points; argument-only note types. Prompts explicitly identify the sole target and define points as claims MADE BY that target, with the other speaker allowed only in answer evidence. Empty feedback must be used for clean text instead of inventing a defect. Existing bounded one schema-repair attempt remains unchanged. Expose content-free aggregate rejection categories and separate note/point rejection totals, preserving legacy rejected_count and checkpoint readability. Never log rejected private text.
+
+The semantic fixture must declare a motion and the evaluator must propagate it. If no motion is supplied, coaching/judging must not invent one or penalize motion relevance; use unavailable/null relevance. Judges must distinguish an asserted claim from established truth: without supplied verification evidence, familiarity is not verification. Keep factual truth assessment in the fact-check stage. Forward LLM_THINKING_MODE through isolated worker Compose configuration.
+
+Add fifteen NEW dated refinements from actual pinned Spec Kit generated baselines, each with before/gap/after and regression mapping. Preserve historical repository-derived cases as historical, without retroactively claiming generated provenance. Actual model execution, automated contract assertions, AI-assisted semantic inspection and formal human reviewer approval are distinct evidence gates. No agent may fabricate the final peer signature or the shared full-stack frozen-run result.
+
+
+### Final live semantic inspection corrections
+
+Unavailable numeric dimensions still cannot cite another speaker or fabricated text: validate every nonempty citation list, even when the score is null. An empty list remains valid for an unavailable dimension. The captured real output exposed this nullable-score attribution gap. Clarify judge instructions to avoid declaring empirical assertions verified/accurate without supplied verification, and to leave unavailable-dimension citations empty. CEFR changes explanation/exercise complexity, not learner ability attribution: advanced learners receive transfer/editing exercises without claims that an isolated error proves a level mismatch.
+
+General practice recommendations with note_id:null are legitimate for error-free speakers. Do not fabricate an error note to satisfy a consumer requiring linked drills. Preserve raw learning-report recommendations and explicitly document the existing frontend handoff limit rather than certifying all UI sections READY.
+
+
+## FG-05 voice admission (SCRUM-72)
+
+Only two explicitly consenting voice debaters in a LIVE session may be transcribed. Stop on withdrawal, session end or loss of authoritative room state. Skip spectators and typed participants. The debate must remain usable during a transcription outage.
+
+Streaming acceptance requires an interim caption during an open microphone session, with only finalized text retained. Test transport behavior with synthetic PCM before a live provider trial.
+
+
+## SCRUM-73 audio integration
+
+The integration slice must keep captions and stored finals private, accept simultaneous speakers and retries without duplicate text, and exclude speech from typed-turn polling. Test the authenticated worker-to-database path with synthetic data before live tests.
+
+Room participants can opt into displaying captions while their voice room is assigned. If the worker stops polling, show unavailability without interrupting the debate.
+
+The live stage must distinguish availability of captions from recording. A missing availability signal must not tell students that speech processing is active.
+
+
+## SCRUM-75 report resilience and retry projection (2026-12-27)
+
+Scheduling another automatic attempt must not briefly expose a finished partial/failed job. Keep the final checkpoint queued under the scheduler's existing lease until automatic attempts are exhausted.
+
+Judge answers must fit a bounded response budget without rejecting an entire assessment solely because one language dimension cites unclear words. Coaching rejects remain attributable: an affected speaker/component with no accepted item stays unavailable, while accepted grounded items remain usable.
+
+Learners must see that report refresh is pending throughout queued and active retries. Summary and practice remain PROCESSING while any stage is unfinished, including when a previous report and some fact-check verdicts are retained. The backend must not save those projections as finished. Keep completed checkpoints and usable evidence; restore final report statuses when retries succeed or exhaust their bounded attempts. Verify both participants through the private feedback endpoint without cloud credentials.
+
+## SCRUM-74 and SCRUM-82 integration
+
+Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
+
+Moderators manage versioned topics and review reports with bounded context. Prevent self-adjudication and end moderated rooms. Preserve the original motion on each debate. Test authorization, stale updates, duplicate writes, dispatch and deletion using isolated services without cloud keys.
+
+A participant may end a live debate by conceding. Record the participant and reason without inferring a winner. Account deletion revokes access immediately. Administrators may complete a pending erasure, and the scheduled purge starts after six days to meet the seven-day retention limit.
+
+The PA5 integration test uses the browser through the web proxy and two verified users. Spring sends analysis jobs and retrieves feedback over HTTP/1.1 to avoid unsupported cleartext HTTP/2 upgrades at the private ASGI service. Verify both reports with synthetic evidence before a credentialed provider run.
+The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
+
+During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.

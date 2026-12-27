@@ -22,10 +22,8 @@ In competitive oral debate, participants require crystal-clear, low-latency audi
 
 * **Acceptance Criteria (AC-1.1):** When a participant calls `POST /api/v1/rooms/{id}/token`, the backend verifies the user is a registered participant in room `{id}`.
 * **AC-1.2:** The backend signs a LiveKit Access Token JWT containing:
-  - `identity`: the user's permanent UUID.
-  - `name`: the user's display name.
-  - `room`: the room's unique `invite_code`.
-  - `grants`: `canPublish: true`, `canSubscribe: true`, `canPublishData: true`, `canPublishVideo: false`.
+  - `sub` is the user UUID and `video.room` is the room UUID. Tokens expire after 300 seconds.
+  - `canSubscribe` and `canPublishData` are true. Only VOICE seats get `canPublish`. The grant does not restrict media sources to microphones. The transcription worker independently selects microphones.
 * **AC-1.3:** Response returns `200 OK` with `{ "token": "<jwt>", "url": "wss://livekit.cloud" }`.
 * **AC-1.4:** Non-participants requesting a token receive `403 Forbidden`.
 
@@ -66,7 +64,7 @@ In strict accordance with `AGENTS.md` Section 4.3:
 
 * **Independent Media Tracks:** Audio is **never mixed server-side**. LiveKit forwards separate audio tracks per speaker.
 * **Track-to-Participant Binding:** The Python Audio Worker (`C7`) hooks into `on_track_subscribed(track, publication, participant)`.
-* **Zero Diarization Error:** Because every audio frame carries the track's immutable `participant.identity`, the speaker label for generated transcripts is **100% deterministic** without any probabilistic clustering or acoustic diarization ambiguity.
+* **Attribution boundary.** Track identity identifies the publishing account. A shared microphone or background voice can still capture another person.
 
 ---
 
@@ -76,24 +74,23 @@ In strict accordance with `AGENTS.md` Section 4.3:
 
 | Method | Endpoint | Auth | Success | Errors | Description |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/rooms/{id}/token` | Bearer JWT | `200 OK` | 401, 403, 404 | Generates signed LiveKit WebRTC access token |
-| `GET` | `/api/v1/rooms/{id}/audio-status` | Bearer JWT | `200 OK` | 401, 404 | Checks dual-consent status and participant connection states |
+| `POST` | `/api/v1/rooms/{id}/token` | Bearer JWT | `200 OK` | 401, 403, 404, 409, 503 | Generates signed LiveKit WebRTC access token |
 
 ### 4.2. Token Payload Structure (JWT Claims)
 
 ```json
 {
-  "sub": "user-uuid-123",
+  "sub": "22222222-2222-4222-8222-222222222222",
   "name": "Alex Nguyen",
-  "iss": "debatespeak-api",
+  "iss": "<configured LiveKit key>",
+  "nbf": 1700860500,
   "exp": 1700860800,
   "video": {
-    "room": "DEB-8A3F",
+    "room": "11111111-1111-4111-8111-111111111111",
     "roomJoin": true,
     "canPublish": true,
     "canSubscribe": true,
-    "canPublishData": true,
-    "canPublishSources": ["microphone"]
+    "canPublishData": true
   }
 }
 ```

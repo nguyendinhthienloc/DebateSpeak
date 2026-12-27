@@ -1,12 +1,15 @@
 # DebateSpeak frontend
 
-Responsive frontend using the Cream & Yellow design system. Sign-up and
+Responsive frontend using the design system in `../DESIGN.md`. Sign-up and
 sign-in are API-ready forms using the existing G1 contract. The Spring Boot API
 (`api/authify`, branch `backend-tai`) implements these endpoints. Profile, sign out, active sessions, account deletion and admin
 suspension are API-ready too. Rooms (create, invite, join, agree, the live debate
 stage with LiveKit audio, and wrap up) are built against the room API but wait for
 its backend; see [the room API contract](API_CONTRACT.md). Transcription
 and AI feedback are not built yet.
+
+How it is built and how the audio works: [ARCHITECTURE.md](ARCHITECTURE.md).
+How to review it: [REVIEW.md](REVIEW.md).
 
 ## Run
 
@@ -53,7 +56,9 @@ server rewrites. Browser back/forward, page titles and focus follow navigation.
 | `#/rooms/new` | Create a room |
 | `#/rooms/:id` | One room in every state: invite, agree, live debate, wrap up, closed |
 | `#/join/:code` | Invite dialog over Home |
+| `#/watch/:code` | Listener link dialog over Home |
 | `#/profile` | Profile (real when signed in, sample otherwise) |
+| `#/account/appearance` | Main colour and light or dark mode, kept in this browser (signed in) |
 | `#/account/sessions` | Active sessions (signed in) |
 | `#/account/delete` | Delete account (signed in) |
 | `#/admin/users` | Suspend or reactivate accounts (admins) |
@@ -98,9 +103,12 @@ code. Real email/password changes require the documented backend endpoints.
 
 ## Waiting on the backend
 
-The backend has every auth and account endpoint. The room endpoints are not
-built yet; [API_CONTRACT.md](API_CONTRACT.md) lists each one with its request,
-response and rules.
+The backend on `pa5` has every auth and account endpoint and the rooms core
+(create, join, ready, end, typed turns, LiveKit token). What the frontend calls
+beyond that is in [API_CONTRACT.md](API_CONTRACT.md), "Backend work needed" (N1 to N6),
+which includes listeners and the debate rating. For the AI
+parts (captions, transcript, report, progress), [AI_HANDOFF.md](AI_HANDOFF.md) says
+who sends what and how to check an answer with `npm run check:contract`.
 
 ## Not yet available (FG-01, 2026-11-14)
 

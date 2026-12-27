@@ -170,8 +170,11 @@ def create_app(store=None, enqueue=None, token=None):
         dependencies=[Depends(authorized)],
     )
     async def delete(job_id: str) -> Response:
-        if await app.state.store.cancellation(job_id) is None:
-            await lookup(job_id)
+        try:
+            validate_job_id(job_id)
+        except ValueError:
+            raise HTTPException(422, "invalid_job_id") from None
+        # Also for an unknown job: it may still be on its way here.
         # Marker+deletion are atomic and fence even the current lease holder.
         # Active provider tasks are cancelled by the worker poll within 0.25s.
         await app.state.store.request_cancel(job_id, reason="deleted", delete=True)

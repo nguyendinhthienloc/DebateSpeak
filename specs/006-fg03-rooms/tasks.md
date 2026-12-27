@@ -8,14 +8,14 @@ Jira References: `SCRUM-60` (Backend - Tài), `SCRUM-61` (Frontend - Triết), `
 
 ## 1. Backend Tasks (`api/authify/`) — Owner: Tài (24125078)
 
-- [ ] **T1.1 (Model & Migration):** Define `RoomEntity` and `RoomState` enum (`WAITING`, `READY`, `IN_DEBATE`, `CONCLUDED`, `ABANDONED`). Create Flyway/JPA schema migration for `rooms` table.
+- [ ] **T1.1 (Model & Migration):** Define `RoomEntity` and `RoomState` enum (`LOBBY`, `READY`, `LIVE`, `ENDED`, `CANCELLED`). Create Flyway/JPA schema migration for `rooms` table.
 - [ ] **T1.2 (Invite Code Generator):** Implement secure random 8-character uppercase alphanumeric code generator (e.g., `DEB-XXXX`) with uniqueness retry guard.
 - [ ] **T1.3 (Repository Layer):** Implement `RoomRepository` with `findByInviteCode(String code)` and `findActiveRoomsByUserId(UUID userId)`.
 - [ ] **T1.4 (RoomService Core):**
   - Implement `createRoom(UUID userId, UUID topicId, Stance stance)`.
   - Implement `joinRoom(UUID userId, String inviteCode)` with 409 Conflict check when room is full.
   - Implement `toggleReady(UUID roomId, UUID userId)`.
-- [ ] **T1.5 (REST Controller):** Expose endpoints in `RoomController` (`POST /api/v1/rooms`, `POST /api/v1/rooms/join`, `POST /api/v1/rooms/{id}/ready`, `GET /api/v1/rooms/{id}`).
+- [ ] **T1.5 (REST Controller):** Expose endpoints in `RoomController` (`POST /api/v1/rooms`, `POST /api/v1/rooms/join`, `PUT and DELETE /api/v1/rooms/{id}/ready`, `GET /api/v1/rooms/{id}`).
 - [ ] **T1.6 (Unit Tests):** Author JUnit tests covering room creation, 409 full room rejection, and mutual readiness transitions.
 
 ---

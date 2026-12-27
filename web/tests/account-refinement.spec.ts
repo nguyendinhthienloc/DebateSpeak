@@ -1,18 +1,24 @@
 import { expect, test } from '@playwright/test';
 
+// Nobody is signed in: without an answer the app keeps asking the server.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', route => route.fulfill({ status: 401, json: {} }));
+});
+
 test('password visibility stays inside the input group and keeps the value and label', async ({ page }) => {
   for (const route of ['/sign-in', '/register']) {
     await page.goto(`/#${route}`);
     const input = page.getByLabel('Password', { exact: true });
     const button = page.getByRole('button', { name: 'Show password', exact: true });
     await input.fill('example-only-password');
-    // Measure after the page entrance motion settles.
-    await page.locator('main').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    const field = await input.boundingBox();
-    const action = await button.boundingBox();
-    expect(field!.x + field!.width).toBeLessThanOrEqual(action!.x + 1);
-    expect(Math.abs(field!.y + field!.height / 2 - action!.y - action!.height / 2)).toBeLessThan(2);
-    expect(action!.height).toBeGreaterThanOrEqual(44);
+    // Both in one frame: the plate may still be moving in, and it moves them together.
+    const [field, action] = await page.locator('.field-control').evaluate(group => [...group.querySelectorAll('input, button')].map(item => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    expect(field.x + field.width).toBeLessThanOrEqual(action.x + 1);
+    expect(Math.abs(field.y + field.height / 2 - action.y - action.height / 2)).toBeLessThan(2);
+    expect(action.height).toBeGreaterThanOrEqual(44);
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(input).toHaveAttribute('type', 'text');
@@ -91,6 +97,8 @@ test('display face loads locally for headings with Vietnamese coverage', async (
   const fonts: string[] = [];
   page.on('request', request => { if (request.resourceType() === 'font') fonts.push(request.url()); });
   await page.goto('/#/profile');
+  // The page takes the place of the session check once the server has answered.
+  await expect(page.getByText('Sample profile', { exact: true })).toBeVisible();
   const h1 = page.locator('h1');
   expect(await h1.evaluate(element => getComputedStyle(element).fontFamily)).toContain('Archivo');
   expect(await h1.evaluate(element => getComputedStyle(element).fontWeight)).toBe('800');

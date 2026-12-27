@@ -78,7 +78,7 @@ Response shapes the frontend validates are the type guards in
 | `VITE_API_BASE_URL` | repo-root `.env`, read by `web/` | e.g. `http://localhost:8000/api/v1`. Restart Vite after changing it. |
 | `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | API environment | JDBC URL, e.g. `jdbc:postgresql://localhost:5432/debatespeak` to match `docker-compose.yml`. |
 | `FRONTEND_URL` | API environment | Exact web origin for CORS and the Origin check; default `http://localhost:5173`. |
-| `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_SECONDS` | API environment | Must not be committed. Architecture says 15-minute access tokens. |
+| `JWT_SECRET` or `APP_JWT_SECRET`, `ACCESS_TOKEN_EXPIRE_SECONDS` | API environment | Must not be committed. `JWT_SECRET` is used first. The API does not start without a key of at least 32 characters. Architecture says 15-minute access tokens. |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | API environment | SMTP sender for codes. Must not be committed. |
 
 ## 3. Tokens and sessions
@@ -99,8 +99,13 @@ Response shapes the frontend validates are the type guards in
   not use 401 for "wrong password" on signed-in endpoints (see delete account).
 - **Rotation:** each refresh consumes the old token and issues a new one
   (`auth_refresh_tokens`, SOFTWARE_ARCHITECTURE_SPEC §13). Allow a short reuse
-  grace window (about 10 s) before treating reuse as theft. Two tabs reloading
-  together will otherwise revoke the family and sign the user out.
+  grace window (30 s) before treating reuse as theft. Two tabs reloading
+  together will otherwise revoke the family and sign the user out. The frontend
+  gives up on a refresh after 15 s and asks again 5 s later, so 10 s was too
+  short. The price: a stolen refresh token can be reused for 20 s longer.
+- **Password reset** ends every session of the account. Access tokens issued
+  before it get 401. Tokens carry whole seconds, so one from the same second
+  still works until it expires.
 - **CSRF:** cookie-authenticated endpoints (`/auth/refresh`, `/auth/logout`)
   must reject requests without `X-DebateSpeak-Client: web` or from an
   unexpected `Origin`.
@@ -230,7 +235,7 @@ Special bodies the UI reads:
 
 | Table | Columns |
 | --- | --- |
-| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at |
+| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at, password_reset_at (empty until the first reset) |
 | `auth_sessions` | family_id, user_id, current_token, previous_token, rotated_at, device, created_at, last_used_at, expires_at, revoked |
 | `auth_codes` | id, email, purpose (`verify` or `reset`), code_hash, expires_at, consumed_at |
 | `account_suspensions` | id, user_id, admin_id, reason, created_at, lifted_at |

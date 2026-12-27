@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
@@ -19,10 +20,13 @@ public class JwtService {
     private final long expirationSeconds;
 
     public JwtService(
-            @Value("${JWT_SECRET:default-dev-secret-key-at-least-32-bytes-long!}") String secret,
+            @Value("${JWT_SECRET:${APP_JWT_SECRET:}}") String secret,
             @Value("${ACCESS_TOKEN_EXPIRE_SECONDS:900}") long expirationSeconds
     ) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < 32)
+            throw new IllegalStateException("Set JWT_SECRET (or APP_JWT_SECRET) to a random value of at least 32 characters");
+        this.key = Keys.hmacShaKeyFor(bytes);
         this.expirationSeconds = expirationSeconds;
     }
 
@@ -51,7 +55,24 @@ public class JwtService {
         }
     }
 
+    /** When a valid token was issued, in whole seconds. */
+    public Instant extractIssuedAt(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getIssuedAt().toInstant();
+    }
+
     public long getExpirationSeconds() {
         return expirationSeconds;
+    }
+
+    public String deriveRefreshSecret(UUID familyId, String previousSecret, Instant rotatedAt) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(key);
+            String value = "refresh-v1:" + familyId + ":" + rotatedAt.toEpochMilli() + ":" + previousSecret;
+            return Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException exception) {
+            throw new IllegalStateException("Could not rotate refresh token", exception);
+        }
     }
 }

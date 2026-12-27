@@ -5,11 +5,14 @@ import json
 from collections import Counter
 
 import pytest
+from arq import Retry
 from pydantic import ValidationError
 
 from workers.analysis.models import AnalysisRequest
 from workers.analysis.pipeline import STAGES, AnalysisPipeline
+from workers.analysis.projection import project_feedback
 from workers.analysis.store import MemoryStore
+from workers.analysis.worker import analyze_debate
 
 
 def request_data():
@@ -110,6 +113,42 @@ async def test_failed_stage_preserves_independent_success_and_retry_only_failed_
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "job_try, status, part",
+    [(1, "queued", "PROCESSING"), (3, "partial", "UNAVAILABLE")],
+)
+async def test_report_is_not_finished_while_an_automatic_retry_is_waiting(
+    job_try, status, part
+):
+    saved_statuses = []
+
+    class ObservedStore(MemoryStore):
+        async def save(self, job_id, record):
+            saved_statuses.append(record["status"])
+            await super().save(job_id, record)
+
+    pipeline = FaultInjectedPipeline(failures={"judge": 1}, store=ObservedStore())
+    await pipeline.submit("waiting-job", valid_request())
+    try:
+        await analyze_debate({"pipeline": pipeline, "job_try": job_try}, "waiting-job")
+        retried = False
+    except Retry:
+        retried = True
+    record = await pipeline.store.get("waiting-job")
+    assert retried == (job_try == 1)
+    assert record["status"] == status
+    if retried:
+        assert not {"partial", "failed"}.intersection(saved_statuses)
+    else:
+        assert saved_statuses[-1] == "partial"
+    for name in ("language", "argument"):  # Fake outputs are not real coach reports.
+        record["stages"][name]["status"] = "failed"
+    record["stages"]["fact_check"]["status"] = "failed"
+    record["stages"]["judge"]["status"] = "failed"
+    assert project_feedback(record, "learner-a")["summary"] == {"status": part}
+
+
+@pytest.mark.asyncio
 async def test_provider_exception_text_is_not_exposed_or_saved():
     pipeline = FaultInjectedPipeline(failures={"judge": 1})
     await pipeline.submit("redacted-job", valid_request())
@@ -146,6 +185,106 @@ async def test_partial_output_cannot_be_promoted_to_successful_final_report(
     assert result["stages"]["language"]["status"] == "partial"
     assert result["stages"]["report"]["status"] == "blocked"
     assert pipeline.calls["report"] == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "rejected_speaker, expected",
+    [("learner-a", "succeeded"), ("learner-b", "partial")],
+)
+async def test_rejected_notes_only_hide_a_speaker_with_no_accepted_note(
+    rejected_speaker, expected
+):
+    output = coach_output(accepted=["learner-a"], rejected=[rejected_speaker])
+    pipeline = FaultInjectedPipeline(outputs={"language": output})
+    await pipeline.submit("rejected-job", valid_request())
+    result = await pipeline.run("rejected-job")
+    assert result["stages"]["language"]["status"] == expected
+    assert pipeline.calls["report"] == 1
+
+
+def coach_output(accepted=(), rejected=(), **changes):
+    return {
+        "feedback": [{"speaker_id": speaker} for speaker in accepted],
+        "rejected_count": len(rejected),
+        "rejections": [
+            {"component": "feedback", "expected_speaker_id": speaker}
+            for speaker in rejected
+        ],
+        **changes,
+    }
+
+
+ONE_LOST = coach_output(accepted=["learner-a"], rejected=["learner-b"])
+BOTH_LOST = coach_output(rejected=["learner-a", "learner-b"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("output", [BOTH_LOST, {**ONE_LOST, "truncated_count": 1}])
+async def test_a_coach_with_nobody_left_or_a_cut_transcript_still_blocks(output):
+    pipeline = FaultInjectedPipeline(outputs={"argument": output})
+    await pipeline.submit("blocked-job", valid_request())
+    result = await pipeline.run("blocked-job")
+    assert result["stages"]["argument"]["status"] == "partial"
+    assert result["stages"]["report"]["status"] == "blocked"
+
+
+@pytest.mark.asyncio
+async def test_a_retry_that_finds_the_lost_notes_writes_the_report_again():
+    pipeline = FaultInjectedPipeline(outputs={"language": ONE_LOST})
+    await pipeline.submit("found-job", valid_request())
+    await pipeline.run("found-job")
+    both = coach_output(accepted=["learner-a", "learner-b"])
+    pipeline.outputs["language"] = both
+    result = await pipeline.run("found-job", retry=True)
+    assert result["status"] == "completed"
+    assert result["stages"]["language"]["output"] == both
+    assert pipeline.calls["report"] == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("retry", ["both lost", "error"])
+async def test_a_worse_retry_keeps_the_part_that_was_good(retry):
+    pipeline = FaultInjectedPipeline(outputs={"language": ONE_LOST})
+    await pipeline.submit("worse-job", valid_request())
+    first = await pipeline.run("worse-job")
+    pipeline.outputs["language"] = BOTH_LOST
+    if retry == "error":
+        pipeline.failures["language"] = 99
+    result = await pipeline.run("worse-job", retry=True)
+    assert result["stages"]["language"]["status"] == "partial"
+    assert result["stages"]["language"]["output"] == ONE_LOST
+    assert result["stages"]["report"]["output"] == first["stages"]["report"]["output"]
+    assert pipeline.calls["report"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_retry_that_loses_the_other_speaker_keeps_both():
+    pipeline = FaultInjectedPipeline(outputs={"language": ONE_LOST})
+    await pipeline.submit("swapped-job", valid_request())
+    await pipeline.run("swapped-job")
+    pipeline.outputs["language"] = coach_output(
+        accepted=["learner-b"], rejected=["learner-a"]
+    )
+    result = await pipeline.run("swapped-job", retry=True)
+    output = result["stages"]["language"]["output"]
+    assert sorted(i["speaker_id"] for i in output["feedback"]) == [
+        "learner-a",
+        "learner-b",
+    ]
+    assert output["rejected_count"] == 0
+    assert result["status"] == "completed"
+    assert pipeline.calls["report"] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_claim_blocks_neither_the_check_nor_the_report():
+    pipeline = FaultInjectedPipeline(
+        outputs={"claims": {"claims": [], "rejected_count": 1}}
+    )
+    await pipeline.submit("claims-job", valid_request())
+    result = await pipeline.run("claims-job")
+    assert result["status"] == "completed"
 
 
 @pytest.mark.asyncio

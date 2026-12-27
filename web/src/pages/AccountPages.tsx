@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { ActionLink, Choices, Field, Note, PageHeading, StepIndicator } from '../components/ui';
 import type { FormEvent } from 'react';
 import { AuthApiError, getProfile, login, register, updateProfile } from '../auth/api';
-import { cefrLevels, type CefrLevel, type ProfileResponse, type TokenResponse, type UserResponse } from '../auth/contracts';
+import { cefrLevels, type CefrLevel, type ProfileResponse, type ProfileUpdate, type TokenResponse, type UserResponse } from '../auth/contracts';
 import { updateSessionUser, useSession } from '../auth/session';
 import { useAuthForm } from '../auth/useAuthForm';
 import { validateCredentials, validateProfile, validateRegistration } from '../auth/validation';
 import { Podium } from '../components/AuthStage';
+import { ProfileHistory } from './DebateHistory';
 import { LevelGuide } from './LevelGuide';
-import { AccountNav } from '../components/AccountNav';
+import { AccountShell } from '../components/AccountNav';
+import { ratingOf, suggestedLevel } from '../rooms/rating';
 import './account.css';
 
 const levels = cefrLevels;
@@ -149,14 +151,17 @@ export function RegisterPage({ onRegistered }: { onRegistered: (user: UserRespon
   </Podium>;
 }
 
-export function ProfilePage({ onSignOut }: { onSignOut: () => void }) {
+export function ProfilePage({ atHistory, onSignOut }: { atHistory: boolean; onSignOut: () => void }) {
   const { session } = useSession();
-  return session ? <SignedInProfile key={session.user.id} onSignOut={onSignOut} /> : <SampleProfile />;
+  if (!session) return <SampleProfile />;
+  return atHistory
+    ? <AccountShell current="/profile/history" onSignOut={onSignOut}><div className="account-page account-form"><ProfileHistory /></div></AccountShell>
+    : <SignedInProfile key={session.user.id} onSignOut={onSignOut} />;
 }
 
 function SampleProfile() {
   const [level, setLevel] = useState('B1');
-  return <div className="account-page profile-page account-form">
+  return <div className="account-page account-form">
     <PageHeading title="Your profile" />
     <div className="account-profile-notice"><span className="account-status">Sample profile</span><p className="small muted">Try the fields below. Your changes stay on this screen and are not saved.</p></div>
     <div className="account-fields">
@@ -175,6 +180,7 @@ function SampleProfile() {
   </div>;
 }
 
+/** The saved profile on a card; the form opens in the card and closes on Save changes or Cancel. */
 function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
   const [profile, setProfile] = useState<ProfileResponse>();
   const [loadError, setLoadError] = useState('');
@@ -184,51 +190,103 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
   const [goals, setGoals] = useState('');
   const [level, setLevel] = useState<CefrLevel>('B1');
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const edit = useRef<HTMLButtonElement>(null);
+  // Focus follows the form only after the learner opened or closed it.
+  const toggled = useRef(false);
   const { form, pending, errors, message, validate, run } = useAuthForm();
   const { session } = useSession();
+
+  function fill(value: ProfileResponse) {
+    setDisplayName(value.display_name);
+    setNativeLanguage(value.native_language ?? '');
+    setGoals(value.goals.join('\n'));
+    setLevel(value.cefr_level);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     setLoadError('');
     getProfile(controller.signal).then(value => {
       setProfile(value);
-      setDisplayName(value.display_name);
-      setNativeLanguage(value.native_language ?? '');
-      setGoals(value.goals.join('\n'));
-      setLevel(value.cefr_level);
+      fill(value);
     }, error => {
       if (!controller.signal.aborted) setLoadError(error instanceof AuthApiError ? error.message : 'Could not load your profile.');
     });
     return () => controller.abort();
   }, [reload]);
 
+  useEffect(() => {
+    if (!toggled.current) return;
+    if (editing) form.current?.querySelector<HTMLElement>('input')?.focus();
+    else edit.current?.focus();
+  }, [editing, form]);
+
+  function open() {
+    setSaved(false);
+    toggled.current = true;
+    setEditing(true);
+  }
+
+  function cancel() {
+    if (profile) fill(profile);
+    validate({});
+    setEditing(false);
+  }
+
+  function save(input: ProfileUpdate) {
+    setSaved(false);
+    void run(signal => updateProfile(input, signal), value => {
+      setProfile(value);
+      fill(value);
+      // A profile response may omit role; keep the one from sign-in.
+      updateSessionUser({ ...value, role: value.role ?? session?.user.role });
+      setSaved(true);
+      setEditing(false);
+    });
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = {
       display_name: displayName.trim(),
-      native_language: nativeLanguage.trim() || null,
+      native_language: nativeLanguage.trim(), // empty text clears it; the server ignores null
       goals: goals.split('\n').map(goal => goal.trim()).filter(Boolean),
       cefr_level: level,
     };
-    setSaved(false);
-    if (validate(validateProfile(input))) {
-      void run(signal => updateProfile(input, signal), value => {
-        setProfile(value);
-        // A profile response may omit role; keep the one from sign-in.
-        updateSessionUser({ ...value, role: value.role ?? session?.user.role });
-        setSaved(true);
-      });
-    }
+    if (validate(validateProfile(input))) save(input);
   }
 
-  return <form ref={form} className="account-page profile-page account-form" noValidate onSubmit={submit} aria-busy={pending || !profile}>
+  const rating = profile && ratingOf(profile);
+  const suggested = profile && suggestedLevel(profile);
+
+  return <AccountShell current="/profile" onSignOut={onSignOut}><div className="account-page account-form" aria-busy={pending || !profile}>
     <PageHeading title="Your profile" />
     {loadError && <div className="note note-error" role="alert"><p className="small field-error">{loadError}</p>
       <button type="button" className="action action-text" onClick={() => setReload(reload + 1)}>Try again</button></div>}
     {!profile && !loadError && <p role="status" className="small muted">Loading your profile…</p>}
-    {profile && <>
-      <p className="small muted">Signed in as {profile.email}</p>
+    {profile && !editing && <>
       {saved && <div role="status"><Note title="Profile saved" tone="success">Your changes are saved.</Note></div>}
+      <section className="profile-card" aria-label="Your details">
+        <div className="profile-card-head">
+          <div><p className="profile-name">{profile.display_name}</p><p className="small muted">{profile.email}</p></div>
+          <p className="profile-level"><span className="sr-only">English level </span>{profile.cefr_level}{rating !== undefined && ` · Rating ${rating}`}</p>
+        </div>
+        <dl className="profile-facts">
+          <div><dt>Native language</dt><dd>{profile.native_language || 'Not set'}</dd></div>
+          <div><dt>Learning goals</dt><dd>{profile.goals.length
+            ? <ul>{profile.goals.map((goal, index) => <li key={index}>{goal}</li>)}</ul> : 'None yet'}</dd></div>
+        </dl>
+        <p className="small muted">Level is self-assessed.{rating !== undefined && ' Only you can see your rating. It moves with the AI judges’ scores in rated debates and is not a certificate.'}</p>
+        {suggested && <div className="profile-suggestion">
+          <p>Your last rated debates reached the scores set for {suggested}. Your level is still your choice.</p>
+          <button type="button" className="action action-secondary profile-edit" disabled={pending} onClick={() => save({ cefr_level: suggested, native_language: profile.native_language })}>Change my level to {suggested}</button>
+          <FormError message={message} />
+        </div>}
+        <button ref={edit} type="button" className="action action-secondary profile-edit" onClick={open}>Edit profile</button>
+      </section>
+    </>}
+    {profile && editing && <form ref={form} className="profile-card" aria-label="Edit profile" noValidate onSubmit={submit}>
       <FormError message={message} />
       <div className="account-fields">
         <Field name="display_name" label="Display name" autoComplete="nickname" value={displayName}
@@ -246,10 +304,10 @@ function SignedInProfile({ onSignOut }: { onSignOut: () => void }) {
         </div>
         <p className="small muted">Level is self-assessed. Email and role can't be changed here.</p>
       </div>
-      <div className="account-save">
+      <div className="profile-actions">
+        <button type="button" className="action action-secondary" disabled={pending} onClick={cancel}>Cancel</button>
         <button type="submit" className="action action-primary" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button>
       </div>
-    </>}
-    <AccountNav current="/profile" onSignOut={onSignOut} />
-  </form>;
+    </form>}
+  </div></AccountShell>;
 }

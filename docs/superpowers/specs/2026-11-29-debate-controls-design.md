@@ -1,7 +1,7 @@
 # Debate controls — design
 
 Date: 2026-11-29. Ticket: SCRUM-xx (no Jira ID yet). Branch: `feature/SCRUM-xx-debate-features` from `pa4`.
-Status: **mixed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) and §4 (Extend time) built in the frontend, backend support for §4 and §5 approved on 2026-12-24, the rest not built.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
+Status: **proposed; §1 (speaking indicator) built on this branch, §2 and §3 (turn mute, Point of information) built on `feature/SCRUM-xx-turn-mute-poi`, §5 (Concede) built in the frontend on `feature/SCRUM-xx-concede`, §4 (Extend time) built in the frontend on `feature/SCRUM-xx-extend-time`, §7 (history) built in the frontend on `feature/SCRUM-xx-debate-history`, §6 (reports) built in the frontend on `feature/SCRUM-xx-report-problem`.** Target: PA5 (Build 4) unless the team pulls part of it into PA4.
 Mode: Operate, on the live debate stage. Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 Covers six additions requested by the user on 2026-11-29: a speaking indicator, soft turn muting in timed turns, Point of information, Extend time, Concede, Report partner, and debate history on Profile.
@@ -76,7 +76,7 @@ Added 2026-12-03, before the build:
 - **Request:** an **Ask for 2 more minutes** item in the End debate dialog (so the dock does not grow). Once per debate, and not in the last 15 seconds.
 - **Partner sees:** a card above the dock, "Linh asks for 2 more minutes", **Accept** / **Not now**. Expires after 20 seconds as Not now. No pressure wording.
 - **Accepted:** the server moves `ends_at` by 120 seconds; both clocks follow the next snapshot. The status reads "2 minutes added".
-- **Server:** needed, because the clock is server-owned. See API below.
+- **Server:** needed, because the clock is server-owned. Backend implementation and endpoint regression tests are in `api/authify`; see API below and N4 in `web/API_CONTRACT.md`.
 
 Added 2026-12-03, before the build:
 
@@ -104,25 +104,44 @@ Already specified as UC-03-08 (learner) and UC-03-09 (moderator). Placement on t
 - **Form:** reason (Insults or harassment / Hate speech / Sexual content / Something else), an optional note (500 characters), and a checkbox **Also end the debate now**. Send shows "Report sent. A moderator will review it." The reported person is not told.
 - **Moderator:** `#/admin/reports` list and detail, reusing the Manage accounts layout. Actions: dismiss, or suspend through the existing flow (UC-01-08).
 
+Added 2026-12-03, before the build:
+
+- **Never a dead button:** Report a problem shows only when the snapshot has `can_report: true`. Someone being harassed must not press it and learn that the server has no reports.
+- **The form is not a wall:** it sits where audio settings sits, never blocks the stage, and takes no outside click as Cancel. On phones it covers the dock, so it carries its own **End debate** button. Cancel and End debate discard the unsent report (UC-03-08 A1).
+- **If the other person ends the debate first,** the half-written report continues on the wrap-up.
+- **Also end the debate now** sends the report, then ends the debate as a normal End. The partner reads "Linh ended the debate.", nothing about a report. If the report fails, nothing is ended and the words stay: "Your report was not sent. Try again, or end the debate first and report it afterwards."
+- **Optional transcript reference** (UC-03-08 step 2) waits for the transcript view (plan step 10).
+- **Moderator outcomes:** dismiss, **end the debate** (FR-17 and UC-03-09 require closing rooms; the first version of this section missed it), or suspend. Each needs a recorded reason; the last two ask again. Leaving a report alone keeps it open.
+- **Neutral notice:** a closed debate reads "A moderator ended the debate." for both people, with no reason and no name. The history row reads "Ended by a moderator".
+- **Least access:** the queue lists no notes and no transcript. Opening one report loads its note and at most the last 10 transcript lines before it. Accounts are shown by display name, not email.
+- **No self-judging:** an administrator who took part in the debate cannot decide the report (same rule as UC-01-08 E3).
+
 ### 7. Debate history on Profile
 
 - **Profile:** below the form and links pane, a full-width **Debate history** section: one row per debate with motion, partner, date, length, how it ended, and report status (Ready, Processing, Not available). Newest first, 20 per page.
-- **Home:** "Recent debates" keeps the latest three rows and a **See all** link to `#/profile#history`.
+- **Home:** "Recent debates" keeps the latest three rows and a **See all** link to `#/profile/history`, which is Profile opened at the history section *(corrected 2026-12-03: the app uses hash routes, so a second # cannot work)*.
 - **Empty:** a dashed placeholder like the open seat: "No debates yet. Your first one will appear here."
 - **Rules:** no wins, losses, streaks or scores in the list. A conceded debate shows "Conceded" as how it ended, nothing more.
 
-## API changes
+Added 2026-12-03, before the build:
 
-Full rows are in `web/API_CONTRACT.md`. Backend implementation of Concede
-(FR-64) and Extend time (FR-63) was approved on 2026-12-24. Other API changes in
-that contract remain proposed. Summary:
+- **Only finished debates** (`ENDED`). Rooms cancelled before the start are not debates.
+- **More rows:** a **Show more** button adds the next 20 and moves focus to the first new row. If it fails, the rows stay and the button can be pressed again.
+- **Failure:** "Your debates could not be loaded." with **Try again** (UC-10-02 E2).
+- **Empty on Profile** adds a **Set up room** link (UC-10-02 A1); on Home the doors are already above it.
+- **Backend without history (404):** Home keeps today's "Your past debates will appear here in a later release." and Profile shows no section, so the frontend can merge first.
+- **Rows do not open anything yet.** The transcript and the report are steps 10 and 11 of the plan, so FR-50 is only half met until then.
+
+## API changes (proposed; backend owner Tài)
+
+Full rows go in `web/API_CONTRACT.md` under "Proposed". Summary:
 
 | Change | Endpoint | Notes |
 |---|---|---|
 | Concede | `POST /rooms/{id}/end` with `{"reason":"CONCEDED"}` | New `end_reason` value; `ended_by` set |
 | Extend time | `POST /rooms/{id}/extension` `{"action":"REQUEST"\|"ACCEPT"\|"DECLINE"}` | Snapshot gains `extension: {requested_by, status, expires_at}`; once per room |
-| Report | `POST /rooms/{id}/reports` | UC-03-08 |
-| Moderator queue | `GET /admin/reports`, `POST /admin/reports/{id}/resolve` | UC-03-09 |
+| Report | `POST /rooms/{id}/reports`; snapshot gains `can_report` | UC-03-08 |
+| Moderator queue | `GET /admin/reports`, `GET /admin/reports/{id}`, `POST /admin/reports/{id}/resolve`; new `end_reason` `MODERATED` | UC-03-09 |
 | History | `GET /me/debates?page=` | FR-50 |
 
 Soft turn mute, the speaking indicator and Point of information need no server change.

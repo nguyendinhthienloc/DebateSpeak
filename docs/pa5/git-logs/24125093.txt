@@ -1,0 +1,239 @@
+Nguyễn Đình Thiên Lộc (24125093) | DevOps & QA / Fact-Checking Lead
+DebateSpeak | 2026-12-24 | 232 commits by Git author, including merges
+Local snapshot of branches, remote-tracking branches and tags. Stashes excluded.
+git log --branches --remotes --tags --date-order --format=%H%x09%aI%x09%an%x09%s
+Authors: Nguyễn Đình Thiên Lộc
+
+Commit	Author date	Git author	Subject
+3fcb7107ab70732cec358477e5aaf82325308ae1	2026-12-24T10:22:28+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-88): add PA5 AI usage template for each member
+0414ff7940c274e42452428c688afdc2b0994150	2026-12-15T01:04:55+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #114 from nguyendinhthienloc/feature/SCRUM-99-seat-check-first
+d1dfe99fffb2142c64e08c6a91df131bac47ddfa	2026-12-15T01:04:33+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #96 from nguyendinhthienloc/feature/SCRUM-80-backend-access-tests
+6a29854337593ebda6ad636ea241ed98fda00947	2026-12-15T01:04:27+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #94 from nguyendinhthienloc/feature/SCRUM-77-fact-check-pipeline
+91ed92e4f9bc1861fdccbd3fa8579472f60e918f	2026-12-15T01:04:21+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #92 from nguyendinhthienloc/feature/SCRUM-69-ci-overhaul
+cd172378232d8e633e9078c7396fb08fdd44b185	2026-12-15T01:04:15+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #89 from nguyendinhthienloc/feature/SCRUM-69-pa5-scaffold
+5990493fc068be48dd69a308c9e64a669feb63f6	2026-12-15T01:04:09+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #88 from nguyendinhthienloc/feature/SCRUM-69-remove-pa3-prototypes
+138031a8e835a9eb13d492b7874a6a90b2bbfb12	2026-12-15T01:03:49+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-69): merge pa5 into dev and main through pull requests
+25d3f3deeef7308e4ffe05b916bfab62ee74bf8d	2026-12-15T01:03:43+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-69): say the full-profile worker is health-only
+a4580037af580fbc2c4febc415a8237dfe08cb02	2026-12-15T00:57:43+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/pa5' into tmp-77
+dfa4877d513fbc591bf191f294018d07f4e3628f	2026-12-15T00:57:23+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/pa5' into tmp-SCRUM-69-pa5-scaffold
+0bedf64e0dd75388f9be7a10334a90781125a271	2026-12-08T22:48:04+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #113 from nguyendinhthienloc/feature/SCRUM-91-pa5-checklist
+6f29543bd25b579df32a89181a143aafb92d3751	2026-12-08T22:33:02+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #101 from nguyendinhthienloc/feature/SCRUM-xx-extend-time
+dc7e7daae20f378e9de7209687d9f8b3a116a0e6	2026-12-08T22:32:53+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #100 from nguyendinhthienloc/feature/SCRUM-xx-concede
+0614aacbbf5d6b2d301c60deb63a6b8081b7f071	2026-12-08T22:32:42+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #99 from nguyendinhthienloc/feature/SCRUM-xx-turn-mute-poi
+a4c60a2608df29141bbea94022cfc7cbac6b88d3	2026-12-08T22:32:32+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #98 from nguyendinhthienloc/feature/SCRUM-xx-debate-features
+5d070e026935fbf6a9c4532229932f753fe11e8b	2026-12-08T22:20:51+07:00	Nguyễn Đình Thiên Lộc	fix(api): check the seat before the room state in ready and unready (BUG-01)
+60ebd14127f02dbb42f8602bff176fc309f5a91c	2026-12-08T22:16:31+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): sprint checklist and member TODO files
+c340ba3adc4717b535c5cebbedd233973f688ff1	2026-12-04T09:14:01+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): weekly report and sprint planning draft
+e7ab71f1d68e7de23b882e23ed05b764ff18c879	2026-12-04T09:12:53+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): link BUG-01 to SCRUM-99
+23f113cd6df54837faf544c5404adeaf0018c6f4	2026-12-04T09:12:21+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): BUG-01 also affects unready()
+2a58d35fdc8cf4c507c5422168f1741edcf8812d	2026-12-04T09:12:03+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): first results and BUG-01 in the test and bug reports
+0de4be357a5c897145a965aec1136c9567b8219c	2026-12-04T09:11:38+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): record first execution of Lộc's cases; TC-SEC-03 fails (BUG-01)
+aa9e5d1f81a0ed009f2e545ef0d6364045414b39	2026-12-04T09:10:42+07:00	Nguyễn Đình Thiên Lộc	test(api): access-control tests for rooms, tokens, admin and sessions
+042ec5e324f233a92991484803f4287ea5d59849	2026-12-04T02:54:43+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): test execution report and bug report skeletons with CI baseline
+259147598c9f1742ab5a05c6852f64b38b551b5e	2026-12-04T02:46:04+07:00	Nguyễn Đình Thiên Lộc	feat(workers): SCRUM-77 fact-check stage with Tavily, Gemini and offline fakes
+0dee20004767005753474702ff9a259134bcf45a	2026-12-04T02:40:58+07:00	Nguyễn Đình Thiên Lộc	docs: SCRUM-77 fact-check stage contract
+6fb7fc8b1c467a30bef0eff7ce04efd85ecbf53e	2026-12-04T02:38:07+07:00	Nguyễn Đình Thiên Lộc	feat(web): fact-check panel on the wrap-up screen
+0c869e040f296eccee5dce694d226a4b11cdb739	2026-12-04T02:37:11+07:00	Nguyễn Đình Thiên Lộc	ci: keep existing jobs, add Playwright E2E job
+9e0a83c6f3f7ce8daae52cf6d6580bfa0dd7cacf	2026-12-04T02:35:51+07:00	Nguyễn Đình Thiên Lộc	docs: how to run the compose full profile
+95e1b27c054580b4de20c90f72fc2705e89b19ca	2026-12-04T02:35:31+07:00	Nguyễn Đình Thiên Lộc	compose: add Python worker to the full profile
+4d54cadbab46d396fa9a760d902b4d005d3e3efe	2026-12-04T02:35:31+07:00	Nguyễn Đình Thiên Lộc	ci: split into backend, python, web and compose jobs
+ec7d6d1e29843a79d1fd0376c4bec3c4046c2404	2026-12-04T02:31:48+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): reflective report draft, sections 1-4
+abe04fd5dfd12915f7749970d9c299951f51972c	2026-12-04T02:29:04+07:00	Nguyễn Đình Thiên Lộc	feat(api): FG-08 fact-check endpoint with Tavily, Gemini and offline fake
+b7108ef08b544b4d7bddd18b136522b836c46f38	2026-12-04T02:25:21+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): test plan and FG-08 / access-control test cases
+1d88dc5e5811ad3d64d8111f117c0abf5cb92bdc	2026-12-04T02:22:56+07:00	Nguyễn Đình Thiên Lộc	docs(pa5): sprint 5 README, checklist and member TODOs
+834a0ce02a1c402754927aedb2ca1e07d8fe7f98	2026-12-04T02:21:36+07:00	Nguyễn Đình Thiên Lộc	docs: FG-08 fact-check spec and API contract
+ae7b3123f7d21fd834ac0cb2ed13bcfb19f182c9	2026-12-03T15:08:00+07:00	Nguyễn Đình Thiên Lộc	chore: remove old FG-01 copy in docs/pa3/prototypes
+1c813571631382ea88ed8e0f99a3752db9a3236d	2026-12-02T22:51:09+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #87 from nguyendinhthienloc/pa4
+d8eb0be4b96af7513ab721c5f5c6885ab9485d33	2026-11-28T17:29:46+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #85 from nguyendinhthienloc/docs/pa4-sync-context-ai-deploy
+e6133f40765be0083947bdef9f6069dfa818d0fc	2026-11-28T17:28:03+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): update C4 Context, AI Usage Log, and Deployment Diagram
+87837e06021148166de99f920a62f423e75f34fa	2026-11-28T17:26:17+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #84 from nguyendinhthienloc/chore/ci-springboot-and-docker
+00956c17f69e282ce7076b3301b90184da329646	2026-11-28T17:15:53+07:00	Nguyễn Đình Thiên Lộc	fix(authify): resolve circular LiveKit property placeholder in RoomService
+7b879ff3f8962da5251fd82b4e0e5bd5c95634e3	2026-11-28T17:13:09+07:00	Nguyễn Đình Thiên Lộc	chore(ci,docker): add Spring Boot CI, Dockerfiles, and full Compose profile
+61f5a0f54ba1300f8c5c7cbffd34ac6ba411ecad	2026-11-28T17:10:26+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #74 from nguyendinhthienloc/feature/SCRUM-68-graphify
+29dad14190ddc4c74b4b3ba5883f4fa109a28e1d	2026-11-28T17:10:16+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): finalize PA4 docs, checklist, and PDFs for all merged PRs
+06a89fe4562e167f9982417075c9adce57812894	2026-11-28T17:06:39+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/pa4' into feature/SCRUM-68-graphify
+380d28d70da8f1a14e587f71afad98474ce9439e	2026-11-28T17:06:35+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #72 from nguyendinhthienloc/feature/SCRUM-54-revised-use-cases
+3f84a2c143413646f5f668a13a831b2c21ebf952	2026-11-28T17:06:23+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): address PR #72 review comments, restore 11+ Mermaid diagrams, rebuild Part A PDFs
+6888c2227409683959a1b8504459fd99c11bc3a7	2026-11-28T16:56:04+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/pa4' into feature/SCRUM-54-revised-use-cases
+e62947847023dce5f472d029c39c7673f2fc5f89	2026-11-28T16:55:49+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #79 from nguyendinhthienloc/feature/SCRUM-57-c4-backend-components
+300145eec1172775e5b1172b9996f8fec5f1efc6	2026-11-28T16:55:39+07:00	Nguyễn Đình Thiên Lộc	fix(pa4): align C4 Backend Component diagram with code and build PDF
+3ce44c09b007f10d7af4cc999fb42585df127252	2026-11-28T16:54:31+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/pa4' into feature/SCRUM-57-c4-backend-components
+166eb70016d18007724f01d233b8ee60305d968e	2026-11-28T16:54:03+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #78 from nguyendinhthienloc/feature/SCRUM-56-c4-container-diagram
+8ac390260b5534835b98ca1287d64e612f48dd55	2026-11-28T16:53:54+07:00	Nguyễn Đình Thiên Lộc	fix(pa4): update C4 Container diagram, build PDF, and fix RoomService/port 5432
+94c58ed33a4b180eedf67afddffe0227a6acf278	2026-11-28T16:50:08+07:00	Nguyễn Đình Thiên Lộc	chore: merge origin/pa4 and restore api/app/
+0e95efdf8a3ad8d17a50f9a7f80ee920bce791ef	2026-11-28T16:49:47+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #83 from nguyendinhthienloc/fix/pa4-audio-pipeline-ruff
+a93d8733fada2291bc65b92260db4ef48b181d29	2026-11-28T16:49:38+07:00	Nguyễn Đình Thiên Lộc	fix(ci): resolve ruff lint and format errors on pa4
+475c93532a94cd55c528c2b3913607d1b17cb073	2026-11-28T16:48:31+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #82 from nguyendinhthienloc/feature/SCRUM-63-room-bugfix
+d28e374010a98cd420062aa37cbe182152618b28	2026-11-28T16:13:15+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): add Sprint Review minutes, embed Jira board screenshot, update checklist
+a40589a462a6e77cfd767ab3777d374dd9964135	2026-11-28T16:02:08+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): finalize Loc PA4 docs, Check-in 2, sprint review template, checklist, and PDFs
+e45eae4f68e972410a1fc45f6682f847378a31e5	2026-11-28T15:59:24+07:00	Nguyễn Đình Thiên Lộc	chore(pa4): merge origin/pa4 and drop duplicate specs/006-007 drafts
+95417d7a0fd8be1b7455c86950bf48d56b8a643a	2026-11-27T09:38:03+07:00	Nguyễn Đình Thiên Lộc	fix(ci): package only app in api, fix ruff issues
+30bc5622707f3f149feae4f5dd845f96f8ea58f3	2026-11-27T09:25:20+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): AI usage log, planning decisions, check-in 1 summary
+71b612c1ab4eb2763a76de18ab4919903a52a031	2026-11-27T09:20:04+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): planning and check-in 1 details, FG-04 frontend merged (SCRUM-67)
+25265b9a19e1dda261594eb6005c4070e64d96c4	2026-11-27T08:46:54+07:00	Nguyễn Đình Thiên Lộc	docs(specs): FG-03 and FG-04 Spec Kit drafts (SCRUM-64)
+55844112017db0867c0cf97246161650c352358c	2026-11-27T08:48:21+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): C4 frontend components draft (SCRUM-58)
+ca5fc683db601acbffa8fbbdf5afe30d84108b8a	2026-11-27T08:47:35+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): C4 system context draft (SCRUM-55)
+c6326ea6f5de90737cee4263e66f53d6de332cf4	2026-11-27T08:49:10+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): update checklist and weekly report status (SCRUM-67, SCRUM-68)
+8e0f528d48df907c78dc49dd75c3b42a9d64e5da	2026-11-22T00:57:28+07:00	Nguyễn Đình Thiên Lộc	docs: mark graphify as optional
+39bf6588a4dece1c25b8dd8410e574d75b1fb728	2026-11-22T00:57:05+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): use the real Jira keys in the drafts
+6ec654367a0251e86e77271609d989c0c4d0ee28	2026-11-22T00:35:36+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): weekly report draft (SCRUM-67)
+27962fc973ed570ffb3340a59c0ef4e0d3ede5ca	2026-11-22T00:38:30+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): correct backend note in deployment diagram
+a5ad498704b3e02e44fb50e69089e70cefe35cf7	2026-11-22T00:37:39+07:00	Nguyễn Đình Thiên Lộc	docs(pa4): deployment diagram (SCRUM-61)
+a577f80a74553d15c6ebc4ad53556d98d5e40409	2026-11-22T00:49:39+07:00	Nguyễn Đình Thiên Lộc	docs: graphify setup, Spec Kit and graphify guide, PA4 TODO for Loc
+c5dd1f28b2728dc7afbaf93ccc1846166a58db24	2026-11-14T18:59:52+07:00	Nguyễn Đình Thiên Lộc	AGENTS: add sprint rules for shared files, owners, checklist and freeze
+f38cf99d7e7d16d48e18b24ca2ca44f30b83d09b	2026-11-14T18:44:40+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #62 from nguyendinhthienloc/docs/SCRUM-40-signoff-pdfs
+6aa4e4401bc02c70cc83cd55f5eb7cba8a6d4239	2026-11-14T18:44:23+07:00	Nguyễn Đình Thiên Lộc	PDF: rebuild use-case model, specifications and prototypes README after sign-off
+e68dd37700c1c6e7fdc1536d940cc8e192f0a2df	2026-11-14T17:57:46+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #61 from nguyendinhthienloc/docs/SCRUM-40-checklist-final
+aa40a894ea1dae7596afbcd88c420c4a8756c22a	2026-11-14T17:57:32+07:00	Nguyễn Đình Thiên Lộc	Checklist: mark sign-offs, folders, git log and weekly report done; code is the only open item
+de03357162c2ffeab95b3972b80b88b497d78875	2026-11-14T17:43:35+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #60 from nguyendinhthienloc/docs/SCRUM-40-signoffs
+606b4e1378825a0309d9e0bb185b70585f8db52e	2026-11-14T17:43:24+07:00	Nguyễn Đình Thiên Lộc	Docs: record reviewer sign-offs for use-case model, specifications and prototypes
+41a8c588dca570b7f4751b4698a94ad3f5e757b1	2026-11-14T17:36:23+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #59 from nguyendinhthienloc/docs/SCRUM-40-fg03-restore
+6363f702890f0a3d114e5156995ed7c3c32510ba	2026-11-14T17:36:08+07:00	Nguyễn Đình Thiên Lộc	Docs: restore FG-03 as the graded group; fill weekly report from verified status
+a208bd5191435dd7525f76c00e3ed6405912ac75	2026-11-14T17:14:07+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #58 from nguyendinhthienloc/docs/SCRUM-24-part-e-fg01
+6f01c47394df7ce57451e8d02cf4b28c35acf7a2	2026-11-14T17:13:57+07:00	Nguyễn Đình Thiên Lộc	Docs: Part E group changed to FG-01 with honest status
+ca77cbc6a297404004832ae27f1dcb0274a260ef	2026-11-14T17:09:34+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #57 from nguyendinhthienloc/docs/SCRUM-40-signoff-lobc
+29f3b7a6038f692a1b6ef9afb2bb0b3d4946d77a	2026-11-14T17:09:25+07:00	Nguyễn Đình Thiên Lộc	Docs: record Lộc's review sign-off on plan, vision and Changes; mark AI log done
+2cdfc998c8ee39f8ec635041d1d1f6674c37f4e8	2026-11-14T17:04:44+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #55 from nguyendinhthienloc/docs/SCRUM-22-java-confirmed
+d19cc8d76303a8bd3ec9882389b231452318ddc5	2026-11-14T17:04:33+07:00	Nguyễn Đình Thiên Lộc	Java backend decision confirmed; Tài owns backend specs
+408fd71484de0da5a0168631f8ed542bbd524543	2026-11-14T17:03:42+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #54 from nguyendinhthienloc/docs/SCRUM-24-auth-merged
+b64ee72896ced58deda5ece47b530e9ab5ffd569	2026-11-14T17:03:17+07:00	Nguyễn Đình Thiên Lộc	docs: record merged Java auth backend and update FastAPI references
+bb765233074c7d563b530d25ff1a453b343a345f	2026-11-14T17:01:50+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #53 from nguyendinhthienloc/feature/SCRUM-38-merge-java-auth
+c8acdc45bd2872ad4e61ef6e687c8d0d2dc78fc3	2026-11-14T17:01:28+07:00	Nguyễn Đình Thiên Lộc	Merge remote-tracking branch 'origin/backend-tai' into feature/SCRUM-38-merge-java-auth
+d2b995a4571cb89d29b95ffd52201616332e0647	2026-11-14T16:58:43+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #52 from nguyendinhthienloc/docs/SCRUM-40-pdf-verified
+adc7c43229ac0087fadc43a5925527c40bf89a59	2026-11-14T16:58:32+07:00	Nguyễn Đình Thiên Lộc	PDF: rebuild plan after verification update
+b8d2bb108188fa39b0deaf89e2d9ce3fd904f0d0	2026-11-14T16:58:00+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #51 from nguyendinhthienloc/docs/SCRUM-40-verified
+7cb12ad19f9b07171df679ad613319ceb5475ecd	2026-11-14T16:57:50+07:00	Nguyễn Đình Thiên Lộc	Docs: record video and SCRUM-27 mapping as verified
+d0f2fd2e43ceee3d9fef44776267763c2fcf298f	2026-11-14T16:56:19+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #50 from nguyendinhthienloc/docs/SCRUM-40-pdf-plan-refresh
+290d3c64877def0061665274aa7b66f0762662fb	2026-11-14T16:56:09+07:00	Nguyễn Đình Thiên Lộc	PDF: rebuild plan and Changes after status refresh
+7f285fd18bdfb42e43da480d720c56a09ff2bb9d	2026-11-14T16:55:36+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #49 from nguyendinhthienloc/docs/SCRUM-40-plan-status
+a8b4c8b616373e20b8c4a2059dad4885b0be20ad	2026-11-14T16:55:11+07:00	Nguyễn Đình Thiên Lộc	docs: refresh PA3 plan status to 2026-11-14 state
+717a829db03dd4b03f018dc79f779d284dd5c4a9	2026-11-14T16:54:12+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #48 from nguyendinhthienloc/docs/SCRUM-40-refresh-status
+6ed4b700598fc3f038b5cea9d5445e3137027c4f	2026-11-14T16:53:59+07:00	Nguyễn Đình Thiên Lộc	Checklist: refresh E1, E2, E4, F1, F2, S2 and S3 status
+485849f5e455dbea06c0b2bcac10efbfd551adeb	2026-11-14T16:53:18+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #47 from nguyendinhthienloc/docs/SCRUM-39-video-link
+e29568ed37e186d3d5d92e25c825744482dab6db	2026-11-14T16:53:04+07:00	Nguyễn Đình Thiên Lộc	Checklist: add FG-03 demo video link
+86882859e6ba1200c8a89d04eaea52e916dd789d	2026-11-14T16:52:01+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #46 from nguyendinhthienloc/feature/SCRUM-49-51-ui-followup
+259b09c436e7ce0e1dd99ca8578dbdf6ea07dd16	2026-11-14T16:51:43+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #45 from nguyendinhthienloc/fix/recovery-gate
+c127deb95c6db7f9995b9b4c6603b25ed42bd7da	2026-11-14T16:51:28+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #44 from nguyendinhthienloc/feature/SCRUM-50-ui-entry-cleanup
+eaa91039be6c1543831abde66ad43f201a9712c6	2026-11-14T16:51:26+07:00	Nguyễn Đình Thiên Lộc	SCRUM-51: compact narrow preview summary
+097dc810b5ec2d3d3b648285bc24f37e86fd5e3a	2026-11-14T16:51:10+07:00	Nguyễn Đình Thiên Lộc	gate account recovery until UC-01-05 is enabled
+2aba66d1118c083a1e1ccba4ddeeae7c5d8d456b	2026-11-14T16:51:02+07:00	Nguyễn Đình Thiên Lộc	SCRUM-50: extract entry pages, remove dead room preview code
+874db338131108349def05c3974a894099cc8594	2026-11-14T16:50:49+07:00	Nguyễn Đình Thiên Lộc	SCRUM-49: rem type and spacing roles
+a0ba4ba823165b327ebaa6f05839247e0ebaebec	2026-11-14T16:50:32+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #43 from nguyendinhthienloc/docs/SCRUM-22-java-backend-stack
+5592fba17806297cf8b877527bc2eab78b8a4c3c	2026-11-14T16:50:30+07:00	Nguyễn Đình Thiên Lộc	SCRUM-49: align password reveal
+c06c3b74f4e4da07401103e1139dfaeddbda4a2b	2026-11-14T16:50:02+07:00	Nguyễn Đình Thiên Lộc	docs: record Java backend stack decision (Tài, 2026-11-14)
+3074145bf49fead4d29d07e7a2fc15cf3a70c2b8	2026-11-14T16:49:49+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #42 from nguyendinhthienloc/docs/SCRUM-39-video-status
+6d61085085a66893b2ad07e87404199f0bb1da6c	2026-11-14T16:49:33+07:00	Nguyễn Đình Thiên Lộc	Checklist: video upload in progress (Tài)
+2c5856456e21ce392ba35023bde595410a3c1011	2026-11-14T16:42:01+07:00	Nguyễn Đình Thiên Lộc	Restore Tuấn's SCRUM-49 AccountPages.tsx from pa3; drop stray web/.vite
+299ea52d4583b0c3c4c93a44a4a0ca4199cb3df2	2026-11-14T16:07:05+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #41 from nguyendinhthienloc/feature/SCRUM-40-ai-tools
+0b0ec8a8bb9d0ff46abc9f015d455555e0046758	2026-11-14T16:06:45+07:00	Nguyễn Đình Thiên Lộc	AI usage: record reported tools per member
+6b1135f4e8a9b5dcbdad1ba22d28f26458b5be9a	2026-11-14T16:06:26+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #39 from nguyendinhthienloc/feature/SCRUM-49-ui-type-account
+62d7791844e4c53d244432c0f1bb08164f9aa6af	2026-11-14T16:06:18+07:00	Nguyễn Đình Thiên Lộc	Merge origin/pa3 into SCRUM-49 branch
+1cd879b5beaf43cab1b45af606330dcaa8c04b51	2026-11-14T16:05:22+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #38 from nguyendinhthienloc/origin/feature/SCRUM-35-revise-vision-document
+250995301d4112ac7f63483b5bc9799cb7c248b0	2026-11-14T16:05:11+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #40 from nguyendinhthienloc/feature/SCRUM-40-ai-usage-team
+5ae68cbc9e77895544e4dc71b7fbd4b5d2e0811d	2026-11-14T16:05:05+07:00	Nguyễn Đình Thiên Lộc	AI usage: keep Lộc row to reported categories
+d680317fe931f671c96eb9ad9d8494801183b1b4	2026-11-14T16:04:52+07:00	Nguyễn Đình Thiên Lộc	PA3 AI usage: record team-wide use categories
+5ca2cd68310248d09dfb8217b867787498a549e1	2026-11-14T12:21:07+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #36 from nguyendinhthienloc/feature/SCRUM-40-pdf-refresh
+714203e8e691ec650cecae9cf8d0bad809bbfbba	2026-11-14T12:20:57+07:00	Nguyễn Đình Thiên Lộc	PA3 PDFs: rebuild Changes and sprint planning
+7cfed994115207bad308776a7c4e4a3f71a2f052	2026-11-14T12:19:16+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #35 from nguyendinhthienloc/feature/SCRUM-40-pa3-docs-fix
+29f0a535e1cc6287df8f41589485cdc8b269ccee	2026-11-14T12:18:49+07:00	Nguyễn Đình Thiên Lộc	PA3 docs: PA3 sprint planning, plan status cells, Changes row 1.8
+01a540d9d63cf0d063b304d70463bc5096d2eb4c	2026-11-14T12:18:13+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #34 from nguyendinhthienloc/feature/SCRUM-40-package-pdfs
+3e5aa94278d1d9299d82869cefc1bf07014c65eb	2026-11-14T12:17:59+07:00	Nguyễn Đình Thiên Lộc	PDF builder: map box-drawing, symbol and emoji characters; add PDFs for PA3 docs
+cbf3ba028bc61a60b0db4d9846f3f47cb4410186	2026-11-14T12:13:37+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #33 from nguyendinhthienloc/feature/SCRUM-39-demo-link
+9bd3aeaeaafe5f9702b39e9971752d692438bd37	2026-11-14T12:05:09+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #26 from nguyendinhthienloc/document/update-pa3
+e2ddb1ce80b2e5b4552af89c85ce0dbca51b21d9	2026-11-14T12:04:31+07:00	Nguyễn Đình Thiên Lộc	Checklist: add demo video link (Drive)
+37011119d9f1ff84c965caf8e3744ca8dd500157	2026-11-14T11:57:19+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #32 from nguyendinhthienloc/feature/SCRUM-40-checklist-final
+568631746f2ae89708b9731e3f6da973919d5186	2026-11-14T11:57:12+07:00	Nguyễn Đình Thiên Lộc	Checklist: fix PR reference in plan row
+254bdc70791e6e7de093a3dcb89ddf1242de8863	2026-11-14T11:56:55+07:00	Nguyễn Đình Thiên Lộc	Checklist: update plan, vision and lobby rows
+c1f9a2332d89efd6927a91d9cecd5a6c48a12b47	2026-11-14T11:56:38+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #28 from nguyendinhthienloc/feature/SCRUM-25-ui-complete
+4a93f61eeeb4aab82a384fe52657b9ced21e57fb	2026-11-14T11:56:34+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #29 from nguyendinhthienloc/feature/SCRUM-40-checklist-update
+9f3bccad25e5067761b72cbd2eef291d4e87c949	2026-11-14T11:56:29+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #30 from nguyendinhthienloc/feature/SCRUM-35-vision-final
+1916772e624590a0084e202ea7a184ab2efa7834	2026-11-14T11:56:26+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #31 from nguyendinhthienloc/feature/SCRUM-35-plan-reassign
+d401b2116801a962d621e5c8e2797acb029e3519	2026-11-14T11:55:57+07:00	Nguyễn Đình Thiên Lộc	Vision: rebuild PDF from 0.2 final
+7f366b8d3949e8b79621d8d4121ff3990d88aaac	2026-11-14T11:55:03+07:00	Nguyễn Đình Thiên Lộc	SCRUM-35: PA3 project plan 0.2
+e3613107777f00478d91cc14ec5cc72c41f40e33	2026-11-14T11:48:00+07:00	Nguyễn Đình Thiên Lộc	Checklist: reassign plan rows to Tuấn
+65f6e509732160123351ad5837e239a5b78acbae	2026-11-14T11:47:51+07:00	Nguyễn Đình Thiên Lộc	SCRUM-35: rebuild plan PDF from 0.2 draft
+9d75cd809173ec170a42a2a0d28137f42370c82b	2026-11-14T11:47:27+07:00	Nguyễn Đình Thiên Lộc	SCRUM-35: reassign project plan revision to Tuấn, PA3 header
+8a5cd8822b6806da450182425b1a4a2c467da22f	2026-11-14T11:44:27+07:00	Nguyễn Đình Thiên Lộc	Checklist: correct plan and vision rows
+043e024475cbf6bd2dbaedc5cba9ba7eb186b183	2026-11-14T11:44:07+07:00	Nguyễn Đình Thiên Lộc	Vision: finalize PA3 revision, reviewer line, Changes rows 2.2-2.3
+6addd6354a036d3f1f694b94abb9356673ab9289	2026-11-14T11:24:49+07:00	Nguyễn Đình Thiên Lộc	Update PA3 checklist: vision revision, plan PDF, lobby PR
+ad8cf16ea1c05449d836205f8a7b96ffc569b8ac	2026-11-14T11:14:43+07:00	Nguyễn Đình Thiên Lộc	SCRUM-52: add 768px, zoom and reduced-motion lobby checks
+f58d0548e5ae217e8fcdeb191f3c262c5b935352	2026-11-14T11:13:13+07:00	Nguyễn Đình Thiên Lộc	SCRUM-52: refine waiting and ready lobbies, add lobby checks
+165b07262e27e4a8e2affcc3f9ba7c34ca34b3f8	2026-11-14T09:49:47+07:00	Nguyễn Đình Thiên Lộc	PA3: add required-documents checklist and Jira screenshots
+25f96a66b4c4ce60446593b2bfdf91c0c00c9f78	2026-11-10T23:12:25+07:00	Nguyễn Đình Thiên Lộc	PA3 docs: fix table, plan status, retrospective, legend, log order
+810f10b091e5291b437cefc6a3e469745aab5688	2026-11-10T23:11:41+07:00	Nguyễn Đình Thiên Lộc	Loc TODO: SCRUM-43 unverified, clarify script and wording
+78e7a8c3610a97c7b52f6ddbe288de6a70d0dbb8	2026-11-10T23:08:39+07:00	Nguyễn Đình Thiên Lộc	Add UI refinement TODOs from feature/UI-scaffold (SCRUM-48 to 52), merged with current TODOs
+16be601846b023eeb98bb6c2482536f54402839b	2026-11-10T22:50:16+07:00	Nguyễn Đình Thiên Lộc	Update Loc TODO status
+cfe8113a63b486f8a5fb57406286b9202ce896f3	2026-11-10T22:38:02+07:00	Nguyễn Đình Thiên Lộc	PA3 docs: correct Sprint Review status, mark TA rows, log AI use
+5464de8194bc59e203a6214212904f950a6628b0	2026-11-10T22:24:42+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #15 from nguyendinhthienloc/feature/SCRUM-42-docker-db
+9b2fc1d38e933ebbef5fee6f4f8717ab8e6b03fd	2026-11-09T16:30:56+07:00	Nguyễn Đình Thiên Lộc	CI: gated migrate and seed job against Postgres 16 (SCRUM-43)
+c4bd8727c6e91ce1a36c04f89a3916d0cc6ff3ca	2026-11-05T19:27:32+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'pa3' into feature/SCRUM-42-docker-db
+fc6de2c7dc369165c89045ba9a7142536323a4c3	2026-11-05T19:13:02+07:00	Nguyễn Đình Thiên Lộc	Add CLAUDE.md with working rules for coding agents
+0a11494234c7e8148007c461cd77449f46ead563	2026-11-05T19:12:39+07:00	Nguyễn Đình Thiên Lộc	SCRUM-42: document db-only start, verified from clean volume
+24c17708ff973436db02b3d9aa830db143a37441	2026-11-04T23:09:02+07:00	Nguyễn Đình Thiên Lộc	changes.md
+c2b597c8a1d242dc195fcaa1ff3e1e09fbd380dd	2026-11-03T08:47:33+07:00	Nguyễn Đình Thiên Lộc	Loc TODO: reviews need no branch
+704839decde8d1c686c5024b5428ace6211fd112	2026-11-03T08:47:26+07:00	Nguyễn Đình Thiên Lộc	Update PA3 TODOs: branch names, PR rules, status
+ae9405dabf233cc98942799e14e3d8f8e3fbb16d	2026-11-03T08:43:58+07:00	Nguyễn Đình Thiên Lộc	Add branch naming and PR rules to PA3 README
+74c823db7f18af532b255719d0582ddf212343eb	2026-11-03T08:41:53+07:00	Nguyễn Đình Thiên Lộc	Merge PA3 docs into one README, add Jira keys to TODOs
+13ce6614132441bf764ebe4e4bf1f2d4dc109c77	2026-11-03T08:39:33+07:00	Nguyễn Đình Thiên Lộc	Shrink Build 1, add database-first scope and extra prep to PA3 plan
+6f08c6a4084e0816644722d1cf751ef21f8b7b0c	2026-11-03T08:35:05+07:00	Nguyễn Đình Thiên Lộc	Clean up repo: remove PA2 leftovers and duplicate Spec Kit, update stale docs
+5f0c7f85852d9d40b22b22df9749e73daf7ed00b	2026-11-03T08:23:41+07:00	Nguyễn Đình Thiên Lộc	Add PA3 per-member TODO files
+f789f5cbe03652838407931290120d01f5b5208d	2026-11-03T08:06:45+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'pa2' into dev
+a1c23589b0b17cf1b6122a286a82788c0db735a2	2026-10-31T10:21:23+07:00	Nguyễn Đình Thiên Lộc	Updates
+a1587fd6f2623868ac563a8713fbcee29f6b2aa5	2026-10-27T23:29:20+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/generic-pdf-build' into pa2
+2c98862dca565548d7c3b2a024ecac390c6ae03a	2026-10-27T23:29:18+07:00	Nguyễn Đình Thiên Lộc	docs: point docs to report/pdf for the Markdown-to-PDF flow
+e9f492bdc1a251c4620de1f65ead5e5fba65d50c	2026-10-27T23:29:18+07:00	Nguyễn Đình Thiên Lộc	build: generalise the Markdown-to-PDF script and move it to report/pdf
+284c5fc62c210b73e2fc01af9949544dd62f78c0	2026-10-27T23:21:24+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/single-latexmk-flow' into pa2
+8a2863555ea0d8901730af0931945ad74745ad08	2026-10-27T23:21:22+07:00	Nguyễn Đình Thiên Lộc	docs: point AGENTS, README, process docs and PA1 overview to the single Markdown-to-PDF flow
+3d72f316631f418a1c81251b9ad0dd98c1d8d420	2026-10-27T23:21:15+07:00	Nguyễn Đình Thiên Lộc	build: retire the report.tex latexmk flow and its CI job; keep the Markdown-to-PDF pipeline
+a6abef6a1423216e83173a2a18169e9c4196eb73	2026-10-27T23:10:46+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/scope-consistency' into pa2
+c4b144151b0914524ecbab7d635fa9a2be8295ba	2026-10-27T23:10:46+07:00	Nguyễn Đình Thiên Lộc	docs(vision): update schedule alignment now that AGENTS and ROADMAP agree
+9983f7a3b3f6a1979e6d291df3191c1cf65c476e	2026-10-27T23:09:20+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/jira-keys-only' into pa2
+b9a64c19c7427c15e825c40e6c47279f9dadd212	2026-10-27T23:09:18+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): add SCRUM-33 and SCRUM-34 to TODO, CHECKLIST, Jira mapping and sprint tasks
+76c8a6835bfac06cbd31b6256e68e2c87a8479b1	2026-10-27T23:09:17+07:00	Nguyễn Đình Thiên Lộc	docs(process): point process docs to TODO, JIRA_MAPPING and the SCRUM branch naming
+1d6891893071d1e167054d1f1c5ff3fcc9cf9e82	2026-10-27T23:09:17+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): update Spec Kit training status and open items
+2efc629ed8f104e6f63f9c01bbb65e9b562a8e60	2026-10-27T23:09:17+07:00	Nguyễn Đình Thiên Lộc	docs(spec): mark G1 spec, architecture note, proposal and Vision Document reviewed by merge
+6a89e1fdde1cf38aa96ad3efd7c8d1bfd4c984ae	2026-10-27T23:07:31+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): drop T-numbers from PA1 lessons
+6ed27c0f33987788ed82bbb8814cfc3388bb9911	2026-10-27T23:07:31+07:00	Nguyễn Đình Thiên Lộc	docs(sprint): use Jira key as the only task ID, drop T-numbers and add SCRUM-19 and SCRUM-30 rows
+b0951b222009b4151b2d347e18bb57c6cea9961e	2026-10-27T23:01:48+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/jira-keys-as-ids' into pa2
+8f1bcdc4fbfd85e339d2fa84c83d39bb798ed77c	2026-10-27T23:01:46+07:00	Nguyễn Đình Thiên Lộc	docs(spec): use Jira keys in G1 spec, Spec Kit training and Vision Document header
+4c35adaa5b1182b823bbdbc00d652631b546961e	2026-10-27T23:01:46+07:00	Nguyễn Đình Thiên Lộc	docs(process): use Jira keys in process, contract and PA1 lessons
+68900da9c68bafd81f49faf0466e0bb3f699ca2f	2026-10-27T23:01:46+07:00	Nguyễn Đình Thiên Lộc	docs(sprint): replace T-numbers with Jira keys in sprint tasks and add SCRUM-32
+23639893ce882051778e75e4b8d3657a6ffab2bc	2026-10-27T23:01:45+07:00	Nguyễn Đình Thiên Lộc	docs(jira): use Jira keys as the only task ID in the Jira mapping
+74f10bb55a910672d2d4a22218d2cc125ab1008d	2026-10-27T22:59:34+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): add SCRUM-32 backend database design document for Tài
+704effd5e9b0dc56c069efa5e8c1985697e00134	2026-10-27T22:50:44+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'docs/sprint2-scope-docs' into pa2
+75ae2bc7a48624386dd3fc74df703b822acca18b	2026-10-27T22:50:32+07:00	Nguyễn Đình Thiên Lộc	docs(testing): mark the 4-sprint roadmap as legacy and point to ROADMAP
+9cf1fae7396622195898916b402b5b5199f84c50	2026-10-27T22:50:32+07:00	Nguyễn Đình Thiên Lộc	docs(agents): align increment path with the PA-aligned 5-sprint roadmap
+7bb469a41f841580d85cfbd0174faaa5059d414f	2026-10-27T22:50:31+07:00	Nguyễn Đình Thiên Lộc	docs(spec): state that Build 1 implementation is scheduled for Sprint 3
+d99f34d1e4562f835859550581c2e0369436a67d	2026-10-27T22:50:31+07:00	Nguyễn Đình Thiên Lộc	docs(jira): split Jira mapping into Sprint 2 documents and Sprint 3 Build 1
+5040c366279fa739f863a0702c971ef6d83fbbca	2026-10-27T22:50:30+07:00	Nguyễn Đình Thiên Lộc	docs(process): drop Build 1 from Sprint 2 in process, contract and assignment index
+b7a2565d24909dfad66afc3c5e09de173e4ec465	2026-10-27T22:50:30+07:00	Nguyễn Đình Thiên Lộc	docs(roadmap): move Build 1 from Sprint 2 to Sprint 3 in roadmap and sprint tasks
+25ab7c2d6fd5d252886c5316b5774a89817d349e	2026-10-27T22:32:41+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): restructure TODO by member and simplify CHECKLIST to PA2 documents
+be67a3af13759cfa1a3ac8de3e9a40d7178fc468	2026-10-27T22:32:40+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): add Jira mapping, PA1 lessons and FG-08/FG-10 vision draft
+3989e63e25f535c9465fbaa93127969ebb7445ac	2026-10-27T21:47:02+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #8 from nguyendinhthienloc/feature/G1-spec-build1
+dcb92aff046e4ce1a2ef5cca3c9d69d2585f8a4f	2026-10-27T09:17:00+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'backend-tai' into pa2
+0f8e4099a350c94ca69732548f22cf6347e4d1b1	2026-10-27T09:17:00+07:00	Nguyễn Đình Thiên Lộc	Merge backend-tai (Tai database spec) into pa2 trial
+ec33b0268d42a56452a99890e3aec3078fdad639	2026-10-26T18:13:42+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): add status column to Lộc's PA2 tasks in TODO
+99cfedbc3190f19f9e3c4476426271c3b72838a2	2026-10-20T22:33:18+07:00	Nguyễn Đình Thiên Lộc	docs(process): remove unverified PA1 Jira keys
+fe2d2f5769a392c122e1289bd418563cf9712621	2026-10-20T22:32:23+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): fill Jira keys for Sprint 2 tasks in SCRUM project
+79d2ba6581613ccb4450ca88f69303e8f2b56ce1	2026-10-20T21:38:37+07:00	Nguyễn Đình Thiên Lộc	pa2_refactoring
+08f4d9e8e53b9e92fb63e108a80f1cd26098e4d1	2026-10-20T21:38:13+07:00	Nguyễn Đình Thiên Lộc	pa2
+93346387f9c6998453eaa212ab71cf9699fb3fa0	2026-10-14T14:12:12+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #3 from nguyendinhthienloc/PA1
+940dc301acd3cf92f49f469424e77e935172171c	2026-10-14T14:04:58+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #4 from nguyendinhthienloc/feature/speckit-init
+827a2e1bc6580786babe95733f82a35bc2ef33bb	2026-10-14T14:04:44+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #5 from nguyendinhthienloc/feature/scaffolding-and-ci
+a4d4f220c529f8f4c26ad3ea61b53cff20f03616	2026-10-13T16:07:28+07:00	Nguyễn Đình Thiên Lộc	docs(management): update task checklists and roadmap workbook (T1.1, T2.3)
+51caebaa0d333ad9b3ee8f74d0ce7ada59ad6228	2026-10-13T15:46:01+07:00	Nguyễn Đình Thiên Lộc	fix(ci): add texlive-lang-other and support build/report.pdf output
+79ee853f9b3553190fd54102d6b36fa77ad9db3e	2026-10-13T15:42:15+07:00	Nguyễn Đình Thiên Lộc	fix(ci): quote database URL in ci.yml and lock web dependencies
+900a3b10039715ee17cba59c0b21cf67bdc1f5c5	2026-10-13T14:56:53+07:00	Nguyễn Đình Thiên Lộc	feat(devops): scaffold monorepo layout and configure GitHub Actions CI/CD (T1.1)
+8e32cba3f0866f3e6cfeeb64cca8fc991d763984	2026-10-13T10:50:57+07:00	Nguyễn Đình Thiên Lộc	feat(sdd): initialize Spec Kit and establish DebateSpeak AI constitution (T2.3)
+00ae70619abe900023dc57646844a020924e1e98	2026-10-13T10:30:05+07:00	Nguyễn Đình Thiên Lộc	PA1 second draft
+80035376563808906571b37a125f2bcf161ea8c5	2026-10-13T09:51:29+07:00	Nguyễn Đình Thiên Lộc	PA1 first draft
+2a0c561c58aff10d14b07898448421e6ce781008	2026-10-09T18:10:12+07:00	Nguyễn Đình Thiên Lộc	Merge branch 'main' into dev
+caa4fc3b106786f9a96b62c65297f14a20c6f5b3	2026-10-09T18:09:18+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #1 from nguyendinhthienloc/devops-setup
+16d63839d1181adb2e6304839aa850436c06f38a	2026-10-09T17:45:33+07:00	Nguyễn Đình Thiên Lộc	Removed Khaos Live
+9e045b9b37a8e265fe0fe72e0c75289297ad644c	2026-10-09T02:08:21+07:00	Nguyễn Đình Thiên Lộc	chore: move course assignment PDFs to docs/assignments
+903d9f61003c537308a1f74f3dca812e1feafc83	2026-10-09T02:05:36+07:00	Nguyễn Đình Thiên Lộc	docs(management): add devops qa multi-sprint roadmap workbook (DSP-5)
+e01063f373c4b9807154ea0b775400adc6fb1d3f	2026-10-09T02:05:16+07:00	Nguyễn Đình Thiên Lộc	feat(infra): setup local docker compose stack and add quick start guide (DSP-6)
+b0028fc5ac976e75abc8d496d593ccdc54f9a7aa	2026-10-06T23:24:59+07:00	Nguyễn Đình Thiên Lộc	Please Read Yall
+6023b5a9bc7068009b353158b9fb3dfc0018732d	2026-10-06T23:02:14+07:00	Nguyễn Đình Thiên Lộc	Set-up for the project
+1eef998cdcaf47f5dbf4a65ceca655f61e42551b	2026-10-06T22:35:01+07:00	Nguyễn Đình Thiên Lộc	Documentation
+375c0e14b352b6acbf41c84c418ab88fa43eb3b3	2026-10-06T22:28:27+07:00	Nguyễn Đình Thiên Lộc	First Commit

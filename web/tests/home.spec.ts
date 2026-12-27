@@ -81,6 +81,7 @@ test('home reflows at 320px with enlarged text', async ({ page }) => {
 });
 
 test('phone header keeps the brand on one line and history explains it is coming', async ({ page }) => {
+  await page.route('**/api/v1/me/debates?*', route => route.fulfill({ status: 404, json: {} }));
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
   const brand = page.getByRole('link', { name: 'DebateSpeak AI', exact: true });

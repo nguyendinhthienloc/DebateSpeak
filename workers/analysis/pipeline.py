@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 from .claims import detect_claims
 from .coaches import coach, gather_cancel_on_error
+from .factcheck_bridge import check_unfinished, has_evidence_outcome
 from .judging import judge_debate
 from .learning import synthesize_report
 from .lifecycle import execution_identity
@@ -28,6 +29,76 @@ DEPENDENCIES = {
 
 def now():
     return datetime.now(UTC).isoformat()
+
+
+def speakers_without_items(payload) -> set[str] | None:
+    """The speakers whose notes or points were all rejected. None: not known whose.
+
+    An empty section would wrongly read as "nothing found" for them.
+    """
+    if payload.get("rejected_count", 0) <= 0:
+        return set()
+    rejections = payload.get("rejections") or []
+    if len(rejections) != payload["rejected_count"]:
+        return None
+    accepted = {("feedback", i["speaker_id"]) for i in payload.get("feedback", [])}
+    accepted |= {("point", i["speaker_id"]) for i in payload.get("points", [])}
+    return {
+        r["expected_speaker_id"]
+        for r in rejections
+        if (r["component"], r["expected_speaker_id"]) not in accepted
+    }
+
+
+def with_kept_notes(kept, new):
+    """The new notes, and the kept ones of a speaker whom only the new try lost."""
+    lost = (speakers_without_items(new) or set()) - speakers_without_items(kept)
+    if not lost:
+        return new
+    merged = {
+        **new,
+        "note_kinds": {**kept.get("note_kinds", {}), **new.get("note_kinds", {})},
+    }
+    for key, owner in (
+        ("feedback", "speaker_id"),
+        ("points", "speaker_id"),
+        ("rejections", "expected_speaker_id"),
+    ):
+        merged[key] = [i for i in new.get(key) or [] if i[owner] not in lost]
+        merged[key] += [i for i in kept.get(key) or [] if i[owner] in lost]
+    rejected = [i["component"] for i in merged["rejections"]]
+    merged["rejected_count"] = len(rejected)
+    merged["rejected_feedback_count"] = rejected.count("feedback")
+    merged["rejected_point_count"] = rejected.count("point")
+    return merged
+
+
+def incomplete(name, output):
+    return (
+        # A rejected claim is only not checked.
+        (name != "claims" and speakers_without_items(output) != set())
+        or output.get("truncated_count", 0) > 0
+        or output.get("available") is False
+    )
+
+
+def usable_part(name, output):
+    """True when an unfinished stage still holds results to keep and pass on."""
+    if not output:
+        return False
+    if name == "fact_check":
+        # Claims that failed are passed on as not checked.
+        return has_evidence_outcome(output)
+    if name in {"language", "argument"}:
+        lost = speakers_without_items(output)
+        return lost is not None and len(lost) == 1 and not output.get("truncated_count")
+    return False
+
+
+def dependency_ready(name, stage):
+    return stage["status"] == "succeeded" or (
+        stage["status"] == "partial" and usable_part(name, stage["output"])
+    )
 
 
 def validate_job_id(job_id):
@@ -95,15 +166,32 @@ class AnalysisPipeline:
                 raise ValueError("job_id already belongs to a different snapshot")
         return record
 
-    async def run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         try:
             return await self._run(
-                job_id, retry=retry, expected_snapshot_hash=expected_snapshot_hash
+                job_id,
+                retry=retry,
+                expected_snapshot_hash=expected_snapshot_hash,
+                retry_incomplete=retry_incomplete,
             )
         except (JobCancelledError, JobExpiredError):
             return await self._stopped_result(job_id)
 
-    async def _run(self, job_id, retry=False, *, expected_snapshot_hash=None):
+    async def _run(
+        self,
+        job_id,
+        retry=False,
+        *,
+        expected_snapshot_hash=None,
+        retry_incomplete=False,
+    ):
         validate_job_id(job_id)
         if await self.store.cancellation(job_id):
             return await self._stopped_result(job_id)
@@ -131,11 +219,9 @@ class AnalysisPipeline:
                 and record["execution"]["fingerprint"]
                 != current_identity["fingerprint"]
             ):
-                record.update(
-                    status="execution_conflict", error="execution_fingerprint_conflict"
-                )
-                await self._save(record)
-                return record
+                # The code or the model changed: old parts do not fit the new ones.
+                for stage in record["stages"].values():
+                    stage.update(status="pending", output=None, error=None)
             record["execution"] = current_identity
             record["demo"] = record["demo"] or self.demo
             record["status"] = "running"
@@ -163,7 +249,7 @@ class AnalysisPipeline:
                 if stage["status"] == "succeeded":
                     return
                 if any(
-                    record["stages"][dep]["status"] != "succeeded"
+                    not dependency_ready(dep, record["stages"][dep])
                     for dep in DEPENDENCIES[name]
                 ):
                     stage.update(
@@ -171,13 +257,16 @@ class AnalysisPipeline:
                     )
                     await checkpoint()
                     return
+                # Kept in the checkpoint during a retry, so that neither a failed
+                # retry nor a crash loses finished verdicts or one speaker's notes.
+                kept = stage["output"] if usable_part(name, stage["output"]) else None
                 async with slots:
                     await self._raise_if_stopped(job_id)
                     stage.update(
                         status="running",
                         attempts=stage["attempts"] + 1,
                         error=None,
-                        output=None,
+                        output=kept,
                     )
                     await checkpoint()
                     calls = []
@@ -195,14 +284,26 @@ class AnalysisPipeline:
                         json.dumps(payload, allow_nan=False)
                         if payload.get("demo") is True:
                             record["demo"] = True
-                        partial = (
-                            payload.get("rejected_count", 0) > 0
-                            or payload.get("truncated_count", 0) > 0
-                            or payload.get("available") is False
-                        )
+                        if kept and incomplete(name, payload):
+                            payload = (
+                                with_kept_notes(kept, payload)
+                                if usable_part(name, payload)
+                                else kept  # The new try is worse.
+                            )
                         stage.update(
-                            status="partial" if partial else "succeeded", output=payload
+                            status="partial"
+                            if incomplete(name, payload)
+                            else "succeeded",
+                            output=payload,
                         )
+                        if kept and any(
+                            payload.get(key) != kept.get(key)
+                            for key in ("results", "feedback", "points")
+                        ):
+                            # The report was written from the old results.
+                            record["stages"]["report"].update(
+                                status="pending", output=None
+                            )
                     except asyncio.CancelledError:
                         stage.update(
                             status="cancelled", error="analysis_cancelled", output=None
@@ -210,10 +311,16 @@ class AnalysisPipeline:
                         raise
                     except TimeoutError:
                         stage.update(
-                            status="failed", error="stage_timeout", output=None
+                            status="partial" if kept else "failed",
+                            error="stage_timeout",
+                            output=kept,
                         )
                     except Exception:  # noqa: BLE001 - redact all private provider exceptions
-                        stage.update(status="failed", error="stage_failed", output=None)
+                        stage.update(
+                            status="partial" if kept else "failed",
+                            error="stage_failed",
+                            output=kept,
+                        )
                     finally:
                         audit_task = asyncio.create_task(
                             asyncio.wait_for(
@@ -274,6 +381,10 @@ class AnalysisPipeline:
                     else "failed"
                 )
             )
+            if retry_incomplete and record["status"] in {"partial", "failed"}:
+                # Publish the retry decision under the current lease; there is
+                # no terminal checkpoint for readers to save before requeueing.
+                record["status"] = "queued"
             await self._save(record)
             return record
 
@@ -308,7 +419,11 @@ class AnalysisPipeline:
         if name == "claims":
             return await detect_claims(request, self.llm)
         if name == "fact_check":
-            return await self.fact_check(ClaimReport.model_validate(outputs["claims"]))
+            return await check_unfinished(
+                ClaimReport.model_validate(outputs["claims"]),
+                outputs["fact_check"],
+                self.fact_check,
+            )
         if name == "judge":
             return await judge_debate(request, self.llm)
         return await synthesize_report(

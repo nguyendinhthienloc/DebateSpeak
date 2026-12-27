@@ -19,6 +19,14 @@ export function serverOffsetMs(room: RoomSnapshot, clientNowMs: number): number 
   return Date.parse(room.server_now) - clientNowMs;
 }
 
+/**
+ * The offset to use after another answer. An answer's travel time only ever makes the server look behind, so the larger
+ * offset is the truer one, and a slow poll cannot step the clock back over a turn change. A big drop is a changed device clock.
+ */
+export function nextOffset(lastMs: number, freshMs: number): number {
+  return freshMs < lastMs && lastMs - freshMs < 2000 ? lastMs : freshMs;
+}
+
 /** Whole seconds of debate left, from the shared start time. */
 export function secondsLeft(room: RoomSnapshot, serverNowMs: number): number {
   if (!room.started_at) return room.duration_seconds;
@@ -30,6 +38,13 @@ export function secondsLeft(room: RoomSnapshot, serverNowMs: number): number {
 export function countdownLeft(room: RoomSnapshot, serverNowMs: number): number {
   if (!room.started_at) return 0;
   return Math.max(0, Math.ceil((Date.parse(room.started_at) - serverNowMs) / 1000));
+}
+
+/** How long a finished debate ran, in words. */
+export function debateLength(startedAt: string, endedAt: string): string {
+  const minutes = Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 60_000);
+  if (minutes < 1) return 'Under a minute';
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
 export function formatClock(seconds: number): string {
@@ -46,3 +61,6 @@ export function phaseAt(elapsedSeconds: number): { phase: Phase; index: number; 
   }
   return undefined;
 }
+
+/** Time left in a turn, such as 1:05. */
+export const turnTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

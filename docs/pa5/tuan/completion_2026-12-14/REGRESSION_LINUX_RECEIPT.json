@@ -1,0 +1,27 @@
+{
+  "target_worktree": "pr84",
+  "target_commit": "f3ddfe7 plus final local SCRUM84 completion",
+  "python": "3.12.16",
+  "platform": "Linux",
+  "pytest_exit_code": 0,
+  "counts": {
+    "tests": 444,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  "checks": [
+    {
+      "name": "lint",
+      "exit_code": 0
+    },
+    {
+      "name": "format",
+      "exit_code": 0
+    }
+  ],
+  "elapsed_seconds": 69.87,
+  "real_redis_enabled": true,
+  "real_external_provider": false,
+  "environment": "DEBUG=false; target-only PYTHONPATH; no .env; external LLM/search variables removed"
+}

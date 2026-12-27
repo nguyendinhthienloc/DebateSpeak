@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-10",
+  "builder": "report/pdf/build.py (Pandoc + latexmk)",
+  "bounds_tolerance_points": 0.5,
+  "documents": 16,
+  "pages": 41,
+  "results": [
+    {
+      "source": "specs/010-fg07-arguments/plan.md",
+      "pdf": "specs/010-fg07-arguments/plan.pdf",
+      "source_sha256": "c45a83eb6f6b40078d158499e02db2e4851af7a283a807a3715200d9e4abf9a4",
+      "pdf_sha256": "b79040a59cc2801c1122bbc9d3e0cf673ef51b2ae52d44cdb8a64703aad467c5",
+      "pages": 2,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/010-fg07-arguments/spec.md",
+      "pdf": "specs/010-fg07-arguments/spec.pdf",
+      "source_sha256": "dfb0913ab7e177c69e25d8ecec4a1f2f2bb820bf5a88191e224af5e46edb7560",
+      "pdf_sha256": "7274704137d823d036a612ba8c0098b2a89e8da1d2e32e79f0818ffdda8a699a",
+      "pages": 3,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/010-fg07-arguments/tasks.md",
+      "pdf": "specs/010-fg07-arguments/tasks.pdf",
+      "source_sha256": "9a02201ce6f8349c6773b4bd88f53666421d3462a562d1a9d27f6e37c633dfd8",
+      "pdf_sha256": "748d8f3af07f956a9f81e6b29fb4b4765efe9f9433af5cb60d598435a3921282",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/011-fg08-factcheck/plan.md",
+      "pdf": "specs/011-fg08-factcheck/plan.pdf",
+      "source_sha256": "a5f3cedffa6c6ab349e4420561a11fa4f159b03ec690796811f85dcc82c86f67",
+      "pdf_sha256": "863c9ca1ac24b6494c115128bdcaceeedb4d904323f52011e7e53d8e7f73cc51",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/011-fg08-factcheck/spec.md",
+      "pdf": "specs/011-fg08-factcheck/spec.pdf",
+      "source_sha256": "ce4de47b555f0d126a5f1c967d8fff650763e861f1af736a180aefec1091131e",
+      "pdf_sha256": "4eabaadba0ca9f3774fbb743cb2a03eb88fce49f63a210165d1a8ed1aedd7697",
+      "pages": 2,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/011-fg08-factcheck/tasks.md",
+      "pdf": "specs/011-fg08-factcheck/tasks.pdf",
+      "source_sha256": "6a41c50b617b5ef5462895c082317fb8907be83eb9d12d7b685bc894b25291f7",
+      "pdf_sha256": "63aff152bc1f74de689ef6a409e771f6a14e95a3e38fe5c0a6a9fae7e19a4279",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/012-fg09-consensus/plan.md",
+      "pdf": "specs/012-fg09-consensus/plan.pdf",
+      "source_sha256": "84dedb8a8bd5605174db266904e7b04a0366f2c4c33ce6224feba7ee08a4f68b",
+      "pdf_sha256": "5cf5de6a0225b4facdc5a92f0629f2e3e978747e582131cdc2dd157367aa0e75",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/012-fg09-consensus/spec.md",
+      "pdf": "specs/012-fg09-consensus/spec.pdf",
+      "source_sha256": "7c58f74ef6ddfc828eb30f42c04234aa9d4755f8bef674feb135f695c587ac05",
+      "pdf_sha256": "e1da88a3bc70f1273e2b00c8d9db286fe76c5441013f631d45b0860a4e978cf3",
+      "pages": 2,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/012-fg09-consensus/tasks.md",
+      "pdf": "specs/012-fg09-consensus/tasks.pdf",
+      "source_sha256": "b767f40950f079c72a1af4a1688b0956d782900bcd42d999c399e1a569420080",
+      "pdf_sha256": "17dd0c8bab3139e3ad2fa21281b33581e4821f761a684f3ab31af79678c06fc0",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/013-fg10-reports/plan.md",
+      "pdf": "specs/013-fg10-reports/plan.pdf",
+      "source_sha256": "1d45ab64da57404e871072cdcbd178fe8ecdc343ae62b2f4981bd3eea5ba71bc",
+      "pdf_sha256": "ee055b430a66c4f2d1881189ed49c06072f9548fd1ded33637b198bfe02592d1",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/013-fg10-reports/spec.md",
+      "pdf": "specs/013-fg10-reports/spec.pdf",
+      "source_sha256": "278d83409f52dbfe0bd821fbfb150cc4116d59e88f9af3d06b5fcd7dec5b6ae8",
+      "pdf_sha256": "eba02d56e81da07f2b3a63df5bff9725cb0186195b19b3d3f53b2c29dce7208b",
+      "pages": 3,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "specs/013-fg10-reports/tasks.md",
+      "pdf": "specs/013-fg10-reports/tasks.pdf",
+      "source_sha256": "61a62704e96d6769432468c28a8a27c82461d889263a92dcc685911cf70fd1ab",
+      "pdf_sha256": "2ad334cd8fee092d1b4a63e0840cdec504a40881c00be4fc3f2dac00a6f02e00",
+      "pages": 1,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "docs/pa5/tuan/COMPLETION_2026-12-08.md",
+      "pdf": "docs/pa5/tuan/COMPLETION_2026-12-08.pdf",
+      "source_sha256": "bb98cdedea68c4bf6c202d2760bf24d7e2251d6f7e0d625b04e3214be33e5f02",
+      "pdf_sha256": "b8328601bfaae74d4bbc6fbb46d6f83c2d1a1d44664106ad683856e1e9ec0e53",
+      "pages": 3,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "docs/pa5/tuan/REVIEWS.md",
+      "pdf": "docs/pa5/tuan/REVIEWS.pdf",
+      "source_sha256": "66cf9cadd0e7c18c3d94dac3ec45e923b8a30096f7227e23ec169eb2062ba249",
+      "pdf_sha256": "6bb331b53fa1e0fb6997eebfa76ebfd5d249aaf272978bd1f7169639673ac824",
+      "pages": 4,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "docs/pa5/test_cases/tuan_ai_analysis.md",
+      "pdf": "docs/pa5/test_cases/tuan_ai_analysis.pdf",
+      "source_sha256": "98c5ca6ba12eb4eb5c493a816295a08a6686ead34fedee04d6f1c13f3c5700cb",
+      "pdf_sha256": "c537c17c9d9b84ed28702ad771b657dbab3bd30fbe80f239ce2f08d6e0f01537",
+      "pages": 13,
+      "text_date_bounds_passed": true
+    },
+    {
+      "source": "docs/pa5/tuan/PR_VERIFICATION_2026-12-10.md",
+      "pdf": "docs/pa5/tuan/PR_VERIFICATION_2026-12-10.pdf",
+      "source_sha256": "7b14402a31e9432632fe2a09db75f4594203cabc58c28c0ca74c4a26675469fb",
+      "pdf_sha256": "8f822e11682befa5702e80b2c9970c6588ce3c789dca37d2d67400a9a30d4e51",
+      "pages": 2,
+      "text_date_bounds_passed": true
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictInt,
+    ValidationError,
     field_validator,
     model_validator,
 )
@@ -39,12 +40,19 @@ class AnalysisModel(BaseModel):
     )
 
 
+class ProviderModel(AnalysisModel):
+    """What the AI returns. An extra field is no reason to refuse the answer."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
 class AnalysisRequest(AnalysisModel):
     debate_id: str = Field(min_length=1, max_length=200)
     motion: str = Field(default="", max_length=4000)
     participants: tuple[str, str]
     consent: dict[str, bool]
     cefr_levels: dict[str, CEFR]
+    sides: dict[str, Literal["FOR", "AGAINST"]] = Field(default_factory=dict)
     segments: tuple[TranscriptSegment, ...] = Field(min_length=2, max_length=2000)
     top_n: int = Field(default=8, ge=1, le=8, strict=True)
     flagged_segment_ids: tuple[str, ...] = ()
@@ -92,6 +100,8 @@ class AnalysisRequest(AnalysisModel):
             raise ValueError("explicit consent from both participants is required")
         if set(self.cefr_levels) != identities:
             raise ValueError("one CEFR level per participant is required")
+        if not set(self.sides) <= identities:
+            raise ValueError("only participants have a side")
         if len({s.segment_id for s in self.segments}) != len(self.segments):
             raise ValueError("segment IDs must be unique")
         if any(
@@ -125,12 +135,12 @@ class AnalysisRequest(AnalysisModel):
         return self
 
 
-class Evidence(AnalysisModel):
+class Evidence(ProviderModel):
     segment_id: str = Field(min_length=1, max_length=200)
     quote: str = Field(min_length=1, max_length=20000)
 
 
-class CoachItem(AnalysisModel):
+class CoachItem(ProviderModel):
     speaker_id: str = Field(min_length=1)
     explanation: str = Field(min_length=1, max_length=4000)
     remediation: str = Field(min_length=1, max_length=4000)
@@ -140,7 +150,7 @@ class CoachItem(AnalysisModel):
     intelligibility_impact: int = Field(default=1, ge=1, le=5, strict=True)
 
 
-class ArgumentPoint(AnalysisModel):
+class ArgumentPoint(ProviderModel):
     point_id: str = Field(default="", max_length=200)
     speaker_id: str = Field(min_length=1)
     quote: Evidence
@@ -149,15 +159,74 @@ class ArgumentPoint(AnalysisModel):
     comment: str = Field(default="", max_length=4000)
 
 
-class CoachDraft(AnalysisModel):
+class CoachDraft(ProviderModel):
     items: list[CoachItem] = Field(max_length=100)
     points: list[ArgumentPoint] = Field(default_factory=list, max_length=100)
     points_assessed: bool = Field(default=False, strict=True)
 
 
+class LanguageCoachItem(CoachItem):
+    note_kind: LanguageNoteKind | None = None
+
+
+class ArgumentCoachItem(CoachItem):
+    note_kind: ArgumentNoteKind | None = None
+
+
+class LanguageCoachDraft(CoachDraft):
+    items: list[LanguageCoachItem] = Field(max_length=100)
+    points: list[None] = Field(default_factory=list, max_length=0)
+    points_assessed: Literal[False] = False
+
+    @field_validator("points_assessed", mode="before")
+    @classmethod
+    def language_never_assesses_argument_points(cls, value):
+        if type(value) is not bool or value:
+            raise ValueError("language coach must set points_assessed to false")
+        return value
+
+
+class ArgumentCoachDraft(CoachDraft):
+    items: list[ArgumentCoachItem] = Field(max_length=100)
+
+
+CoachRejectionReason = Literal[
+    "WRONG_TARGET_SPEAKER",
+    "EMPTY_EXPLANATION",
+    "EMPTY_REMEDIATION",
+    "FLAGGED_SEGMENT",
+    "NO_CITATIONS",
+    "EMPTY_QUOTE",
+    "MISSING_SEGMENT",
+    "AMBIGUOUS_SEGMENT",
+    "WRONG_DEBATE",
+    "WRONG_SPEAKER",
+    "PARTIAL_SEGMENT",
+    "QUOTE_NOT_FOUND",
+    "INVALID_CITATION",
+    "UNCLEAR_SPAN",
+    "NOTE_KIND_MISMATCH",
+    "LANGUAGE_POINTS_FORBIDDEN",
+    "UNEXPECTED_ANSWER",
+    "MISSING_ANSWER",
+]
+
+
+class CoachRejection(AnalysisModel):
+    component: Literal["feedback", "point"]
+    expected_speaker_id: str
+    candidate_index: int = Field(ge=0)
+    reason_codes: list[CoachRejectionReason] = Field(min_length=1, max_length=20)
+
+
 class CoachReport(AnalysisModel):
     feedback: list[FeedbackItem]
     rejected_count: int = Field(ge=0)
+    # None marks historical records that only stored the combined total.
+    rejected_feedback_count: int | None = Field(default=None, ge=0)
+    rejected_point_count: int | None = Field(default=None, ge=0)
+    rejections: list[CoachRejection] = Field(default_factory=list, max_length=200)
+    rejection_details_truncated: int = Field(default=0, ge=0)
     truncated_count: int = Field(default=0, ge=0)
     note_kinds: dict[str, NoteKind] = Field(default_factory=dict)
     points: list[ArgumentPoint] = Field(default_factory=list)
@@ -176,7 +245,7 @@ class CoachReport(AnalysisModel):
         ]
 
 
-class ClaimCandidate(AnalysisModel):
+class ClaimCandidate(ProviderModel):
     speaker_id: str = Field(min_length=1)
     segment_id: str = Field(min_length=1)
     quote: str = Field(min_length=1, max_length=20000)
@@ -192,8 +261,24 @@ class ClaimCandidate(AnalysisModel):
         return value
 
 
-class ClaimDraft(AnalysisModel):
+class ClaimDraft(ProviderModel):
     claims: list[ClaimCandidate] = Field(max_length=100)
+
+    @field_validator("claims", mode="before")
+    @classmethod
+    def readable_claims(cls, value):
+        """One malformed claim must not lose the others."""
+        if not isinstance(value, list):
+            return value
+
+        def readable(item):
+            try:
+                ClaimCandidate.model_validate(item)
+            except ValidationError:
+                return False
+            return True
+
+        return [item for item in value if readable(item)] or value
 
 
 class DetectedClaim(ClaimCandidate):
@@ -205,7 +290,7 @@ class ClaimReport(AnalysisModel):
     rejected_count: int = Field(ge=0)
 
 
-class JudgeScore(AnalysisModel):
+class JudgeScore(ProviderModel):
     speaker_id: str = Field(min_length=1)
     language: float
     argument: float
@@ -223,7 +308,7 @@ class JudgeScore(AnalysisModel):
         return float(max(0, min(100, value)))
 
 
-class DimensionAssessment(AnalysisModel):
+class DimensionAssessment(ProviderModel):
     name: DimensionName
     score: float | None
     reason: str = Field(min_length=1, max_length=4000)
@@ -245,9 +330,11 @@ class DimensionConsensus(AnalysisModel):
     reason: str
     spread: float | None = None
     contested: bool = False
+    # Judges who gave a score. 0 in reports saved before this field.
+    assessed_by: int = 0
 
 
-class JudgeDraft(AnalysisModel):
+class JudgeDraft(ProviderModel):
     scores: list[JudgeScore] = Field(min_length=2, max_length=2)
 
 
@@ -271,21 +358,22 @@ class ConsensusReport(AnalysisModel):
     speakers: list[SpeakerConsensus]
 
 
-class GroundedText(AnalysisModel):
-    text: str = Field(min_length=1, max_length=4000)
-    citations: list[Evidence] = Field(min_length=1, max_length=20)
+class GroundedText(ProviderModel):
+    # May be empty: one bad item is dropped later instead of failing the report.
+    text: str = Field(max_length=4000)
+    citations: list[Evidence] = Field(default_factory=list, max_length=20)
     note_id: str | None = None
 
 
-class SpeakerLearningReport(AnalysisModel):
+class SpeakerLearningReport(ProviderModel):
     speaker_id: str = Field(min_length=1)
     summary: str = Field(min_length=1, max_length=4000)
     citations: list[Evidence] = Field(min_length=1, max_length=20)
     key_issues: list[GroundedText] = Field(max_length=20)
-    recommendations: list[GroundedText] = Field(min_length=3, max_length=10)
+    recommendations: list[GroundedText] = Field(max_length=10)
 
 
-class LearningReport(AnalysisModel):
+class LearningReport(ProviderModel):
     speakers: list[SpeakerLearningReport] = Field(min_length=2, max_length=2)
 
 
