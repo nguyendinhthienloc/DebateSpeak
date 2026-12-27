@@ -81,7 +81,7 @@ Sprint 2 is closed; its working files were removed and remain in Git history. Se
 | — | **Implement 1 Functional Group (FG-03: Room & Live Session Management)** end-to-end using Spec Kit | **R2, R1** | **R5** | Full-stack working code | PA3 Part E (Build 2) |
 | — | Record narrated video demo of FG-03 and upload to YouTube | **R1** | **All** | YouTube Video Link | PA3 Part E |
 | — | Sprint 3 AI Usage Report & Weekly Report (Scrum minutes, Jira tracking) | **R3** | **R1** | `docs/pa3/WEEKLY_REPORT.md` | PA3 Part F |
-| SCRUM-24 | Build 1 Core Backend: PostgreSQL schema migrations, Argon2id auth, JWT rotation | **R2** | **R5** | `api/app/auth/` | Build 1 (moved from Sprint 2) |
+| SCRUM-24 | Build 1 Core Backend: PostgreSQL schema migrations, Argon2id auth, JWT rotation | **R2** | **R5** | `api/authify/` | Build 1 (moved from Sprint 2) |
 | SCRUM-25 | Build 1 Core Frontend: Vite + React shell, login/register UI, CEFR level selection | **R1** | **R2** | `web/src/pages/auth/` | Build 1 (moved from Sprint 2) |
 | SCRUM-26, SCRUM-27 | Build 1 Room Lifecycle: `create_room`, `join_room` via invite code (Lobby state machine) | **R2, R1** | **R5** | `api/app/rooms/`, `web/src/pages/rooms/` | Build 1 (moved from Sprint 2) |
 | SCRUM-28 | Room state machine as a pure function, all valid/invalid transition tests, and the invalid-transition API test (BE-4.1, R-6, AC-1.5) | **R4** | **R2** | `api/app/rooms/state.py`, unit tests | Build 1 (moved from Sprint 2) |
