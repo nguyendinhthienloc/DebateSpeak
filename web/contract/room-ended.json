@@ -32,5 +32,16 @@
   "extension": null,
   "can_report": true,
   "has_transcript": true,
-  "report_status": "READY"
+  "report_status": "READY",
+  "report_can_retry": false,
+  "audience": {
+    "allowed": false,
+    "code": null,
+    "cap": 5,
+    "consent": {
+      "user-linh": null
+    },
+    "stopped_by": null,
+    "listeners": []
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "status": "COMPLETE",
+  "status": "PARTIAL",
   "motion": "Cities should ban private cars from the centre",
   "started_at": "2026-12-04T09:00:03Z",
   "participants": [
@@ -28,7 +28,8 @@
       "user_id": "user-sam",
       "at_ms": 21000,
       "source": "TYPED",
-      "text": "But many people need a car to get to work, like nurses on night shifts."
+      "text": "But many people need a car to get to work, like nurses on night shifts.",
+      "flagged": false
     },
     {
       "id": "line-3",
@@ -43,7 +44,8 @@
       "user_id": "user-sam",
       "at_ms": 61000,
       "source": "TYPED",
-      "text": "Buses do not run at night in most small cities."
+      "text": "Buses do not run at night in most small cities.",
+      "flagged": false
     },
     {
       "id": "line-5",

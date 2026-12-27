@@ -6,9 +6,7 @@ run from `web/` unless a step says otherwise.
 
 ## Where things are
 
-The frontend work since PA4 is a stack of branches on `pa5`, one pull request each,
-merged in the order in [REVIEW.md](REVIEW.md) section 4. Section 6 below says what
-runs where today. What the server still has to build is in
+Section 6 below says what runs where today. What the server has and still lacks is in
 [API_CONTRACT.md](API_CONTRACT.md), and the AI parts in [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ## 1. Start the frontend
@@ -21,14 +19,15 @@ npm run dev
 ```
 
 Open `http://localhost:5173`. With no API running you can browse the welcome,
-sign-in and register screens, and the **Preview screen** selector at the bottom
-(development only) opens every screen with sample data. Signing in needs an API:
+sign-in and register screens, and a sample Profile. The **Preview screen** selector
+(development only) is at the bottom of the app pages, not on the welcome and sign-in
+pages; signed out, the other pages ask you to sign in. Signing in needs an API:
 the mock (section 2) or the real backend (section 7).
 
 ## 2. Run the mock API
 
 `web/mock-local/` is a Vite plugin that fakes the whole API in memory, including
-everything the real backend does not have yet (section 6). It runs only with the
+the debate rating, which the real backend does not have yet (section 6). It runs only with the
 dev server and is never part of `npm run build`.
 `npm run dev` can stay running; the mock uses another port:
 
@@ -86,7 +85,7 @@ HTTPS, so the Network URL Vite prints (your LAN IP) will not work from a phone.
 5. Say a few words. The meter moves, and after about one second of sound the
    status says **We can hear you**. The test then closes the microphone (the
    browser's mic indicator goes off).
-6. **I'm ready** is enabled only after both the tick and the passed test. Click
+6. **I'm ready** is enabled after the tick and once the microphone is allowed. Click
    it. Click **Not ready yet** to withdraw.
 7. When both are ready, the live stage opens (section 4).
 
@@ -112,23 +111,24 @@ Get both windows ready (section 3, or **Type instead** from section 5).
 | Off-turn in Opening or Rebuttal, after 10 seconds: **Offer a point** | The partner gets a card with **Accept** and **Decline** for 10 seconds. Accept opens your mic for 15 seconds |
 | **End debate**, then **Keep debating** | The question closes; nothing ends |
 | **End debate**, then **End for both of you** | Both see **Debate finished**, "You ended the debate." for the one who ended it |
-| **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. The real backend refuses this until the change in [API_CONTRACT.md](API_CONTRACT.md) |
-| Free flow: **End debate**, **Ask for 2 more minutes** | The partner gets a card with **Accept** and **Not now** for up to 20 seconds. Accept: "2 minutes added" and both clocks move. One request per debate. Mock only: the real backend does not have it yet, so the button is hidden there |
+| **End debate**, **Concede the motion**, then confirm | "You conceded the motion." for you, "Linh conceded the motion." for the partner, and no winner. |
+| Free flow: **End debate**, **Ask for 2 more minutes** | The partner gets a card with **Accept** and **Not now** for up to 20 seconds. Accept: "2 minutes added" and both clocks move. One request per debate |
 | Create a 5-minute room and wait | At zero both see "The debate ended when time ran out." |
-| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens the **Debate history** page. On the mock Linh starts with 23 debates and Alex with none. On the real backend Home still says "in a later release" |
+| **Home** and **Account**, after a debate | The latest three under **Recent debates**; **See all** opens the **Debate history** page. On the mock Linh starts with 23 debates and Alex with none. On the real backend the list starts empty |
 | Home or Create room, **Browse all motions** | Search, level and category narrow the list; picking one opens Create room with your other choices kept. Works on the real backend too |
-| As Alex: **Account**, **Manage motions** | Add, edit, retire, bring back. A learner who still has a retired motion open is told to choose another. Mock only for now |
-| Voice debate: gear, **Show captions** | A line under the speaker's name. On the mock it is fake and says "Mock caption": no speech-to-text runs. Hidden on the real backend |
+| As Alex: **Account**, **Manage motions** | Add, edit, retire, bring back. A learner who still has a retired motion open is told to choose another |
+| Voice debate: gear, **Show captions** | A line under the speaker's name. On the mock it is fake and says "Mock caption": no speech-to-text runs. On the real backend it needs the transcription worker |
 | **Read the transcript** on the wrap-up, or **Read transcript** in Debate history | Every line with name, side and time; **Download text** or **Download Markdown**. On the mock: typed debates, and Linh's four latest seeded debates with spoken lines. **Not what I said** strikes out your own spoken line and hides the notes about it; **Undo** brings them back |
-| **Your progress** at the top of Debate history | After 3 or more ready reports: one sentence per speaking measure (up, down or about the same) and up to 3 patterns that came back, each linking to its reports. On the mock Linh has 3 ready sample reports, 4 after **Try the missing parts again**; the patterns are labelled as samples. Hidden on the real backend until `GET /me/progress` exists |
-| **Open report** in Debate history | The feedback report. On the mock Linh's four latest seeded debates have a **sample** report that no AI wrote: the newest one has missing parts and **Try the missing parts again**. One sample note quotes words nobody said, so the page must leave it out and say so. Hidden on the real backend |
-| Invite screen, **Allow listeners**, then open the listener link as Mai | Mai waits, and hears nothing unless both debaters tick **Let listeners hear this debate**. Both then see "1 listening: Mai", and **Stop listeners** ends it for good. Mock only for now |
+| **Your progress** at the top of Debate history | After 3 or more ready reports: one sentence per speaking measure (up, down or about the same) and up to 3 patterns that came back, each linking to its reports. On the mock Linh has 3 ready sample reports, 4 after **Try the missing parts again**; the patterns are labelled as samples. On the real backend only the repeated patterns show, because there are no speaking measurements yet (N3) |
+| **Open report** in Debate history | The feedback report. On the mock Linh's four latest seeded debates have a **sample** report that no AI wrote: the newest one has missing parts and **Try the missing parts again**. One sample note quotes words nobody said, so the page must leave it out and say so. On the real backend the analysis worker writes the report |
+| Invite screen, **Allow listeners**, then open the listener link as Mai | Mai waits, and hears nothing unless both debaters tick **Let listeners hear this debate**. Both then see "1 listening: Mai", and **Stop listeners** ends it for good. On the real backend, hearing the debate needs LiveKit |
 | Create room, **Rated** | The partner is told before agreeing. After a debate with 100 words from each, the report says "Rating +15" or so, and Profile shows the new rating. Mai's Profile suggests level B1. Mock only for now |
-| Gear, **Report a problem**, then sign in as Alex: **Account**, **Reports** | The reporter reads "Report sent. A moderator will review it." and the partner is told nothing. Alex can dismiss it, end a live debate (both read "A moderator ended the debate.") or suspend. Mock only: the real backend does not have it yet, so the button is hidden there |
-| On **Debate finished** | Partner and length, "There is no feedback report for this debate." on the mock ("coming in a later release" on the real backend), **Back to home** and **Set up another room** |
+| Gear, **Report a problem**, then sign in as Alex: **Account**, **Reports** | The reporter reads "Report sent. A moderator will review it." and the partner is told nothing. Alex can dismiss it, end a live debate (both read "A moderator ended the debate.") or suspend |
+| On **Debate finished** | Partner and length, one line about the feedback report (being written, ready, could not be made, or "There is no feedback report for this debate."), **Back to home** and **Set up another room** |
 
-Needs LiveKit, so only the automated tests cover it for now: hearing the
-partner, partner volume, connection quality, and **Turn on sound** when the browser blocks playback. Run
+Needs LiveKit, which the mock does not have: hearing the
+partner, partner volume, connection quality, and **Turn on sound** when the browser blocks playback. Try them
+on the full Docker stack (section 7). The automated tests cover them with a fake LiveKit:
 `npx playwright test tests/room-live.spec.ts tests/room-audio.spec.ts`.
 
 ## 5. Demo typed turns
@@ -159,23 +159,23 @@ No microphone needed.
 
 ## 6. What is available now
 
-As of 2026-12-04. "Branch" means built on the frontend stack, not yet merged into `pa5`.
+As of 2026-12-27.
 
-| Area | Frontend | Backend on `pa5` | How to test |
+| Area | Frontend | Backend | How to test |
 | --- | --- | --- | --- |
-| FG-01 accounts: sign in, register, profile, sessions, sign out, delete, admin suspend | Merged | Built | Real backend (section 7) |
+| FG-01 accounts: sign in, register, profile, sessions, sign out, delete, admin suspend | Built | Built | Real backend (section 7) |
 | FG-01 recovery: forgot, verify, reset password | Off: "Account recovery is not available in this build" | Endpoints exist | Not testable in the UI |
-| FG-03 rooms: create, invite, join, full room, leave, cancel, agree, mic check, ready | Merged | Built | Real backend or mock |
-| FG-04 live stage, LiveKit audio, typed turns, wrap-up | Merged | Built | Real backend for typed debates; voice needs LiveKit keys |
-| Speaking mark, turn mute, point of information | Branch | Nothing needed | Mock |
-| Concede, extra time | Branch | Questions 1, 2 | Mock |
-| Debate history, abuse reports, managing motions | Branch | Questions 3 to 5 | Mock |
-| Captions, transcript, marking a wrong line | Branch | Question 6 | Mock (fake captions) |
-| Feedback report, progress | Branch | Questions 7 to 9 | Mock (sample reports); `npm run check:contract` for a server's answers |
-| Fact-check | Branch (report's Evidence part) | PR #93 and #94, open | See question 9 |
-| Colour and light or dark mode (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Nothing needed | **Account**, **Appearance** |
-| Listeners (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Not built: N5 | Mock |
-| Debate rating (2026-12-24) | Branch `feature/SCRUM-xx-appearance` | Not built: N6 | Mock |
+| FG-03 rooms: create, invite, join, full room, leave, cancel, agree, mic check, ready | Built | Built | Real backend or mock |
+| FG-04 live stage, LiveKit audio, typed turns, wrap-up | Built | Built | Real backend for typed debates; voice needs LiveKit |
+| Speaking mark, turn mute, point of information | Built | Nothing needed | Mock |
+| Concede, extra time | Built | Built | Real backend or mock |
+| Debate history, abuse reports, managing motions | Built | Built | Real backend or mock |
+| Captions, transcript, marking a wrong line | Built | Built; captions need the transcription worker | Full stack (section 7), or mock (fake captions) |
+| Feedback report, progress | Built | Built; needs the analysis worker. No speaking measurements yet (N3) | Full stack, or mock (sample reports); `npm run check:contract` for a server's answers |
+| Fact-check | Built (report's Evidence part) | Built in the analysis worker; needs a search key | Full stack |
+| Colour and light or dark mode (2026-12-24) | Built | Nothing needed | **Account**, **Appearance** |
+| Listeners (2026-12-24) | Built | Built (N5); sound needs LiveKit | Full stack, or mock |
+| Debate rating (2026-12-24) | Built | Not built: N6 | Mock |
 
 More room checks with the mock:
 
@@ -188,6 +188,9 @@ More room checks with the mock:
 | **Copy code** / **Copy invite link** | Copied confirmation |
 
 ## 7. Real backend (two terminals)
+
+This runs the API and the web app without speech or AI. For sound, captions and reports, run
+the whole stack with Docker: [root README](../README.md), "PA5 web test with private analysis".
 
 Run the API from a second worktree, a separate folder on the same repository.
 It keeps running while you switch branches in your main folder.

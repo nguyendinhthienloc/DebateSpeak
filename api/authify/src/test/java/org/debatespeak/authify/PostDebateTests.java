@@ -42,7 +42,6 @@ class PostDebateTests {
         props.add("app.analysis-token", () -> KEY);
         props.add("app.livekit.url", () -> "");
         props.add("app.internal-worker-secret", () -> KEY);
-        props.add("app.jwt.secret", () -> SIGNING);
         props.add("JWT_SECRET", () -> SIGNING);
         String dbPort = System.getProperty("speech.pgPort");
         if (dbPort != null) {

@@ -12,7 +12,7 @@ Status: PA4 plan with PA5 contract corrections
 FG-03 connects Frontend UI to Spring Boot Backend and PostgreSQL persistence across 3 tiers:
 
 1. **Backend Service (`api/authify/`)**:
-   - `RoomEntity`: JPA entity mapping to `rooms` table.
+   - `RoomEntity`: JPA entity mapping to the `debate_rooms` table.
    - `RoomRepository`: Spring Data JPA repository for room lookup by invite code or active player.
    - `RoomService`: Transactional service containing pure state transitions (`LOBBY` $\rightarrow$ `READY` $\rightarrow$ `LIVE`).
    - `RoomController`: Exposes `/api/v1/rooms` REST endpoints.
@@ -35,7 +35,7 @@ FG-03 connects Frontend UI to Spring Boot Backend and PostgreSQL persistence acr
 
 1. **Unit Tests (Backend)**:
    - Valid room creation and code uniqueness.
-   - Correct stance assignment (Host = Affirmative, Guest = Negative).
+   - Correct side assignment (the creator picks For, Against or Random; the guest gets the other side).
    - Rejecting 3rd user with HTTP 409 Conflict.
 2. **Integration Tests (Full Stack)**:
    - End-to-end flow: User A creates room $\rightarrow$ User B joins with invite code $\rightarrow$ User A clicks Ready $\rightarrow$ User B clicks Ready $\rightarrow$ Room transitions to `LIVE`.

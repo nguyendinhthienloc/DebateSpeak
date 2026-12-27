@@ -2,7 +2,7 @@
 
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
-Scope: SCRUM-71 specifies the contract and implementation plan only. SCRUM-75/76 implement it and SCRUM-84 supplies execution evidence in separate dependent changes. No implementation or test completion is claimed by this PR.
+Scope: SCRUM-71 specifies the contract and implementation plan only. SCRUM-75/76 implement it and SCRUM-84 supplies execution evidence in separate dependent changes. No implementation or test completion is claimed by this PR. Update 2026-12-27: the feature is now built in `workers/analysis/`.
 
 Jira: SCRUM-71 specification; SCRUM-76 detector; SCRUM-77 evidence stage owned by Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead. Created 2026-12-06 before implementation.
 
@@ -46,4 +46,4 @@ Verify ranking, ties, top-N extremes, duplicate claims, fabricated quotes, Unico
 
 *Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
-The planned bridge must enrich each checked result with the detector's segment_id and normalized_text by exact claim_id mapping. This keeps the external ClaimInput/ClaimResult contract compatible while allowing the future UI adapter to map quotes to transcript lines. No line ID, original claim meaning or speaker may be inferred from model output. It is not a complete agreed frontend adapter; score dimensions, rebuttal outcomes, caller-only projection and speech metrics remain contracts to resolve with their owners.
+The bridge (`workers/analysis/factcheck_bridge.py`) must enrich each checked result with the detector's segment_id and normalized_text by exact claim_id mapping. This keeps the external ClaimInput/ClaimResult contract compatible while allowing the future UI adapter to map quotes to transcript lines. No line ID, original claim meaning or speaker may be inferred from model output. It is not a complete agreed frontend adapter; score dimensions, rebuttal outcomes, caller-only projection and speech metrics remain contracts to resolve with their owners. *Status: `workers/analysis/projection.py` is now this adapter, with the scores, the outcomes and the caller-only view. Not built yet: speech metrics.*

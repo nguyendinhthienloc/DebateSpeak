@@ -4,7 +4,7 @@ Local integration of the SCRUM-72 worker and the Spring room service. This guide
 
 ## Reproduce from the repository root
 
-Use JDK 21, Python 3.11 or newer, and Docker Desktop or Docker Engine for the RTC run. Install the project test dependencies in a virtual environment.
+Use JDK 17, Python 3.11 or newer, and Docker Desktop or Docker Engine for the RTC run. Install the project test dependencies in a virtual environment.
 
 ```sh
 python -m pip install -e "api[dev]" "livekit>=1,<2" "websockets>=14,<16"

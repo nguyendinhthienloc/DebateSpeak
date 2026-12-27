@@ -24,7 +24,7 @@ This contract connects the Python live transcription worker (`workers/transcript
 When `STTAdapter` emits a finalized segment (`is_final = true`), `HttpTranscriptSink` sends:
 
 - **Method & Path:** `POST /api/v1/internal/rooms/{roomId}/transcript/segments`
-- **Header:** `X-Internal-Secret: <INTERNAL_WORKER_SECRET>` (validated against `app.internal-worker-secret` / `INTERNAL_WORKER_SECRET`; return `401`/`403` on mismatch; keep `/api/v1/internal/**` excluded from user Bearer JWT filter and protected by this shared secret).
+- **Header:** `X-Internal-Secret: <INTERNAL_WORKER_SECRET>` (validated against `app.internal-worker-secret` / `INTERNAL_WORKER_SECRET`; `401` when it is missing or wrong; `/api/v1/internal/**` is excluded from user Bearer JWT filter and protected by this shared secret).
 - **Request Body:**
   ```json
   {
@@ -41,11 +41,11 @@ When `STTAdapter` emits a finalized segment (`is_final = true`), `HttpTranscript
     "unclear": [[53, 60]]
   }
   ```
-- **Idempotency & Schema Notes for `TranscriptSegmentEntity`:**
-  1. Unique key for `SPOKEN` rows must be `(room_id, user_id, seq)` (or `(session_id, speaker_id, seq)`) — **not** `(room_id, seq)` alone, because Speaker A and Speaker B each count `seq` from `1` independently. On duplicate delivery, return `200 OK` without inserting a second row.
-  2. Change `TranscriptSegmentEntity.text` from `length = 500` to `TEXT` (`@Column(nullable = false, columnDefinition = "TEXT")`) so long spoken turns (> 500 chars) persist without truncation.
-  3. Filter `GET /api/v1/rooms/{id}/turns` to `source = "TYPED"` only so spoken lines never appear as typed turns.
-  4. Persist `words` (`JSONB`/`TEXT`) and `unclear` (`[[start, end], ...]`) plus `flagged` (`boolean`, default `false`) for `GET /api/v1/rooms/{id}/transcript` and `PUT/DELETE /api/v1/rooms/{id}/transcript/{line_id}/flag`.
+- **Answers:**
+  - `200 {"id":"<line id>"}`, also for a repeated delivery of the same segment.
+  - `409` when the room takes no lines, the line starts after the end of the debate, `seq` is not the next one, or a repeat has other content.
+  - `422` for an invalid segment.
+- **Key:** the key for spoken lines is `(session_id, user_id, speaker_seq)`; `speaker_seq` is the `seq` of the request. `GET /api/v1/rooms/{id}/turns` returns typed lines only.
 
 
 ## 3. Room assignment contract for SCRUM-73

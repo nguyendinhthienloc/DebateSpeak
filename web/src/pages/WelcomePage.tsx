@@ -20,10 +20,6 @@ const feedback: Record<Side, { quote: string; language: string; argument: string
   AGAINST: { quote: 'Buses do not run at night', language: 'Clear and correct. Try “do not run late at night” for precision.', argument: 'Strong rebuttal. Name who is hurt: “nurses on night shifts”.' },
 };
 
-function Tag({ coming = false }: { coming?: boolean }) {
-  return <span className={`w-tag${coming ? ' w-tag-coming' : ''}`}>{coming ? 'Coming in a later release' : 'In preview'}</span>;
-}
-
 /** A lectern with a white name plate; the visitor's side is lit. */
 function Podium({ side, mine, onChoose, small = false }: { side: Side; mine?: Side; onChoose?: (side: Side) => void; small?: boolean }) {
   const lit = mine === side;
@@ -117,7 +113,7 @@ export function WelcomePage() {
       <div className="w-top">
         <header className="w-head">
           <h2 id="act-2-title">One code. One partner.</h2>
-          <p>Send the code; your partner takes the other podium. Two seats, never a third. <Tag /></p>
+          <p>Send the code; your partner takes the other podium. Two seats, never a third.</p>
         </header>
         <p className="w-code" aria-label="Example room code ABCD 2345">ABCD 2345</p>
       </div>
@@ -131,7 +127,7 @@ export function WelcomePage() {
     <section className="w-act w-ink w-staged" {...act(2)}>
       <header className="w-head">
         <h2 id="act-3-title">Two microphones. Two separate tracks.</h2>
-        <p>Each podium has its own audio track, so every line knows who said it. Audio starts only when you both agree. <Tag coming /></p>
+        <p>Each podium has its own audio track, so every line knows who said it. Audio starts only when you both agree.</p>
       </header>
       <Sides mine={mine} render={(_, yours) => <div className={`w-track${yours ? ' is-mine' : ''}`}>
         <span className="w-wave" aria-hidden="true">{Array.from({ length: 32 }, (_, i) => <i key={i} style={{ '--h': `${18 + ((i * (yours ? 37 : 23)) % 72)}%`, '--d': `${(i % 7) * 90}ms` } as CSSProperties} />)}</span>
@@ -142,7 +138,7 @@ export function WelcomePage() {
     <section className="w-act w-yellow w-staged" {...act(3)}>
       <header className="w-head">
         <h2 id="act-4-title">Every word, on its own side.</h2>
-        <p>After the debate, read the exchange line by line, each on the speaker's side. <Tag coming /></p>
+        <p>After the debate, read the exchange line by line, each on the speaker's side.</p>
       </header>
       <Sides mine={mine} render={each => <ol className="w-transcript" aria-label={`Example transcript, ${each} lines`}>
         {transcript.filter(line => line.side === each).map(line => <li key={line.text}><p>{line.text}</p></li>)}
@@ -153,7 +149,7 @@ export function WelcomePage() {
     <section className="w-act w-cream w-staged" {...act(4)}>
       <header className="w-head">
         <h2 id="act-5-title">Feedback that quotes you.</h2>
-        <p>Each note will quote your exact words, say what went wrong, and show a better way to say it. <Tag coming /></p>
+        <p>Each note quotes your exact words, says what went wrong, and shows a better way to say it.</p>
       </header>
       <Sides mine={mine} render={(each, yours) => yours
         ? <div className="w-note">

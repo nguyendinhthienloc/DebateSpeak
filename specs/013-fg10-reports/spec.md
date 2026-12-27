@@ -2,7 +2,7 @@
 
 *Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
-Scope: SCRUM-71 specifies the contract and implementation plan only. SCRUM-75/76 implement it and SCRUM-84 supplies execution evidence in separate dependent changes. No implementation or test completion is claimed by this PR.
+Scope: SCRUM-71 specifies the contract and implementation plan only. SCRUM-75/76 implement it and SCRUM-84 supplies execution evidence in separate dependent changes. No implementation or test completion is claimed by this PR. Update 2026-12-27: the feature is now built in `workers/analysis/`.
 
 Jira: SCRUM-71 specification; SCRUM-76 learning synthesis; SCRUM-75 orchestration; SCRUM-84 testing. Created 2026-12-06 before implementation.
 
@@ -22,7 +22,7 @@ Report identity includes debate and speaker IDs, schema/provenance, stage states
 2. FG10-02: Provide a concise summary, grounded key issues and at least three specific practice recommendations. General practice may be labeled as general when evidence is sparse; it cannot imply an observed deficiency without evidence. A recommendation that is blank, repeated, wrongly quoted or linked to another person's note is dropped, and the rest of the report stays.
 3. FG10-03: Summaries remain constructive and direct: describe the observed error and repair, not personal traits or unsupported praise. Do not overload the live debate with analysis notifications; this is post-debate work.
 4. FG10-04: Retain unavailable/error/partial/demo states for all relevant stages. No verified finding or panel agreement is inferred from a missing stage or empty data. Rejected feedback never reappears in a report. When a coach's notes for one person were all rejected, only that person's section is unavailable and can be tried again; the other person's section and both summaries stay.
-5. FG10-05: Persist stage/report state durably with explicit deletion and retries. Concurrent duplicate jobs must not create duplicate results; retries reuse the immutable snapshot and replace only eligible stage outputs. Automated retention policy belongs to the upstream data lifecycle integration; this worker must not silently claim automatic expiry.
+5. FG10-05: Persist stage/report state durably with explicit deletion and retries. Concurrent duplicate jobs must not create duplicate results; retries reuse the immutable snapshot and replace only eligible stage outputs. Automated retention policy belongs to the upstream data lifecycle integration; this worker must not silently claim automatic expiry. *Status: the worker deletes its own records after `ANALYSIS_RETENTION_SECONDS` (7 days by default). The API deletes a saved report with its debate or account.*
 6. FG10-06: Environment settings and provider credentials remain outside source; examples use placeholders. Unknown/misconfigured real providers fail explicitly. Report/error logs do not disclose API keys or raw private provider exception bodies.
 7. FG10-07: Data access follows authorization/dual-consent checks; deletion/cancellation/consent revocation invalidate pending work through the upstream contract. Transcripts and generated reports must not be exposed as unauthenticated public artifacts.
 

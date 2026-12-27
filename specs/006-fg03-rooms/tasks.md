@@ -8,7 +8,7 @@ Jira References: `SCRUM-60` (Backend - Tài), `SCRUM-61` (Frontend - Triết), `
 
 ## 1. Backend Tasks (`api/authify/`) — Owner: Tài (24125078)
 
-- [ ] **T1.1 (Model & Migration):** Define `RoomEntity` and `RoomState` enum (`LOBBY`, `READY`, `LIVE`, `ENDED`, `CANCELLED`). Create Flyway/JPA schema migration for `rooms` table.
+- [ ] **T1.1 (Model & Migration):** Define `RoomEntity` with a text `status` (`LOBBY`, `READY`, `LIVE`, `ENDED`, `CANCELLED`). Hibernate creates the `debate_rooms` table from it.
 - [ ] **T1.2 (Invite Code Generator):** Implement secure random 8-character uppercase alphanumeric code generator (e.g., `DEB-XXXX`) with uniqueness retry guard.
 - [ ] **T1.3 (Repository Layer):** Implement `RoomRepository` with `findByInviteCode(String code)` and `findActiveRoomsByUserId(UUID userId)`.
 - [ ] **T1.4 (RoomService Core):**

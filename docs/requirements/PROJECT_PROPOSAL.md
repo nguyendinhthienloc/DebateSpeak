@@ -55,7 +55,7 @@ Intermediate English learners (CEFR levels A2 to C1) frequently reach a fluency 
 While the debate occurs, the system:
 1. Streams and isolates each participant's voice over dedicated WebRTC audio tracks.
 2. Generates a live, speaker-attributed transcript with word-level timestamps.
-3. Automatically runs a multi-agent evaluation pipeline that analyzes language quality (grammar, vocabulary, fluency, pause metrics), maps argument structure (claims, counterarguments, rebuttals), and fact-checks factual assertions against retrieved evidence.
+3. Automatically runs a multi-agent evaluation pipeline that analyzes language quality (grammar, vocabulary, fluency, pause metrics), maps argument structure (claims, counterarguments, rebuttals), and fact-checks factual assertions against retrieved evidence. Not built yet: the fluency score and the pause metrics.
 4. Generates an actionable, personalized post-debate learning report calibrated to the learner's self-assessed CEFR level.
 
 Debate serves as the **high-engagement practice activity**; the AI coaching pipeline serves as the **developmental feedback engine**.
@@ -128,7 +128,7 @@ flowchart TD
 ```
 ---
 ### FG-01: User Account & Profile Management
-- **Feature Description:** Provides secure registration, authentication (Argon2id password hashing, short-lived access JWTs and rotating refresh sessions), and persistent learner profiles. Learners configure their native language, self-assessed CEFR proficiency level (A2, B1, B2, C1), and target improvement goals (e.g., "reduce filler words", "improve rebuttal structure").
+- **Feature Description:** Provides secure registration, authentication (Argon2id password hashing, short-lived access JWTs and rotating refresh sessions; the API uses BCrypt today, Argon2id is not built yet), and persistent learner profiles. Learners configure their native language, self-assessed CEFR proficiency level (A2, B1, B2, C1), and target improvement goals (e.g., "reduce filler words", "improve rebuttal structure").
 - **Utility:** Ensures personalized baseline calibration so subsequent AI evaluations and topic recommendations adapt appropriately to the student's proficiency level.
 
 ### FG-02: Debate Topic & Difficulty Management
@@ -149,16 +149,19 @@ uses explicitly seeded topics until FG-02 exists; no topic-management API is req
 for this slice. Live audio/transcription/analysis remain full-product requirements;
 Build 1 implementation is scheduled for Sprint 3 (PA3).
 
-**Debate controls — scope update 2026-12-24.** FR-63 (a single mutually accepted
-2-minute free-flow extension) and FR-64 (conceding without recording a winner or
-ranking) are implemented in the room API. A pending request expires after 20 seconds and only the other debater can accept or decline it. Soft turn mute, Point of
-information, reports and debate history remain separately scoped. Details:
+**Debate controls — proposed 2026-11-29, now built.** Timed turns soft-mute the
+off-turn speaker in their own browser (a format aid, not a security control); the
+off-turn debater can offer a Point of information; free flow allows one 2-minute
+extension, if the other debater accepts the request within 20 seconds;
+either debater can concede the motion, with no winner or ranking recorded; abuse
+reports (FR-16) get a place on the stage; and Profile lists debate history
+(FR-50). New requirements FR-61 to FR-64. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
 change log: `docs/pa4/Changes.md` §5.
 
 **Live audience — added 2026-12-24.** Up to 5 signed-in people can listen to a debate and read its
 typed turns (FR-60). They get in only if both debaters agree, and either debater can stop it at any
-time. The web app and the mock have it; the server part is not built, so real rooms do not offer it.
+time. The web app, the mock and the server have it.
 Details: `docs/superpowers/specs/2026-12-04-live-audience-design.md`.
 
 **Debate rating — added 2026-12-24.** A debate can be Rated or Practice (FR-66). A rated debate moves each
@@ -176,11 +179,11 @@ The choice stays in the browser (FR-65). Details: "Appearance" in
 - **Utility:** Allows users across completely different home networks or mobile hotspots to converse with crystal-clear audio without requiring custom firewall or router port forwarding.
 
 ### FG-05: Speech-to-Text & Speaker Attribution
-- **Feature Description:** A silent LiveKit transcription worker subscribes to individual participant audio tracks, detects vocal activity with Silero VAD, and streams audio to a high-speed STT engine (Groq Whisper / Deepgram streaming with local `faster-whisper` fallback). Employs track-level attribution to eliminate speaker confusion.
+- **Feature Description:** A silent LiveKit transcription worker subscribes to individual participant audio tracks, detects vocal activity with Silero VAD, and streams audio to a high-speed STT engine (Groq Whisper / Deepgram streaming with local `faster-whisper` fallback). The default worker image uses an RMS loudness check and has no local fallback; Silero and `faster-whisper` work when they are installed. Employs track-level attribution to eliminate speaker confusion.
 - **Utility:** Produces a clean, synchronized, timestamped transcript of the debate with 100% deterministic speaker attribution, enabling both live in-room reading and downstream AI processing.
 
 ### FG-06: English Language Analysis
-- **Feature Description:** Computes objective spoken metrics (Words Per Minute, filler word frequencies, hesitation pause profiles, and lexical diversity MATTR) and extracts grammar and vocabulary suggestions. Every feedback item enforces a strict quote-grounding rule: the system must cite the learner's exact spoken words before offering a correction.
+- **Feature Description:** Computes objective spoken metrics (Words Per Minute, filler word frequencies, hesitation pause profiles, and lexical diversity MATTR) and extracts grammar and vocabulary suggestions. Every feedback item enforces a strict quote-grounding rule: the system must cite the learner's exact spoken words before offering a correction. Not built yet: the spoken metrics in the report. The functions exist and have tests, but they are not connected (N3 in `web/API_CONTRACT.md`).
 - **Utility:** Gives students actionable, concrete language feedback on their own unscripted speech rather than generalized grammar advice.
 
 ### FG-07: Argument & Debate Analysis
@@ -188,11 +191,11 @@ The choice stays in the browser (FR-65). Details: "Appearance" in
 - **Utility:** Bridges the gap between pure language mechanics and persuasive reasoning, teaching learners how to defend ideas effectively in English.
 
 ### FG-08: AI Fact-Checking & Evidence Analysis
-- **Feature Description:** A Fact Investigator agent identifies check-worthy factual claims made during the debate, queries trusted web sources through a search API (Serper/Tavily), and passes sanitized snippets to an Evidence Evaluator agent. Claims are assigned a 5-level verdict (Supported, Partially Supported, Contradicted, Insufficient Evidence, Not Verifiable) with source links and uncertainty indicators.
+- **Feature Description:** A Fact Investigator agent identifies check-worthy factual claims made during the debate, queries trusted web sources through a search API (Tavily), and passes sanitized snippets to an Evidence Evaluator agent. Claims are assigned a 5-level verdict (Supported, Partially Supported, Contradicted, Insufficient Evidence, Not Verifiable) with source links and uncertainty indicators.
 - **Utility:** Prevents debates from devolving into unsupported assertions, encouraging learners to use verified facts and teaching critical information literacy.
 
 ### FG-09: Multi-Agent Evaluation & Consensus
-- **Feature Description:** Pits independent evaluation agents (Evidence Evaluator vs. Skeptic) against one another and employs a Debate Judge to score debate performance across standardized rubrics. A deterministic Consensus Engine flags claims or scores as `CONTESTED` whenever agents disagree by more than 15%, explaining the uncertainty to the user.
+- **Feature Description:** Pits independent evaluation agents (Evidence Evaluator vs. Skeptic) against one another and employs a Debate Judge to score debate performance across standardized rubrics. A deterministic Consensus Engine flags a score as `CONTESTED` when the judges are more than 15 points apart, and a claim when the two evidence agents give different verdicts, explaining the uncertainty to the user.
 - **Utility:** Demystifies AI judgment by openly reporting uncertainty rather than presenting a single model's hallucinated verdict as unquestionable ground truth.
 
 ### FG-10: Learning History & Personalized Reports
@@ -232,7 +235,7 @@ sequenceDiagram
         SR->>SK: Independent Blind Check
     end
     
-    EE->>CE: Verdict A + Confidence
+    EE->>CE: Verdict A + Reason
     SK->>CE: Verdict B + Skepticism
     CE-->>R: Five-Level Verdict + Contested Flag
     R->>U: Personalized Practice Plan
@@ -254,10 +257,10 @@ To maintain realistic feasibility for a student project while demonstrating soun
   - *Academic Scope:* Single staging instance deployed with Docker Compose and managed LiveKit Cloud SFU routing audio.
   - *Future Consideration:* Multi-region LiveKit mesh routing, autoscaling API clusters, and dedicated Redis cluster sharding.
 - **Billing & Commercialization (Post-MVP):**
-  - *Academic Scope:* Free access with rate-limited session creations and token quotas tracked in Redis.
+  - *Academic Scope:* Free access with limits on sign-in and email codes. Not built yet: limits on room creation, and token quotas.
   - *Future Consideration:* Stripe integration for freemium tiers, institutional billing for debate clubs, and consumption-based API billing.
 - **Enterprise Deployment & Monitoring (Post-MVP):**
-  - *Academic Scope:* Automated GitHub Actions CI/CD deploying to a Linux host behind a Caddy reverse proxy.
+  - *Academic Scope:* Automated GitHub Actions checks on every pull request; the app is started by hand with Docker Compose. Not built yet: automatic deployment to a Linux host behind a Caddy reverse proxy.
   - *Future Consideration:* Kubernetes orchestration (Helm/K8s), zero-downtime blue-green deployments, and OpenTelemetry observability.
 ## 6. PA3 ticket delivery clarification
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: assigned human reviewers, pending. Edited: Trần Lê Anh Tuấn (24125107).
@@ -362,7 +365,7 @@ until the repeated, speaker-order-swapped judge consistency check in
 
 Python analysis workers use the existing LLMAdapter and Grounding Guard. AnalysisRequest contains debate_id, exactly two distinct participant IDs, explicit consent for each, a CEFR level for each, unique finalized transcript segments belonging to that debate and those participants, and a top_n claim budget of 1–8. Missing consent, foreign/partial/ambiguous transcripts and unsupported CEFR levels fail before any provider call. This service never starts audio capture. Grounded feedback identifies the exact source segment, speaker and verbatim quote; clinical critique includes specific remediation.
 
-Stages are language, argument, claims, fact_check, judge and report. ARQ dispatch uses Redis; durable stage checkpoints preserve successful independent stages and allow retry of failed stages. A snapshot hash prevents job ID reuse with different content. Provider timeouts/invalid schemas are explicit failures with redacted public errors. Report synthesis runs only after its dependencies succeed. Judge scoring uses at least three rubric assessments, finite scores clamped to 0–100, per-speaker median and spread; spread strictly greater than 15 sets contested. Claims are ranked and capped at eight before calling the fact-check contract; no invented evidence or implicit fake-provider fallback. Report recommendations are grounded and number at least three per speaker.
+Stages are language, argument, claims, fact_check, judge and report. ARQ dispatch uses Redis; durable stage checkpoints preserve successful independent stages and allow retry of failed stages. A snapshot hash prevents job ID reuse with different content. Provider timeouts/invalid schemas are explicit failures with redacted public errors. Report synthesis runs only after its dependencies succeed. Judge scoring uses at least three rubric assessments, finite scores clamped to 0–100, per-speaker median and spread; spread strictly greater than 15 sets contested. Claims are ranked and capped at eight before calling the fact-check contract; no invented evidence or implicit fake-provider fallback. Report recommendations are grounded and at least three per speaker are asked for; bad ones are dropped, so a report can have fewer.
 
 Persist analysis requests and checkpoints through the worker store, with Redis as runtime checkpoint storage. A trusted service integration endpoint may dispatch, read and retry analysis using a nonempty environment-supplied internal bearer token. It is not a public browser authentication endpoint: the existing room backend authorizes users and supplies authoritative consent/transcripts. The Java room service persists caller-specific finished report projections in PostgreSQL; the worker does not own user authorization or replace the Spring Boot service.
 

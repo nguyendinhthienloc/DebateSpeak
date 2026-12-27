@@ -49,7 +49,8 @@ Login response example. For registration, return only the object inside `user`:
     "email": "learner@example.com",
     "display_name": "Learner",
     "cefr_level": "B1",
-    "created_at": "2026-11-14T08:00:00Z"
+    "created_at": "2026-11-14T08:00:00Z",
+    "role": "LEARNER"
   }
 }
 ```
@@ -70,6 +71,7 @@ Login response example. For registration, return only the object inside `user`:
 | HTTP status | Meaning |
 | --- | --- |
 | 401 | Wrong sign-in details |
+| 403 | Account suspended, `{"code":"account_suspended"}` (sign-in) |
 | 409 | Email already registered |
 | 400 / 401 / 410 | Invalid or expired verification/reset code |
 | 422 | Invalid fields |
@@ -92,6 +94,7 @@ The frontend uses the status and field names to show its own error messages.
 
 | Action | Limit |
 | --- | --- |
+| Life of an emailed code | 15 minutes |
 | Wrong tries on one emailed code | 5, then the code stops working |
 | Codes that work at the same time | Only the newest, for each email and purpose |
 | Code requests | 5 per hour, for each email and purpose |

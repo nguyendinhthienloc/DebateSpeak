@@ -28,7 +28,6 @@ import org.springframework.test.web.servlet.MvcResult;
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-        "app.jwt.secret=room-expiry-test-secret-at-least-32-bytes",
         "JWT_SECRET=room-expiry-test-secret-at-least-32-bytes"
 })
 @AutoConfigureMockMvc

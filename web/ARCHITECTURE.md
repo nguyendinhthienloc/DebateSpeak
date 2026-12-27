@@ -1,16 +1,16 @@
 # How the web app is built, and how its audio works
 
 For teammates who read, review or present the frontend. Written 2026-12-03 from the
-code on `feature/SCRUM-xx-web-guide`, updated on `feature/SCRUM-xx-feedback-report`. Other guides: how to run it
+code, updated 2026-12-27. Other guides: how to run it
 ([DEV_GUIDE.md](DEV_GUIDE.md)), how to check it ([REVIEW.md](REVIEW.md)), what the
 backend must answer ([API_CONTRACT.md](API_CONTRACT.md)), how it looks
 ([DESIGN.md](../DESIGN.md)).
 
 **Status in one paragraph.** The screens for accounts, rooms, the live debate, reports,
 motions, captions, transcripts and the feedback report are built. They are tested against a mocked server.
-Real LiveKit audio, the Spring Boot room endpoints with this frontend, and
-speech-to-text have not been tested together. **Nothing turns speech into text yet, and no AI
-writes feedback yet.**
+The API, the transcription worker and the analysis worker are built too. The automated web tests do not
+use them, so check the whole path with the full Docker stack ([root README](../README.md), "PA5 web test
+with private analysis").
 
 ## 1. What we use
 
@@ -46,6 +46,7 @@ flowchart TD
 | Folder | What is in it |
 | --- | --- |
 | `src/App.tsx`, `src/routes.ts` | Picks the page from the `#/` address. Also page titles, focus, session restore and the invite kept through sign-in |
+| `src/appearance.ts` | Main colour and light or dark mode, kept in this browser |
 | `src/pages/` | Welcome, Home, account, admin, motions, history, transcript, feedback report |
 | `src/pages/rooms/` | Create room, join, lobby, live stage, wrap-up, report form |
 | `src/components/` | Shared UI: `ui.tsx`, headers, account menu |
@@ -75,7 +76,7 @@ stateDiagram-v2
 | `useRoute` | The current `#/` path |
 | `useSession` | Who is signed in |
 | `useAuthForm` | One request at a time for a form, field errors, focus on the first wrong field |
-| `useRoom` | Polls the room: every 2 s before the debate, 5 s live, 2 s while extra time waits for an answer |
+| `useRoom` | Polls the room: every 2 s before the debate, 5 s live, 2 s while extra time waits for an answer, and 10 s after the end while the report is being written |
 | `useTypedTurns` | Typed turns: loads, sends, asks for new ones every 5 s or when the partner's browser says so |
 | `usePoint` | Points of information: offer, accept, decline, 15 seconds |
 | `useExtension` | The one request for 2 more minutes |
@@ -84,6 +85,8 @@ stateDiagram-v2
 | `useTrackLevel` | Loudness of a track that is already open |
 | `useTopics`, `useDebates` | The motions, and the debate history a page at a time |
 | `useFeedback` | The feedback report and its transcript together, check again, retry |
+| `useProgress` | Progress over the last reports |
+| `useAppearance` | The chosen colour and mode |
 
 React's own: `useState`, `useEffect`, `useRef`, `useCallback`, `useId`, `useSyncExternalStore`.
 
@@ -105,7 +108,8 @@ React's own: `useState`, `useEffect`, `useRef`, `useCallback`, `useId`, `useSync
 
 **The session.** The access token lives in memory only, never in `localStorage`. A reload gets a new
 one from the HttpOnly refresh cookie. The app renews it up to a minute before it expires, one call
-at a time, because each refresh token works once.
+at a time, because each refresh replaces the token. The old one still works for 30 seconds, so two tabs can
+reload together.
 
 **The clock.** Each snapshot carries `server_now`. The browser keeps the difference and counts down
 from the shared `started_at`, so both people see the same time. A slow answer never steps it back.
@@ -146,7 +150,7 @@ sequenceDiagram
    slider changes it on this device only.
 5. **Leave.** The stage disconnects when the debate ends or the page closes.
 
-**One track per person.** That is how we will know who said what: the track's identity is the user
+**One track per person.** That is how we know who said what: the track's identity is the user
 id. No software has to guess voices.
 
 **What LiveKit tells the stage:**
@@ -173,45 +177,39 @@ id. No software has to guess voices.
 is a courtesy, not security: a changed browser could ignore it. Someone who muted themselves stays muted
 when their turn comes. After a reload you rejoin muted.
 
-## 6. Planned: from speech to text
+## 6. From speech to text and feedback
 
-**Nothing in this section runs yet.** It is the plan in the
-[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (sections 6 and 7) and
-question 6 in [API_CONTRACT.md](API_CONTRACT.md). Tài and Khoa have not agreed to question 6.
+This runs when LiveKit, the transcription worker and the analysis worker are configured. The design is in the
+[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (sections 6 and 7), the endpoints in
+[API_CONTRACT.md](API_CONTRACT.md).
 Who sends what for the AI parts, and how to check it: [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ```mermaid
 flowchart LR
   A["Linh's track"] --> LK[LiveKit]
   B["Sam's track"] --> LK
-  LK -.-> W["Hidden worker<br/>one STT stream per track"]
-  W -. "captions, topic caption" .-> LK
-  W -. "final lines" .-> API[API and database]
-  API -. "GET /rooms/{id}/transcript" .-> Web["Transcript page"]
+  LK --> W["Hidden worker<br/>one STT stream per track"]
+  W -- "captions, topic caption" --> LK
+  W -- "final lines" --> API[API and database]
+  API -- "transcript" --> AN["Analysis service and worker"]
+  AN -- "report" --> API
+  API -- "GET /rooms/{id}/transcript, /feedback" --> Web["Transcript and report pages"]
 ```
 
 | Part | Today |
 | --- | --- |
-| Browser: show captions, transcript page, download | Built, works on the mock |
-| `workers/audio_pipeline.py` | Classes only. Nothing joins a LiveKit room, and no worker runs in `docker-compose.yml` |
-| Saving spoken lines, `GET /rooms/{id}/transcript` | Not built. Typed turns are saved |
-| Browser: feedback report page, marking a wrong line | Built, works on the mock with sample reports |
-| Browser: progress over the last reports (FR-51) | Built, works on the mock with sample reports |
-| AI analysis, `GET /rooms/{id}/feedback` | Not built. Question 7 in API_CONTRACT.md, not agreed |
+| Browser: show captions, transcript page, download | Built |
+| `workers/transcription/` | Built. Joins the room hidden; runs as `worker` in `docker-compose.yml`, profile `full` |
+| Saving spoken lines, `GET /rooms/{id}/transcript` | Built |
+| Browser: feedback report page, marking a wrong line | Built |
+| Browser: progress over the last reports (FR-51) | Built. On the real backend it shows repeated patterns only: no speaking measurements are sent yet (N3) |
+| AI analysis, `GET /rooms/{id}/feedback` | Built in `workers/analysis/`. Needs an LLM key |
 
 ## 7. Known problems
 
-1. **The badge says "Transcribing" on every voice debate, and today that is not true** on the real
-   backend. The consent text says the same. Fix the words or build the worker before real learners
-   use it.
-2. **The speech fallback makes up text.** When speech-to-text fails, `audio_pipeline.py` switches to
-   `LocalMockSTTAdapter`, and it fills in a confidence of 0.95 when there is none. In a real debate that
-   would invent a learner's words, which AGENTS.md forbids.
-3. **A suspended person keeps talking.** Their API calls stop, but an open LiveKit connection stays up
-   until it drops.
-4. **The worker must be hidden.** The stage takes the first other person in the LiveKit room as the
-   partner. A visible worker could be shown as the partner.
-5. **The token allows more than audio.** The spec says audio only; the API sets `canPublish` without
+1. **The consent text always says speech is transcribed.** The live badge follows the real state, but
+   the agree screen says the same thing when no transcription worker runs.
+2. **The token allows more than audio.** The spec says audio only; the API sets `canPublish` without
    limiting the source, so a changed browser could also send video. Our app never shows it.
-6. **Polling, not push.** A partner can see a room change up to 5 seconds late in a live debate.
-7. **`LiveStage.tsx` is over 400 lines** and holds most of the stage's state. Split it before adding more.
+3. **Polling, not push.** A partner can see a room change up to 5 seconds late in a live debate.
+4. **`LiveStage.tsx` is over 400 lines** and holds most of the stage's state. Split it before adding more.

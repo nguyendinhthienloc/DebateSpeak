@@ -12,12 +12,13 @@ See the [consolidated backend contract](../docs/api/BACKEND_CONTRACT.md) for acc
 
 Same as auth: prefix `/api/v1`, JSON, `credentials: include`,
 `X-DebateSpeak-Client: web`, and `Authorization: Bearer <access token>` on every
-room call. **Add `PUT` to the CORS methods** (Ready uses it).
+room call. The API's CORS methods include `PUT` (Ready uses it).
 
 A **401 signs the user out**, so use it only for a missing or bad token. The UI
 has its own message for 404 and 409 on lookup and join, and for 403/404 on
 `GET /rooms/{id}`; other errors get a generic "try again". Error bodies are
-optional (`{"code":"room_full"}` is fine); the UI reads only the status.
+optional (`{"code":"room_full"}` is fine). The UI reads the status, and two codes:
+`pending` (429 on a second abuse report) and `account_suspended` (403 on sign-in).
 
 ## Endpoints
 
@@ -26,22 +27,22 @@ optional (`{"code":"room_full"}` is fine); the UI reads only the status.
 | Method and path | Who, when | Body | Success | Errors | Ticket |
 | --- | --- | --- | --- | --- | --- |
 | `GET /topics` | signed in | | `{"topics":[Topic]}` | | SCRUM-60 |
-| `POST /rooms` | signed in | `topic_id`, `format`, `duration_minutes`, `side` | Snapshot (`LOBBY`) | | SCRUM-60 |
-| `POST /rooms/lookup` | signed in | `code` | Preview | 404 wrong/expired/closed, 409 full | SCRUM-60 |
-| `POST /rooms/join` | signed in | `code` | Snapshot (`READY`) | 404, 409 | SCRUM-60 |
+| `POST /rooms` | signed in | `topic_id`, `format`, `duration_minutes`, `side` | Snapshot (`LOBBY`) | 422 a missing or unknown value, or a retired topic | SCRUM-60 |
+| `POST /rooms/lookup` | signed in | `code` | Preview | 404 wrong/expired/closed, 409 full, 422 not 8 letters or digits | SCRUM-60 |
+| `POST /rooms/join` | signed in | `code` | Snapshot (`READY`) | 404, 409, 422 not 8 letters or digits | SCRUM-60 |
 | `GET /rooms/{id}` | participants | | Snapshot | 403/404: "not available" | SCRUM-60 |
 | `POST /rooms/{id}/cancel` | creator, `LOBBY`/`READY` | `{}` | Snapshot (`CANCELLED`) | 409 | SCRUM-60 |
-| `POST /rooms/{id}/leave` | participant, `READY` | `{}` | Snapshot | 409 | SCRUM-60 |
+| `POST /rooms/{id}/leave` | participant, `LOBBY`/`READY` | `{}` | Snapshot | 409 | SCRUM-60 |
 | `PUT /rooms/{id}/ready` | participant, `READY` | `{"consent":true,"input":"VOICE"\|"TYPE"}` | Snapshot | 422 no consent, 409 | SCRUM-60 |
 | `DELETE /rooms/{id}/ready` | participant, `READY` | | Snapshot | 409 | SCRUM-60 |
 | `POST /rooms/{id}/end` | participant, `LIVE` | `{"reason":"MANUAL"\|"DISCONNECT"}` | Snapshot (`ENDED`) | 409 | SCRUM-60 |
-| `POST /rooms/{id}/token` | participant, `LIVE` | `{}` | `{"token","url"}` | 409 not live | SCRUM-62 |
+| `POST /rooms/{id}/token` | participant, `LIVE` | `{}` | `{"token","url"}` | 409 not live, 503 LiveKit not configured | SCRUM-62 |
 | `POST /rooms/{id}/turns` | participant, `LIVE` | `{"text"}`, 1–500 chars | TypedTurn | 422, 409 | typed turns |
 | `GET /rooms/{id}/turns?after={seq}` | participants | | `{"turns":[TypedTurn]}`, `seq > after`, ascending | | typed turns |
 
 `side` is `FOR`, `AGAINST` or `RANDOM`. `format` is `FREE_FLOW` or
-`TIMED_TURNS`. `duration_minutes` is 5, 10, 15 or 20; for `TIMED_TURNS` ignore it
-and use 390 seconds.
+`TIMED_TURNS`. `duration_minutes` is 5, 10, 15 or 20. `TIMED_TURNS` needs a valid
+value too, but always lasts 390 seconds.
 
 ## Shapes
 
@@ -74,7 +75,8 @@ Preview: `{"room_id":null,"motion":"…","creator_name":"Linh","format":"FREE_FL
 room instead of offering the seat. `stance_mode` is `RANDOM` or `CREATOR_PICKS`.
 
 TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms":5000}`.
-`seq` counts up from 1 per room; `at_ms` is milliseconds since `started_at`.
+`seq` counts up from 1 per room and can have gaps, because spoken lines use it too;
+`at_ms` is milliseconds since `started_at`.
 
 ## Rules
 
@@ -88,6 +90,7 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 - **Leave:** a guest leaving `READY` reopens the seat, clears both ready flags and
   restarts the 30-minute expiry (`LOBBY`). The creator leaving cancels the room.
 - **Expiry:** a `LOBBY` room past `expires_at` becomes `CANCELLED`, `EXPIRED`.
+  A `READY` room does not expire: `expires_at` counts only in `LOBBY`.
 - **Time limit:** the server ends the room at `started_at + duration_seconds`
   (`TIMER`). Expiry and the time limit are applied on every read, and every 15 seconds for rooms that nobody reads.
   When the time ran out more than a day ago, no report starts by itself: `report_can_retry` is `true`.
@@ -101,8 +104,8 @@ TypedTurn: `{"seq":1,"user_id":"d817…","text":"Buses can replace cars.","at_ms
 ## LiveKit token
 
 - Room name = room id (never the code). Identity = user id. Name = display name.
-- Grants: subscribe and publish data for everyone; publish microphone audio
-  only when the person's `input` is `VOICE`.
+- Grants for the two debaters: subscribe and publish data; publish microphone audio
+  only when the person's `input` is `VOICE`. Listeners: see N5.
 - Short-lived (a few minutes); the UI asks for a new token each time it connects.
 - `url` is the LiveKit server address the browser connects to (`LIVEKIT_URL`).
   Key and secret come from the environment only.
@@ -124,18 +127,18 @@ The browser never receives provider keys or raw job records. Older servers may l
 | --- | --- | --- | --- | --- | --- |
 | `POST /rooms/{id}/end` | participant, `LIVE` | `{"reason":"CONCEDED"}` | Snapshot (`ENDED`) | 409 | FR-64 |
 | `POST /rooms/{id}/extension` | participant, `LIVE`, `FREE_FLOW` | `{"action":"REQUEST"\|"ACCEPT"\|"DECLINE"}` | Snapshot | 409 used, expired or own request | FR-63 |
-| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note"}` | `{"id"}` | 422, 429 | FR-16, UC-03-08 |
+| `POST /rooms/{id}/reports` | participant, `LIVE`/`ENDED` | `{"reason","note"}` | `{"id"}` | 404 no seat, 409 not `LIVE` or `ENDED`, 422, 429 `pending`: another report by the caller is undecided | FR-16, UC-03-08 |
 | `GET /admin/reports` | admin | | `{"reports":[ReportRow]}` | 403 | FR-17, UC-03-09 |
 | `GET /admin/reports/{id}` | admin | | Report | 403, 404 | FR-17, UC-03-09 |
 | `POST /admin/reports/{id}/resolve` | admin | `{"action":"DISMISS"\|"END_DEBATE"\|"SUSPEND","reason"}` | `{"status":"resolved"}` | 403 own debate, 409 already decided or debate already over, 422 | FR-17 |
 | `GET /admin/topics` | admin | | `{"topics":[AdminTopic]}` | 403 | FR-07, UC-02-02 |
 | `POST /topics` | admin | `motion`, `category`, `cefr_level`, `vocabulary` | AdminTopic | 403, 422 | FR-07 |
 | `PATCH /topics/{id}` | admin | `version` and any of the fields above or `is_active` | AdminTopic | 403, 404, 409 old `version`, 422 | FR-07 |
-| `GET /rooms/{id}/transcript` | participant, `ENDED` | | Transcript | 403, 404 | FR-27, UC-05-02 |
-| `GET /rooms/{id}/feedback` | participant, `ENDED` | | Feedback, the caller's own | 403, 404 | FG-06 to FG-10 |
-| `POST /rooms/{id}/feedback/retry` | participant, `can_retry` | `{}` | Feedback | 409, 429 | UC-10-01 |
-| `PUT /rooms/{id}/transcript/{line_id}/flag` | the speaker of a `SPOKEN` line | | the line, `flagged: true` | 403, 404 | Architecture §7.5 |
-| `DELETE /rooms/{id}/transcript/{line_id}/flag` | the same person | | the line, `flagged: false` | 403, 404 | Architecture §7.5 |
+| `GET /rooms/{id}/transcript` | participant, `ENDED` | | Transcript | 403 no seat, 409 not ended | FR-27, UC-05-02 |
+| `GET /rooms/{id}/feedback` | participant, `ENDED` | | Feedback, the caller's own | 403, 409 not ended, 503 analysis service down and nothing saved | FG-06 to FG-10 |
+| `POST /rooms/{id}/feedback/retry` | participant, `can_retry` | `{}` | Feedback | 403, 409, 429, 503 | UC-10-01 |
+| `PUT /rooms/{id}/transcript/{line_id}/flag` | the speaker of a `SPOKEN` line | | the line, `flagged: true` | 403, 404 unknown line, 409 not ended | Architecture §7.5 |
+| `DELETE /rooms/{id}/transcript/{line_id}/flag` | the same person | | the line, `flagged: false` | 403, 404 unknown line, 409 not ended | Architecture §7.5 |
 | `GET /me/debates?page={n}` | signed in | | `{"debates":[DebateRow],"next_page"}` | | FR-50 |
 | `GET /me/progress` | signed in | | Progress, the caller's own | | FR-51 |
 
@@ -165,7 +168,8 @@ The browser never receives provider keys or raw job records. Older servers may l
   strings of up to 60 characters. `motion` 1 to 200, `category` 1 to 80. `GET /topics` returns only active
   topics and may carry `vocabulary` too; Create room shows it. `POST /rooms` with a retired topic is 422, as for an unknown one.
 - The snapshot gains `captions`: `"ON"` while speech-to-text runs in a `LIVE` room, `"UNAVAILABLE"` when it broke;
-  missing when there is none. An `ENDED` room gains `has_transcript: true`, and so does its `DebateRow`.
+  missing when there is none. An `ENDED` room with saved lines has `has_transcript: true`, and so does its `DebateRow`;
+  otherwise it is `false`.
 - Captions are LiveKit data messages, topic `caption`:
   `{"user_id","segment","text","final"}`. `segment` counts up per person; a partial is replaced by the next message with the same number.
   Send them from the server (`RoomService.SendData`) or a **hidden** participant: the UI ignores a caption
@@ -173,9 +177,9 @@ The browser never receives provider keys or raw job records. Older servers may l
 - `Transcript`: `status` (`COMPLETE`, `PARTIAL`, `PROCESSING`), `motion`, `started_at`,
   `participants`: `[{"user_id","display_name","side"}]` (`display_name` is `null` for a deleted account) and
   `lines`: `[{"id","user_id","at_ms","source":"TYPED"|"SPOKEN","text","unclear"}]` in time order. `unclear` is a list of
-  `[start, end]` character positions in `text` that the recogniser was unsure of; leave it out when there are none.
-  Spoken lines gain `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there.
-- An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`. The wrap-up and the history row open the
+  `[start, end]` character positions in `text` that the recogniser was unsure of; it may be empty or left out.
+  Lines have `flagged` (`true` or `false`): the UI offers "Not what I said" only when it is there, on the reader's own spoken lines.
+- An `ENDED` snapshot gains `report_status`, the same values as in `DebateRow`; it is `null` in any other state. The wrap-up and the history row open the
   report when it is `READY` or `PROCESSING`. When it is `UNAVAILABLE` and `report_can_retry` is `true`, in the snapshot and
   in the row, they link to it as "Check the report", because the learner can ask for it again there. The wrap-up asks again every
   10 seconds while it is `PROCESSING`. Missing: "coming in a later release". A room with a report must have a transcript.
@@ -199,7 +203,8 @@ The browser never receives provider keys or raw job records. Older servers may l
   - `practice`: `drills` `[{"id","title","task","note_id"}]`.
   - Note: `id`, `kind`, `quote`, `problem`, `repair`. Language kinds: `GRAMMAR`, `VOCABULARY`, `CLARITY`, `SENTENCE_STRUCTURE`.
     Argument kinds: `STRUCTURE`, `REBUTTAL`, `EVIDENCE`, `RELEVANCE`, `FALLACY`. Ids are unique in one report.
-  - Score: `name`, `score` (0 to 100), `reason`, `contested`. Names in `language`: `GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`. Names in
+  - Score: `name`, `score` (0 to 100), `reason`, `contested`. Names in `language`: `GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`;
+    `FLUENCY` is not sent until N3 is built. Names in
     `summary`: `ARGUMENT_QUALITY`, `RELEVANCE`, `EVIDENCE`, `REASONING`, `REBUTTAL`, `COUNTERARGUMENTS`. The caller's only.
 - `Progress`: `reports`, `metrics`, `recurring`. `reports` is `[{"room_id","ended_at"}]`: the caller's last 5 `READY`
   reports at most, **oldest first**. `metrics` has `words_per_minute`, `fillers_per_100_words`, `longest_pause_ms` and
@@ -220,38 +225,39 @@ All paths use the same /api/v1 prefix.
 | POST /debates/{id}/analysis/retry | Same as POST /rooms/{id}/feedback/retry |
 | GET /debates/history | Same pagination as GET /me/debates |
 | GET /rooms/{id}/transcript/export or /debates/{id}/transcript/export | Participant downloads the ended transcript as JSON |
-| DELETE /debates/{id} | Either participant removes the ended debate for both, 204 |
+| DELETE /debates/{id} | Either participant removes the ended debate for both, 204; 409 before it has ended or while an abuse report about it is undecided |
 | DELETE /topics/{id} | Admin retires the topic, 204 |
 | GET /admin/deletion-requests | Admin receives a requests array of user_id and requested_at |
-| DELETE /admin/deletion-requests/{id} | Admin completes an existing account deletion, 204 or 409 for active users |
+| DELETE /admin/deletion-requests/{id} | Admin completes an existing account deletion, 204; 409 for active users or while an abuse report by or about the person is undecided; 404 |
 
 A flag change invalidates prior feedback. A new job excludes flagged speech and requires evidence from both speakers. Remote erasure retries after outages. An accepted retry is rate limited for 30 seconds.
 
 ## Backend contract status
 
-Status checked 2026-12-24 against `api/authify` and its targeted tests. N1, N2, N4, N5, N7 and N8 have backend implementations; N3 remains worker-owned and N6 remains gated on the judge check. Implemented code is not released until its branch is reviewed and merged. Reasons and contract rules:
+Status checked 2026-12-24 against `api/authify` and its targeted tests, and again on 2026-12-27 by reading the code. N1, N2, N4, N5, N7, N8 and N9 have backend implementations; N3 is not built and N6 remains gated on the judge check. Implemented code is not released until its branch is reviewed and merged. Reasons and contract rules:
 [PLANNED_FEATURES.md](../docs/pa5/PLANNED_FEATURES.md).
 
 | # | Need | For | Status |
 | --- | --- | --- | --- |
 | N1 | Keep finished reports | Tài, Tuấn | Implemented in `authify`; report persistence/readback tests pass |
 | N2 | An honest status for partial and failed reports | Tài | Implemented in `authify`; status is derived from participant report parts |
-| N3 | Fill in the speaking measurements | Khoa, Tuấn | Pending in the Python worker; not part of Tài's backend changes |
+| N3 | Fill in the speaking measurements | Khoa, Tuấn | Not built. Needs the API too: it sends the analysis service only the text of each line, without `words` and `at_ms` |
 | N4 | More time in free flow | Tài | Implemented in `authify`; endpoint tests cover countdown, accept/decline, expiry and repeat requests |
 | N5 | Live audience | Tài | Implemented in `authify`; tests verify listener JWT grants and removal retry against a local Twirp test server; validate with configured LiveKit before release |
 | N6 | Debate rating | Tài, Tuấn | Blocked on the judge stability check; not implemented |
-| N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; verify target PostgreSQL 16 before release |
+| N7 | Database differences | Tài | Upgrade runner and schema docs updated; migration test passes on PostgreSQL 18.6; applied to the PostgreSQL 16 demo database on 2026-12-24 |
 | N8 | Server faults found by testing | Tài | Implemented in `authify`; focused regression tests pass |
-| N9 | Faults in the N1, N2 and N5 code | Tài, Triết | Fixed 2026-12-26 with tests; 6 also needs the analysis service to report a waiting retry as `PROCESSING` (SCRUM-75) |
+| N9 | Faults in the N1, N2 and N5 code | Tài, Triết | Fixed 2026-12-26 with tests; the analysis service also reports a waiting retry as `PROCESSING` since 2026-12-27 |
 
 **N1. Keep finished reports.** Implemented in `authify`: each participant's finished `Feedback` projection is saved in PostgreSQL and served from there after worker-cache expiry. It is removed with the debate/account and when a transcript flag invalidates the report. The API shape is unchanged. A later run replaces it only when the new report has at least as many ready parts. While a retry runs, the saved ready parts stay readable and the other parts are `PROCESSING`. A job that has expired can be retried; it is then sent again as a new job.
 
-**N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. It is `PROCESSING` while any part is still being written, `READY` when at least one part is ready and none is processing, and `UNAVAILABLE` when none is ready. `can_retry` remains unchanged.
+**N2. Partial and failed reports.** Implemented in `authify`: report status is calculated from each participant's report parts. A saved report with a ready part is `READY`, also while a retry runs. Otherwise the status is `PROCESSING` while the job runs, and `UNAVAILABLE` when no part is ready. `can_retry` remains unchanged.
 
 **N3. Speaking measurements.** `workers/analysis/projection.py` always sends `null` for every entry in
 `language.metrics`, so the page shows "Not enough data" and `GET /me/progress` never has a trend.
 `compute_speech_metrics` in `workers/transcription/metrics.py` already calculates them. Pass its result
-through for spoken debates; keep `null` where there is no real timing, as in a typed debate.
+through for spoken debates; keep `null` where there is no real timing, as in a typed debate. The API saves
+the word times (`transcript_segments.words`) but does not send them to the analysis service, which refuses unknown fields.
 
 **N4. More time in free flow.** Implemented in `authify`: `POST /rooms/{id}/extension` and the snapshot's `extension` field are server-owned. Requests are limited to one per debate, unavailable during the 3-second start countdown and final 15 seconds, expire after 20 seconds, require the other debater's response, and add 120 seconds only on acceptance. Regression tests cover countdown, accept/decline, late acceptance and repeat requests.
 
@@ -261,11 +267,11 @@ through for spoken debates; keep `null` where there is no real timing, as in a t
 | --- | --- | --- | --- | --- |
 | `PUT /rooms/{id}/audience` | creator, `LOBBY`/`READY` | `{"allowed":true\|false}` | Snapshot; a new code each time it is turned on | 403, 409 |
 | `PUT /rooms/{id}/audience/consent` | debater; `true` only in `READY`, `false` until `ENDED` | `{"consent":true\|false}` | Snapshot | 403, 409 |
-| `POST /rooms/watch/lookup` | signed in | `{"code"}` | WatchPreview | 404 wrong or expired |
-| `POST /rooms/watch` | signed in | `{"code"}` | listener Snapshot | 404, 409 full, 403 not agreed or stopped |
+| `POST /rooms/watch/lookup` | signed in | `{"code"}` | WatchPreview | 404 wrong or expired, 422 not 8 letters or digits |
+| `POST /rooms/watch` | signed in | `{"code"}` | listener Snapshot | 404, 409 full, 403 not agreed or stopped, 422 not 8 letters or digits |
 
 - Snapshot gains `audience`: `{"allowed","code","cap":5,"consent":{"<user_id>":true|false|null},"stopped_by","listeners":[{"user_id","display_name"}]}`.
-  `code` is for debaters only. Before `LIVE`, `consent` holds only the caller's own answer.
+  `code` is for debaters only. Except in `LIVE`, `consent` holds only the caller's own answer.
 - A listener's snapshot has `viewer: "LISTENER"`, `code: null` and `consent: {}`.
 - `WatchPreview`: `{"room_id","motion","format","duration_seconds","debaters":[names],"state":"OPEN"|"FULL"|"CLOSED"}`.
   `room_id` is set only when the caller is a debater there.
@@ -277,7 +283,7 @@ through for spoken debates; keep `null` where there is no real timing, as in a t
 - Admitted listeners may call `GET /rooms/{id}`, `GET /rooms/{id}/turns` and `POST /rooms/{id}/token`. After a stop,
   a cancel or an expiry, the last two answer 403.
 - **After a stop,** a former listener's `GET /rooms/{id}` still returns the snapshot, with `stopped_by`, so the page
-  can say who stopped it. After the end it returns the `ENDED` snapshot, without `has_transcript` or `report_status`.
+  can say who stopped it. After the end it returns the `ENDED` snapshot, with `has_transcript: false` and `report_status: null`.
 - Listener token: `canSubscribe: true`, `canPublish: false`, `canPublishData: false`, `hidden: true`. On stop and on
   end, remove them from the LiveKit room at once (`RemoveParticipant`).
 - **When a debater leaves before the start,** every stored `consent` is cleared: it was given for that pair.
@@ -303,7 +309,7 @@ learners before the judge check there has passed.**
   score never reaches the browser.
 - One stored change per person and room, applied once in one transaction, even when a report is made again.
 
-**N7. Database differences.** The entity mappings in `api/authify/src/main/java/org/debatespeak/authify/entity/` define the physical tables. `DatabaseUpgradeRunner` applies the PA4 text/reason column widening and refresh-token revocation/hash-column upgrade once on PostgreSQL. Its integration test creates an isolated legacy schema, verifies the upgrade and reruns it to verify idempotence.
+**N7. Database differences.** The entity mappings in `api/authify/src/main/java/org/debatespeak/authify/entity/` define the physical tables. `DatabaseUpgradeRunner` applies the PA4 text/reason column widening, the refresh-token revocation/hash-column upgrade and the report status once on PostgreSQL. Its integration test creates an isolated legacy schema, verifies the upgrade and reruns it to verify idempotence.
 Run it against an isolated test database with `mvn -f api/authify/pom.xml -Dspeech.pgPort=<port> -Dtest=PostgresMigrationIntegrationTests test`. The test expects database `speech_test`, user `postgres`, and `POSTGRES_PASSWORD` when password authentication is enabled.
 
 *1. A database from PA4 is not the same as a new one.* Existing installations need these upgrades; the runner applies them automatically:
@@ -311,39 +317,22 @@ Run it against an isolated test database with `mvn -f api/authify/pom.xml -Dspee
 | Column | PA4 database before upgrade | New database | Upgrade |
 | --- | --- | --- | --- |
 | `transcript_segments.text` | `varchar(500)` | `text` | Alter to `text` so long spoken lines are retained |
+| `account_suspensions.reason` | `varchar(255)` | `varchar(500)` | Widen to match the API's accepted 500-character reason (N8) |
+| `auth_sessions.current_token`, `previous_token` | `varchar(255)`, plain text | `varchar(64)`, SHA-256 | Revoke the old sessions, then narrow both columns (see 2) |
+| `feedback_reports.status` | No table; an early PA5 build has the table without this column | `varchar(16)` | Add it and fill it from the saved report |
 
-`DatabaseUpgradeRunner` widens this column once.
+`DatabaseUpgradeRunner` makes these changes once, as one version in `debatespeak_schema_migrations`.
+Hibernate adds new columns by itself, and they may be empty in old rows.
 
 Two effects of the upgrade that are not faults: old rooms have no `original_motion`, so the server reads the motion
 from the topic; and accounts deleted more than 6 days ago are erased, with their debates, at the first start.
 
-`account_suspensions.reason` is widened from `varchar(255)` to `varchar(500)` to match the API's accepted 500-character reason (N8).
-
 *2. Refresh-token storage.* New sessions store SHA-256 digests in `auth_sessions.current_token` and `previous_token`, each `varchar(64)`. The upgrade replaces legacy plaintext values with a fixed digest, clears the previous token and revokes each existing session before narrowing the columns. Users with legacy sessions must sign in again.
 
-*3. Schema documents were out of date.* The database document now identifies the
-physical `authify` schema; architecture section 13.2 is explicitly marked as a
-logical proposal and links to that physical summary. The proposals below remain
-intentionally different and must not be used as deployment DDL. They are the
-[database document](../api/app/core/database_document.md) (Tài, 2026-10-26) and section 13.2 of the
-[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md), marked "proposed".
-
-| Data | Real table | Database document proposal | Architecture 13.2 proposal |
-| --- | --- | --- | --- |
-| Accounts | `users`: `display_name`, `cefr_level`, `email_verified`, `is_suspended`, `deleted_at`; goals in `user_goals` | `users`: `full_name`, `target_cefr`; no verified, suspended or deleted columns | `users` and a separate `user_profiles` |
-| Roles | `LEARNER`, `ADMIN` | `debater`, `moderator`, `admin` | `LEARNER`, `ADMIN` |
-| Sign-in | `auth_sessions`, one row per device | `refresh_tokens`, one row per token | `auth_refresh_tokens`, one row per token |
-| Email codes, suspensions | `auth_codes`, `account_suspensions` | none | none |
-| Motions | `topics`: text id, `active`, `revision`, `vocabulary` as text | `debate_topics`: UUID id, `title`, JSONB words | `debate_topics`: UUID id, `title`, text array |
-| Rooms | `debate_rooms`: `code`, `duration_seconds`, `creator_side`, `end_reason`, `ended_by`, `original_motion`; also `CANCELLED` | `turn_seconds`, `livekit_room_name`; no code, creator or `CANCELLED` | `invite_code`, `stance_mode`; no end columns |
-| Seats | `room_participants`: `side` (`FOR`, `AGAINST`), `ready`, `input`; no time of consent | `debate_members`: `PROPOSITION`, `OPPOSITION`, `has_consented` | `debate_participants`: `PRO`, `CON`, `consent_given_at` |
-| Sessions | `debate_sessions`: `analysis_dispatch`, `dispatch_attempts`, `analysis_job`, `retry_at` | none | `debate_sessions` with start, end and `analysis_status` |
-| Transcript | `transcript_segments`: `at_ms`, `source`, `speaker_seq`, `words` as text, `unclear`, `flagged`; no end time | `transcripts`: start and end offsets, `audio_track_id` | start and end times, `words` as JSONB |
-| Reports | `feedback_reports`: one row per room and user, with `job_id`, `status`, JSON body and `created_at` | `debate_reports`, `transcript_feedbacks`, `personalized_drills`, `fact_check_results` | `learning_reports`, `language_feedback`, `argument_feedback`, `detected_claims`, `evidence_sources`, `judge_evaluations`, `consensus_results`, `analysis_jobs` |
-| Audience and extension state | `debate_rooms`: extension requester/status/expiry and audience allowed/code/stopped-by; `room_participants.audience_consent`; `room_listeners`: room/user/joined/active/media-removal state | none | none |
-| Abuse reports | `abuse_reports`: `reported`, `last_seq`, `action`, `decision`, `decided_at` | none | `abuse_reports`: `status`, `handled_by` |
-| Deletion waiting on Redis or LiveKit | `pending_remote_erasure` | none | none |
-| Links between tables | One foreign key only (`user_goals` to `users`); the code does the cleaning up | Foreign keys on every table | Foreign keys on every table |
+*3. The real tables* are in section 13.2 of the
+[architecture spec](../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) and in the
+[database document](../api/app/core/database_document.md). There is only one foreign key
+(`user_goals` to `users`); the code does the cleaning up.
 
 *4. PA5 schema change status.*
 
@@ -355,6 +344,9 @@ intentionally different and must not be used as deployment DDL. They are the
 | N5 | `room_participants` | Implemented: nullable `audience_consent` |
 | N5 | `room_listeners` | Implemented: `room_id`, `user_id`, `joined_at`, `active`, `media_removal_pending`, nullable `removed_at`; unique per room/user |
 | N6 | `users`, `debate_rooms`, `rating_changes` | Not implemented; wait for judge stability check |
+| Bug scan fixes | `users` | Implemented: nullable `password_reset_at` |
+| Bug scan fixes | `auth_codes` | Implemented: nullable `failed_attempts` |
+| Bug scan fixes | `debate_sessions` | Implemented: nullable `next_attempt_at` |
 
 N2 and N3 need no database change. PostgreSQL integration coverage verifies that the N7 column upgrades and token revocation are applied once.
 
@@ -517,7 +509,7 @@ run it: [AI_HANDOFF.md](AI_HANDOFF.md) section 5.
 
 ## SCRUM-73 audio integration
 
-All paths below use the configured `/api/v1` prefix. Public calls use the participant's bearer token. A room snapshot exposes `has_transcript` when an ended room contains stored lines. `GET /rooms/{id}/turns?after=0` returns only typed turns. Treat sequence numbers as cursors, since spoken rows can create gaps.
+All paths below use the configured `/api/v1` prefix. Public calls use the participant's bearer token. A room snapshot has `has_transcript: true` when an ended room contains stored lines. `GET /rooms/{id}/turns?after=0` returns only typed turns. Treat sequence numbers as cursors, since spoken rows can create gaps.
 
 `GET /rooms/{id}/transcript` requires an ENDED room and a seat. A nonparticipant receives 403 and a participant before ENDED receives 409. Results are ordered by time then insertion sequence. For the first 8 seconds after a normal end a voice transcript is PROCESSING, because the last spoken lines are still being saved. After that it conservatively returns PARTIAL until a final-drain acknowledgement exists.
 
@@ -530,7 +522,7 @@ All paths below use the configured `/api/v1` prefix. Public calls use the partic
     {"user_id":"11111111-1111-4111-8111-111111111111","display_name":"A","side":"FOR"},
     {"user_id":"22222222-2222-4222-8222-222222222222","display_name":"B","side":"AGAINST"}
   ],
-  "lines":[{"id":"33333333-3333-4333-8333-333333333333","user_id":"11111111-1111-4111-8111-111111111111","at_ms":200,"source":"SPOKEN","text":"More buses.","unclear":[[0,4]]}]
+  "lines":[{"id":"33333333-3333-4333-8333-333333333333","user_id":"11111111-1111-4111-8111-111111111111","at_ms":200,"source":"SPOKEN","text":"More buses.","unclear":[[0,4]],"flagged":false}]
 }
 ```
 

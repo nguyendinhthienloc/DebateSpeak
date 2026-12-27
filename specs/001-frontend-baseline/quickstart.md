@@ -15,8 +15,8 @@ the backend works. Once the endpoints in [the contract](../../docs/api/fg01-auth
    and the backend revokes previous sessions.
 6. Check wrong input, duplicate registration, unknown email, throttling and service failure.
 
-Room setup, lobby and profile screens are sample previews; do not count them as
-successful room/profile integration.
+Steps 3 to 5 need the API directly: the recovery pages are switched off in this build.
+Rooms have their own check in [006](../006-fg03-rooms/quickstart.md).
 
 ## Investigation: verification and password changes (2026-11-14)
 

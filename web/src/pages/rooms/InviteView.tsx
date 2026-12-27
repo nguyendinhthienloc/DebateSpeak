@@ -67,7 +67,7 @@ export function InviteView({ room, onChange, partnerLeft }: { room: RoomSnapshot
       {me && <div className="seat">
         <span className="seat-avatar" aria-hidden="true">{me.display_name.slice(0, 1).toUpperCase()}</span>
         <p className="participant-name">{me.display_name} (You)</p>
-        {me.side ? <SideTag side={me.side} /> : <p className="small muted">Side at random</p>}
+        {me.side ? <SideTag side={me.side} /> : <p className="small muted">Your side is set when your partner joins.</p>}
       </div>}
       <div className="seat seat-open">
         <span className="seat-pulse" aria-hidden="true" />

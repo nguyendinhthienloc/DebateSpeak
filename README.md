@@ -38,24 +38,23 @@ graph LR
     LiveKit -->|Audio Streams| Worker
     Worker -->|Final segments| API
     API -->|Configured private dispatch| Agents
-    Agents -.->|Pending report delivery| UserA
-    Agents -.->|Pending report delivery| UserB
+    Agents -->|Finished feedback| API
+    API -->|Own report| UserA
+    API -->|Own report| UserB
 ```
 
 ---
 
-Dotted connections depend on pending backend integration.
-
 ## 2. Key Capabilities
 
 - **Low-Latency Peer Audio (LiveKit Cloud SFU):** High-reliability WebRTC media exchange across NAT/firewalls with isolated per-speaker audio tracks.
-- **Real-Time Speech Processing:** Voice activity detection (RMS or optional Silero), pause and speech rate metrics, and streaming speech-to-text with word-level timestamps.
+- **Real-Time Speech Processing:** Voice activity detection (RMS or optional Silero) and streaming speech-to-text with word-level timestamps. Not built yet: pause and speech rate metrics in the report (N3 in [`web/API_CONTRACT.md`](web/API_CONTRACT.md)).
 - **Multi-Agent Evaluation Engine:**
   - **Language Coach:** Evaluates spoken grammar, CEFR-aligned vocabulary breadth, and filler-word patterns.
   - **Argument Coach:** Analyzes argument claims, logical structure, rebuttals, and informal fallacies.
   - **Fact Investigator & Evaluator:** Web search retrieval to fact-check empirical claims made during rounds.
   - **Consensus Engine:** Synthesizes multi-agent feedback with strict quote-grounding guards (verbatim quote citation required).
-- **Personalized Longitudinal Reports:** Tracks speech rate, filler frequency, argument quality, and vocabulary progression across debates over time.
+- **Personalized Longitudinal Reports:** Keeps the reports of past debates and shows the mistakes that repeat across them. Not built yet: speech rate and filler trends over time.
 
 ---
 
@@ -65,11 +64,11 @@ Dotted connections depend on pending backend integration.
 |---|---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons | Responsive SPA, room lobbies, live transcript view, interactive reports |
 | **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, JWT auth, room lifecycle state machine |
-| **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Relational persistence, session state, background job orchestration |
+| **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Saved data (PostgreSQL) and the job queue of the analysis workers (Redis) |
 | **Real-Time Audio** | LiveKit Cloud SFU, LiveKit Client SDK | Low-latency WebRTC audio streaming, per-speaker track routing |
 | **Speech Pipeline** | RMS or Silero VAD, Deepgram streaming, optional local Whisper fallback | Voice segmentation, word-level timestamps, pause detection |
 | **AI Intelligence** | LLM Adapter Protocol, Search Adapter Protocol | Multi-agent analysis, grounding validation, factual verification |
-| **Infrastructure** | Docker Compose, Caddy (TLS/HTTPS reverse proxy) | Reproducible multi-service deployment with mic-permission TLS support |
+| **Infrastructure** | Docker Compose, nginx | Reproducible multi-service deployment. Microphones need HTTPS on every address except `localhost`: it comes from outside, for example Tailscale Funnel. A Caddy TLS proxy is planned |
 
 ---
 
@@ -91,7 +90,7 @@ Comprehensive design, roadmap, and implementation documents are organized within
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/) (Docker Compose v2+)
 - [Python](https://www.python.org/) 3.11+
-- [Node.js](https://nodejs.org/) v20+ & [pnpm](https://pnpm.io/)
+- [Node.js](https://nodejs.org/) 22 (with npm)
 
 ---
 
@@ -116,7 +115,7 @@ Launch PostgreSQL 16, Redis 7, and the LiveKit WebRTC server in the background:
 docker compose up -d
 ```
 
-PA3 only needs the database. Start just that, from a clean volume if you want a fresh one:
+To work on accounts and rooms only, you need just the database. Start it alone, from a clean volume if you want a fresh one:
 
 ```bash
 docker compose up -d --wait db
@@ -149,15 +148,15 @@ With `STT_PROVIDER` empty the worker serves health only. For transcription, conf
 
 ### PA5 web test with private analysis
 
-After the branch is published, run these commands from a clean clone in PowerShell with Docker Desktop running.
+Run these commands from a clean clone in PowerShell with Docker Desktop running.
 
 ```powershell
 git fetch origin
-git switch feature/SCRUM-xx-pa5-pipeline-test
+git switch pa5
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Keep this development stack local. The API seeds development accounts. Use two separate browser profiles on the same computer for the local test. The browser connects to LiveKit on loopback by default. Use LiveKit Cloud for separate devices or the transcription worker.
+Keep this development stack local. The API creates the two development accounts only when `SEED_LEARNER_PASSWORD` and `SEED_ADMIN_PASSWORD` are set in `.env`. Use two separate browser profiles on the same computer for the local test. The browser connects to LiveKit on loopback by default. Use LiveKit Cloud for separate devices or the transcription worker.
 
 Keep secrets in the ignored root .env and use separate random values for APP_JWT_SECRET, JWT_SECRET, INTERNAL_WORKER_SECRET and ANALYSIS_SERVICE_TOKEN (at least 32 characters each). Configure LLM_PROVIDER, LLM_MODEL and LLM_API_KEY following the [provider guide](workers/analysis/README.md). For source-backed fact checks also configure SEARCH_PROVIDER and SEARCH_API_KEY. Use two verified learner accounts. New email verification requires working SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.
 

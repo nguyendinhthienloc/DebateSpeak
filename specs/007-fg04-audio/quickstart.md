@@ -19,7 +19,7 @@ LIVEKIT_API_SECRET=
 
 If running LiveKit locally with Docker:
 ```powershell
-docker run --rm -p 7880:7880 -p 7881:7881 -p 7882:7882/udp livekit/livekit-server --dev
+docker compose up -d livekit
 ```
 
 ---
@@ -33,10 +33,10 @@ In browser developer tools inspect the network request after both users have con
 ## 3. End-to-End Audio Walkthrough (Two Browsers)
 
 1. Open two browser windows (Chrome and Firefox) logged in as Debater 1 and Debater 2 in the same room.
-2. In both browsers, navigate to the active debate stage.
+2. In both browsers, stay on the page "Agree to this debate".
 3. Observe that microphone access is **not** immediately requested.
-4. Click "Enable Microphone & Join Audio" in Browser 1 $\rightarrow$ allow microphone.
-5. Click "Enable Microphone & Join Audio" in Browser 2 $\rightarrow$ allow microphone.
+4. Before the stage opens, in Browser 1 tick "I agree for this debate", click "Test microphone" $\rightarrow$ allow microphone, then click "I'm ready".
+5. Do the same in Browser 2. The stage opens after a 3-second countdown.
 6. Speak into microphone in Browser 1:
    - Confirm Debater 2 hears audio cleanly through speakers/headphones.
    - Confirm Debater 1's avatar displays the glowing "Active Speaker" indicator in both browsers.

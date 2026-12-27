@@ -36,8 +36,8 @@
 **Goal**: Persist finalized `SPOKEN` segments idempotently and serve full transcripts without leaking into typed turns.  
 **Independent Test**: Re-send identical `(session_id, speaker_id, seq)` segment and verify 1 row in `transcript_segments`; verify `GET /rooms/{id}/turns` excludes `SPOKEN`.
 
-- [ ] **T008** [US2] In `workers/transcription/publisher.py`, forward finalized segments (`is_final=True`) with `seq`, `at_ms`, `words`, and `unclear` spans to Backend internal ingestion API / Redis stream.
-- [ ] **T009** [US2] *(Backend — Tài, `SCRUM-73`)* Ensure `transcript_segments.text` supports unlimited `TEXT` (> 500 chars), enforce unique `(session_id, speaker_id, seq)` upsert, and filter `GET /api/v1/rooms/{id}/turns` to `source = 'TYPED'`.
+- [ ] **T008** [US2] In `workers/transcription/publisher.py`, forward finalized segments (`is_final=True`) with `seq`, `at_ms`, `words`, and `unclear` spans to Backend internal ingestion API.
+- [ ] **T009** [US2] *(Backend — Tài, `SCRUM-73`)* Ensure `transcript_segments.text` supports unlimited `TEXT` (> 500 chars), enforce unique `(session_id, user_id, speaker_seq)`, and filter `GET /api/v1/rooms/{id}/turns` to `source = 'TYPED'`.
 - [ ] **T010** [US2] *(Backend — Tài, `SCRUM-73`/`74`)* Implement `GET /api/v1/rooms/{id}/transcript` returning `COMPLETE`/`PARTIAL`/`PROCESSING`, participants, and chronological `SPOKEN` + `TYPED` lines with participant auth check (`403`/`404`).
 
 ---
