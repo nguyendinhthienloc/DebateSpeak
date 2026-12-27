@@ -1,7 +1,7 @@
 // Checks answers from the backend with the page's own code, and says what the page would refuse or hide.
 // From web/:
 //   node scripts/check-contract.mjs --me <user id> --transcript a.json --feedback b.json --progress c.json --room d.json
-//   node scripts/check-contract.mjs --api http://localhost:8080/api/v1 --email linh@example.com --password … --room-id <id>
+//   node scripts/check-contract.mjs --api http://localhost:8000/api/v1 --email linh@example.com --password … --room-id <id>
 // Exit 1 when the page would refuse an answer or hide part of it. Lines marked "?" are worth a look but hide nothing.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

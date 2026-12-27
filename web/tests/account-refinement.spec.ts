@@ -84,7 +84,7 @@ test('Vietnamese font coverage loads locally and blocked fonts keep forms usable
   });
   expect(fonts.some(url => url.includes('vietnamese-400'))).toBe(true);
   expect(fonts.some(url => url.includes('vietnamese-600'))).toBe(true);
-  expect(fonts.every(url => new URL(url).origin === 'http://127.0.0.1:5173')).toBe(true);
+  expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
   await page.route('**/*.{woff,woff2}', route => route.abort());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -106,7 +106,7 @@ test('display face loads locally for headings with Vietnamese coverage', async (
     await document.fonts.load('800 32px "Archivo Variable"', 'Nguyễn Đình Thiên Lộc');
   });
   expect(fonts.some(url => url.includes('archivo-vietnamese'))).toBe(true);
-  expect(fonts.every(url => new URL(url).origin === 'http://127.0.0.1:5173')).toBe(true);
+  expect(fonts.every(url => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 });
 
 test('reduced motion preserves immediate control state without transitions', async ({ page }) => {
