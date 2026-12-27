@@ -1,6 +1,6 @@
 {
   "motion": "Cities should ban private cars from the centre",
-  "can_retry": true,
+  "can_retry": false,
   "summary": {
     "status": "PROCESSING"
   },

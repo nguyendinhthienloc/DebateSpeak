@@ -18,9 +18,9 @@ what the frontend accepts is `web/src/auth/contracts.ts` and `web/src/auth/api.t
   and `credentials: include`. Requests with a body also send
   `Content-Type: application/json`.
 - CORS for a separate origin: allow the exact frontend origin (no `*`),
-  credentials, methods `GET, POST, PATCH, DELETE`, and headers `Content-Type`,
-  `Authorization`, `X-DebateSpeak-Client`. `SecurityConfig.java` allows
-  `http://localhost:5173` with credentials; add the deployed origin later.
+  credentials, methods `GET, POST, PUT, PATCH, DELETE`, and headers `Content-Type`,
+  `Authorization`, `X-DebateSpeak-Client`, `Accept`. `SecurityConfig.java` allows the
+  one origin in `FRONTEND_URL` (default `http://localhost:5173`) with credentials.
 - The frontend times out after 15 seconds.
 
 ## 2. Integration map
@@ -29,6 +29,7 @@ What has to be built, and where the frontend already calls it. "Status" is
 the backend status on 2026-11-14. Frontend paths are relative to `web/src/`.
 Backend paths follow the layout in §7. "Built" means present in
 `api/authify` on `backend-tai` and exercised in the 2026-11-14 end-to-end run.
+The shared pieces were checked again on 2026-12-27 by reading the code.
 
 ### Endpoints
 
@@ -61,15 +62,15 @@ Response shapes the frontend validates are the type guards in
 | Piece | Used by | Backend path | Status |
 | --- | --- | --- | --- |
 | Routes under `/api/v1` | all | `controller/AuthController.java` | Built |
-| CORS: exact frontend origin, credentials on | all | `config/SecurityConfig.java` | Built (localhost:5173) |
+| CORS: exact frontend origin, credentials on | all | `config/SecurityConfig.java` | Built (`FRONTEND_URL`) |
 | Bearer JWT → user, rejects suspended/deleted | #9–16 | `service/AuthService.java`, `JwtService.java` | Built |
 | Admin role check; no self-suspension | #14–16 | `service/AuthService.java` | Built |
 | Client-header and Origin check | #7, #8 | `controller/AuthController.java` | Built (refresh and logout only) |
 | Password and code hashing, JWT, refresh rotation | #1–8 | `service/AuthService.java` | Built with BCrypt (architecture says Argon2id; open) |
 | Email sending for codes | #3, #4 | `service/EmailService.java` | Built; SMTP credentials must come from env |
-| Rate limiting | #1–6, #11 | — | Missing |
-| Hard-delete job after 7 days | #11 | — | Missing (soft delete only) |
-| Tables `users`, `auth_sessions`, `auth_codes`, `account_suspensions` | all | `entity/`, `repository/` | Built; created by Hibernate, no migrations |
+| Rate limiting | #2, #3, #4 | `service/AttemptLimiter.java` | Built for sign-in and code requests; a code stops after 5 wrong tries. Not built for #1 and #11 |
+| Hard-delete job within 7 days | #11 | `service/DebatePrivacy.java` | Built: debates at once, the account after 6 days |
+| Tables `users`, `user_goals`, `auth_sessions`, `auth_codes`, `account_suspensions` | all | `entity/`, `repository/` | Built; created by Hibernate, older databases are upgraded by `service/DatabaseUpgradeRunner.java` |
 
 ### Configuration
 
@@ -86,19 +87,21 @@ Response shapes the frontend validates are the type guards in
 | Token | Where it lives | Lifetime |
 | --- | --- | --- |
 | Access JWT | Response body only. The frontend keeps it in memory and sends `Authorization: Bearer <token>`. | `expires_in` seconds (spec: 15 min) |
-| Refresh token | `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth` cookie. The frontend never reads it. | Your choice (e.g. 14 days) |
+| Refresh token | `HttpOnly; SameSite=Lax; Path=/api/v1/auth` cookie. `Secure` is not set yet. The frontend never reads it. | 7 days from sign-in; a refresh does not extend it |
 
 - **Login** returns the access token and sets the refresh cookie.
-- **Page load** calls `POST /auth/refresh` exactly once. 200 restores the
-  session; any error means signed out, and the frontend shows nothing.
+- **Page load** calls `POST /auth/refresh`. 200 restores the session; a refusal
+  such as 401 means signed out, and the frontend shows nothing. With no answer,
+  408, 429 or 5xx, it asks again every 5 s.
 - **Access-token expiry**: the frontend calls `/auth/refresh` a minute before
   the token expires, one call at a time. A request made with an expired token
-  (for example after the computer slept) refreshes first. If the refresh
-  fails, the user sees "Your session expired".
+  (for example after the computer slept) refreshes first. If the refresh is
+  refused, the user sees "Your session expired"; a temporary failure is tried
+  again every 5 s.
 - **Any 401 on a Bearer request** ends the frontend session immediately. Do
   not use 401 for "wrong password" on signed-in endpoints (see delete account).
 - **Rotation:** each refresh consumes the old token and issues a new one
-  (`auth_refresh_tokens`, SOFTWARE_ARCHITECTURE_SPEC §13). Allow a short reuse
+  (`auth_sessions`, SOFTWARE_ARCHITECTURE_SPEC §13). Allow a short reuse
   grace window (30 s) before treating reuse as theft. Two tabs reloading
   together will otherwise revoke the family and sign the user out. The frontend
   gives up on a refresh after 15 s and asks again 5 s later, so 10 s was too
@@ -127,7 +130,7 @@ All paths are under the prefix. "Bearer" means a valid access token is required.
 | `POST /auth/logout` | refresh cookie | none | **204**, cookie cleared | Must be idempotent: 204 even with no cookie |
 | `GET /users/me` | Bearer | none | 200 Profile | 401 |
 | `PATCH /users/me` | Bearer | any of `display_name`, `native_language`, `goals`, `cefr_level` | 200 Profile | 401, 422 |
-| `DELETE /users/me` | Bearer | `{"password": "..."}` | **202** `{"status":"scheduled"}` | **403** wrong password, 401, 429 |
+| `DELETE /users/me` | Bearer | `{"password": "..."}` | **202** `{"status":"scheduled"}` | **403** wrong password, 401, 409 `open_report`: an abuse report by or about the person is undecided, 429 |
 | `GET /auth/sessions` | Bearer + refresh cookie | none | 200 `{"sessions":[Session]}` | 401 |
 | `DELETE /auth/sessions/{id}` | Bearer | none | **204** | 401, 404 (already ended) |
 | `GET /admin/users?email=` | Bearer, ADMIN | none | 200 AdminUser | 401, 403, 404 |
@@ -169,8 +172,9 @@ The User object plus:
 - `native_language`: `null` or 1–64 characters.
 - `goals`: array of 0–5 strings, each 1–120 characters. Never `null`.
 - PATCH: the frontend currently sends all four fields, trimmed, with empty goal
-  lines removed and `native_language: null` when blank. Treat it as a partial
-  update anyway. Email and role are not editable here; reject them with 422.
+  lines removed and `native_language: ""` when blank. Empty text clears it; `null`
+  or a missing field leaves it as it is. Treat it as a partial update anyway.
+  Email and role are not editable here; reject them with 422.
 
 ### Session (`GET /auth/sessions`)
 
@@ -219,15 +223,18 @@ Special bodies the UI reads:
 - **Logout** revokes the current family and clears the cookie (`Max-Age=0`,
   same `Path`).
 - **Delete account:** verify the password, set `users.deleted_at`, revoke all
-  families, return 202. Hard-delete the user and all transcripts, analyses and
-  reports within 7 days (FR-04, a scheduled job; not built yet). Deleted users cannot log in.
+  families, return 202. The account's debates, transcripts and reports are erased at
+  once, and the user row by an hourly job after 6 days (FR-04). While an abuse report
+  by or about the person is open, the answer is 409 and nothing is deleted; the job
+  waits for it too. Deleted users cannot log in.
 - **Suspend:** check `role = ADMIN` on the server (never trust the frontend),
   set `is_suspended`, revoke all families, write an audit row (admin id, target
   id, reason, time). Login then returns 403 `account_suspended`; refresh
   returns 401. Admins must not be able to suspend themselves.
 - **Reactivate:** clear `is_suspended`, audit it. No sessions are restored.
-- **Rate limits (429):** login, register, code requests, reset, verify and
-  delete account.
+- **Rate limits (429):** built for sign-in and code requests
+  ([limits](fg01-auth-contract.md#limits)). Verify and reset are limited by 5 wrong
+  tries on a code. Register and delete account have none yet.
 - **Secrets:** JWT secret, mail credentials and database password come from
   environment variables; add placeholders to `.env.example` only.
 
@@ -235,10 +242,13 @@ Special bodies the UI reads:
 
 | Table | Columns |
 | --- | --- |
-| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at, password_reset_at (empty until the first reset) |
+| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, created_at, deleted_at, password_reset_at (empty until the first reset) |
+| `user_goals` | user_id, goal_order, goal |
 | `auth_sessions` | family_id, user_id, current_token, previous_token, rotated_at, device, created_at, last_used_at, expires_at, revoked |
-| `auth_codes` | id, email, purpose (`verify` or `reset`), code_hash, expires_at, consumed_at |
+| `auth_codes` | id, email, purpose (`VERIFY` or `RESET`), code_hash, expires_at, consumed_at, failed_attempts |
 | `account_suspensions` | id, user_id, admin_id, reason, created_at, lifted_at |
+
+Hibernate creates the tables and adds new columns; `DatabaseUpgradeRunner` changes the old ones.
 
 A verification code must never pass as a reset code.
 
@@ -246,7 +256,7 @@ A verification code must never pass as a reset code.
 
 ```text
 api/authify/src/main/java/org/debatespeak/authify/
-  controller/AuthController.java   every /api/v1 route
+  controller/AuthController.java   account, session and account-admin routes
   service/AuthService.java         accounts, sessions, codes, admin
   service/JwtService.java          access tokens
   service/EmailService.java        code emails
