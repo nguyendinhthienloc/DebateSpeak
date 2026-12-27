@@ -1,6 +1,8 @@
 # 004 — Welcome page and contrast system
 
-Status: in progress on `feature/SCRUM-53-ui-refresh`, 2026-11-17.
+Status: built and merged, 2026-11-17. Later changes are in DESIGN.md.
+Live audio, transcript and feedback are built now, so the welcome page no longer tags them
+(2026-12-27).
 
 ## Why the UI read as bland (diagnosis)
 

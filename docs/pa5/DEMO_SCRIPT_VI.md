@@ -75,7 +75,7 @@ docker ps -a
 
 Mọi người đều vào bằng link công khai, **kể cả trên máy chủ demo**. Với cấu hình này, đăng nhập ở `http://localhost:5173` sẽ không được.
 
-**Tài khoản có sẵn.** Server tự tạo một người học và một admin có mật khẩu nằm trong source code. Khi có link công khai, ai đọc code cũng đăng nhập admin được. Chạy app trước, rồi khóa cả hai:
+**Tài khoản có sẵn.** Server chỉ tạo một người học và một admin khi có `SEED_LEARNER_PASSWORD` và `SEED_ADMIN_PASSWORD`. Hãy để trống cả hai. Database từ bản cũ có thể vẫn còn hai tài khoản này, và mật khẩu cũ của chúng nằm trong lịch sử Git. App không có trang để tạo admin: với tài khoản admin ở dòng 4, Tài đặt `role` thành `ADMIN` trong bảng `users`. Chạy app trước, rồi khóa cả hai:
 
 ```bash
 docker exec debatespeak-db psql -U debatespeak -d debatespeak -c "UPDATE users SET is_suspended = true WHERE email IN ('learner@example.com', 'admin@debatespeak.org');"
@@ -244,16 +244,16 @@ Nếu báo cáo mới từ bước 3 đã xong, mở ra vài giây, để thầy
 ## 4. Nên và không nên cho xem
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Kiểm tra ngày 24/12. Lộc cập nhật lại sau lần merge cuối.
+Kiểm tra ngày 24/12. Hai dòng về người nghe và **Try the missing parts again** được cập nhật ngày 27/12 theo code, chưa thử trực tiếp. Lộc cập nhật lại sau lần merge cuối.
 
 | Chức năng | Cho xem? | Lý do |
 |---|---|---|
 | Màu và chế độ sáng, tối | Chỉ khi đã merge | Nằm ở nhánh `feature/SCRUM-xx-appearance` |
 | Thêm hai phút trong free flow | Chỉ khi đã merge | Chạy được trên cùng nhánh đó |
-| Người nghe trực tiếp (listeners) | **Không**, cho đến khi sửa xong | Người nghe đã bị dừng vẫn nghe được, và người nghe thấy được mã phòng. Xem N9 trong `web/API_CONTRACT.md` của nhánh đó |
+| Người nghe trực tiếp (listeners) | Chỉ khi đã merge và đã thử với LiveKit Cloud | Các lỗi đã sửa ngày 26/12. Xem N9 trong `web/API_CONTRACT.md` |
 | Điểm xếp hạng (debate rating) | **Không** | Chưa có phần server |
 | Tốc độ nói, khoảng dừng, từ đệm | **Không** | Báo cáo chưa có số liệu này |
-| **Try the missing parts again** | **Không**, cho đến khi sửa xong | Có thể không làm gì khi mọi phần đều lỗi (N9) |
+| **Try the missing parts again** | Chỉ khi đã merge và đã thử | Trước đây không làm gì khi mọi phần đều lỗi. Đã sửa ngày 26/12 (N9) |
 
 Nếu thầy cô hỏi về một trong các phần này, hãy nói thật: "Dạ phần này nhóm em chưa làm xong ạ."
 

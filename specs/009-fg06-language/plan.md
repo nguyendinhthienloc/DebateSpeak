@@ -14,6 +14,8 @@ FG-06 splits cleanly into two testable stages executed after a debate ends:
 1. **Deterministic Speech Metrics (`SCRUM-72`)**: Pure Python calculation of pace, filler rate, pauses, talk share, MATTR, and sentence length from `WordTiming` and VAD intervals.
 2. **AI Language Coach (`SCRUM-75`)**: Chunked LLM evaluation via `LLMAdapter.complete_json()` (`api/app/adapters/llm.py`) using prompt-injection delimiters, CEFR conditioning, Pydantic validation, single-retry repair, and strict verbatim `ground_feedback()` verification (`api/app/domain/grounding.py`).
 
+Status: stage 2 is built. The scores come from the FG-09 judges, not from the coach. Not built yet: stage 1 in the report (the functions exist and have tests, but nothing calls them), and the `FLUENCY` score.
+
 ```mermaid
 flowchart LR
     T["Finalized Transcript + WordTimings (non-flagged)"] --> M["Deterministic Speech Metrics"]
@@ -34,7 +36,7 @@ flowchart LR
 
 - **Language / Runtime**: Python 3.11+ (`workers/`), Java 17 / Spring Boot (`api/authify/`).
 - **Primary Dependencies**: `pydantic` v2, `httpx`, `arq` (Redis 7 async queue), existing `api/app/adapters/llm.py` and `api/app/domain/grounding.py`.
-- **Storage**: PostgreSQL 16 (`language_analyses` table storing metrics, grounded notes, scores, and `prompt_version`).
+- **Storage**: Redis 7 (stage results, usage and a fingerprint of the prompts and the model); PostgreSQL 16 (the finished report of each person, as JSON in `feedback_reports`). There is no separate table for language results.
 - **Testing**: `pytest` + `pytest-asyncio` (deterministic unit tests with fake `LLMAdapter`, plus real-provider golden-set run), `ruff`, `npm run check:contract` in `web/`.
 - **Constraints**:
   - Zero hardcoded paths (`AGENTS.md` §1) and zero committed API keys (`AGENTS.md` §2).
@@ -76,16 +78,17 @@ api/app/
 workers/
 ├── transcription/
 │   └── metrics.py                 # Pure-Python FG-06 deterministic speech metrics (SCRUM-72)
-└── analysis/
-    └── language_coach/            # FG-06 Language Coach stage (SCRUM-75)
-        ├── __init__.py
-        ├── schemas.py             # Pydantic schemas matching web/contract/feedback.json
-        ├── prompts.py             # CEFR-conditioned prompts + <transcript> injection delimiters
-        └── stage.py               # Chunking, LLM call, 1x repair retry, grounding, score clamping
+└── analysis/                      # Shared by FG-06 to FG-10 (SCRUM-75)
+    ├── coaches.py                 # Language & Argument Coach: chunking, LLM call, 1x repair retry, grounding, CEFR caps
+    ├── models.py                  # Pydantic schemas, score clamping
+    ├── prompts.py                 # CEFR-conditioned prompts + injection delimiters
+    ├── judging.py                 # Language scores, given by the three judges
+    ├── provider.py                # LLMAdapter for Gemini and OpenAI-compatible APIs
+    └── projection.py              # Each person's own report, matching web/contract/feedback.json
 
 tests/unit/
 ├── test_speech_metrics.py         # Deterministic metrics & null-handling tests (SCRUM-72)
-└── test_language_coach.py         # Grounding, CEFR caps, unclear exclusion, injection tests (SCRUM-75 / 84)
+└── test_analysis_*.py             # Grounding, CEFR caps, unclear exclusion, injection tests (SCRUM-75 / 84)
 ```
 
 ---
@@ -97,12 +100,12 @@ tests/unit/
    - Implemented as pure functions taking validated speaker segments, `WordTiming` lists, and VAD silence intervals.
    - Guard against `0` denominators (e.g., `speaking_time_ms == 0` or `words < 50` for MATTR) by returning `None` (`null` in JSON).
    - Context-aware filler matcher: treat `"uh"`/`"um"` unconditionally as fillers; apply positional/punctuation heuristics for `"like"` and `"so"` so legitimate lexical usage is not over-counted.
-2. **Language Coach Stage (`workers/analysis/language_coach/stage.py`)**:
+2. **Language Coach Stage (`workers/analysis/coaches.py`)**:
    - Pre-filter: drop segments with `flagged == True`; mask or skip notes targeting character ranges overlapping `unclear` spans.
    - Process speaker segments in ~300-word chunks (`temperature <= 0.2`) using `LLMAdapter.complete_json()`.
    - Map validated candidate notes into `FeedbackItem` objects (`kind="language"`) and run `ground_feedback(candidates, final_segments)` from `api/app/domain/grounding.py`.
    - Rank accepted items by `(frequency * severity_weight)` and slice to CEFR limit (`A2: 3`, `B1: 5`, `B2: 7`, `C1: 10`).
-   - Clamp scores (`GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`) to `[0, 100]` and combine `FLUENCY` with deterministic WPM/filler/pause indicators.
+   - Clamp scores (`GRAMMAR`, `VOCABULARY`, `FLUENCY`, `CLARITY`) to `[0, 100]` and combine `FLUENCY` with deterministic WPM/filler/pause indicators. The judges give the scores (`judging.py`). Not built yet: `FLUENCY`.
 3. **Resilience & Observability**:
-   - Store `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, and `latency_ms` on the `analysis_jobs` / `language_analyses` record (`SCRUM-73`).
-   - Re-use the `GeminiLLMAdapter` / fake pattern already established in `workers/analysis/fact_check/llm.py` (`SCRUM-77`) or a shared `workers/analysis/llm_factory.py` so every AI stage reads the same `.env` variables.
+   - Store `prompt_version`, `model`, `prompt_tokens`, `completion_tokens`, and `latency_ms` on the job record in Redis.
+   - Re-use the `GeminiLLMAdapter` / fake pattern already established in `workers/analysis/fact_check/llm.py` (`SCRUM-77`) or a shared factory so every AI stage reads the same `.env` variables. Built: `workers/analysis/provider.py` is this factory.

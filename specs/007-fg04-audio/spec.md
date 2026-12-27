@@ -31,8 +31,8 @@ In competitive oral debate, participants require crystal-clear, low-latency audi
 **User Story:** As a debater concerned about privacy, I want audio streaming and recording to begin only when both participants explicitly consent so that no unexpected eavesdropping occurs.
 
 * **Acceptance Criteria (AC-2.1):** The browser will **never** request browser microphone permission on page load.
-* **AC-2.2:** When entering the debate room, a prominent "Enable Microphone" permission prompt is presented.
-* **AC-2.3:** Audio tracks remain un-published until **both** debaters click "I Consent & Enable Microphone".
+* **AC-2.2:** When entering the debate room, a prominent "Test microphone" button is presented; the browser asks for permission only after it is pressed.
+* **AC-2.3:** Audio tracks remain un-published until **both** debaters tick "I agree for this debate" and press "I'm ready".
 * **AC-2.4:** A debater may revoke consent at any time, immediately muting and unpublishing their local audio track.
 
 ### US3 — Bidirectional Audio Streaming & Speaker Indication (P1)

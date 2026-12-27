@@ -56,7 +56,7 @@ Reports combine speaker-linked quotes, language metrics, argument findings, sele
 
 ### Engineering and human safeguards
 
-- Preserve Vite + React + TypeScript + Tailwind CSS SPA architecture; no SSR. The backend API is Java 21 Spring Boot (decided 2026-11-14) with PostgreSQL 16; AI workers stay in Python with Redis 7 and ARQ.
+- Preserve Vite + React + TypeScript + Tailwind CSS SPA architecture; no SSR. The backend API is Java 17 Spring Boot (decided 2026-11-14) with PostgreSQL 16; AI workers stay in Python with Redis 7 and ARQ.
 - Use LiveKit Cloud for independent speaker audio tracks and vendor-independent `STTAdapter`, `LLMAdapter`, and `SearchAdapter` boundaries. Heavy analysis stays outside the audio-critical path.
 - No remote audio streaming or transcription before explicit, uncoerced consent from both debaters. A later local microphone test requires an explicit action and browser permission, with no upload, storage, or transcription before dual consent. Build 1 does not capture microphones at all.
 - Declining consent must not block ordinary account use. Either participant can end a live session. Preserve dignity and avoid cognitive overload or disruptive correction during speech.
@@ -66,9 +66,9 @@ Reports combine speaker-linked quotes, language metrics, argument findings, sele
 
 ### Deferred features and open decisions
 
-- Added on 2026-12-24 in the web app and mock only, with the team's agreement as reported by the frontend owner: listeners for a live debate (FR-60) and a private debate rating (FR-66). A rating is shown only to its owner, names no winner and is not a ranking. Neither works on a real server yet.
-- Deferred in the Vision Document: video, audience rooms, tournaments, public rankings/ELO, automatic partner matching, payments, separate teacher dashboards, advanced phoneme-level scoring, multi-provider judge panels, sophisticated proficiency progression, and multi-region infrastructure. The proposal also identifies audience participation as post-MVP.
-- Build 1 UI is English only, confirmed by the user on 2026-10-29. Behavior, layout, states and accessibility are planned in [the Build 1 UX brief](docs/pa2/BUILD1_UX_BRIEF.md); the selected Cream & Yellow visual system is recorded in [DESIGN.md](DESIGN.md). The [complete Build 1 Figma flow](docs/design/BUILD1_FIGMA_FLOW.md) is built as editable desktop/mobile screens with fixed-sample prototype navigation; frontend account forms and room/profile previews now exist; backend integration remains unfinished.
+- Added on 2026-12-24, with the team's agreement as reported by the frontend owner: listeners for a live debate (FR-60) and a private debate rating (FR-66). A rating is shown only to its owner, names no winner and is not a ranking. Listeners work on the server too; the rating works only on the mock so far.
+- Deferred in the Vision Document: video, public audience rooms, tournaments, public rankings/ELO, automatic partner matching, payments, separate teacher dashboards, advanced phoneme-level scoring, multi-provider judge panels, sophisticated proficiency progression, and multi-region infrastructure. The proposal also identifies audience participation as post-MVP.
+- Build 1 UI is English only, confirmed by the user on 2026-10-29. Behavior, layout, states and accessibility are planned in [the Build 1 UX brief](docs/pa2/BUILD1_UX_BRIEF.md); the selected Cream & Yellow visual system is recorded in [DESIGN.md](DESIGN.md). The web app now has the account, room, live debate, transcript and report screens, connected to the API.
 - Open: primary audience priority, human Evaluator scope, localization beyond Build 1, provider retention and shared-debate deletion behavior, a numeric AI processing budget, and provider integration details.
 - At init, no visual system or logo asset was confirmed. The user subsequently selected Cream & Yellow; preserve that colour direction. Typography (SCRUM-53, 2026-11-17): Archivo display headings with Inter for text and controls. A binding logo asset remains undecided.
 
@@ -76,7 +76,7 @@ Reports combine speaker-linked quotes, language metrics, argument findings, sele
 
 User-selected on 2026-12-24: people choose the main colour (Blue by default, Red, Yellow or Green) and light or dark mode; see "Appearance" in [DESIGN.md](DESIGN.md). This replaces the single yellow accent below; Yellow stays as one of the choices.
 
-User-selected on 2026-10-29: **Cream & Yellow** (formerly Speak Up). Use soft cream `#F6F5F1`, white surfaces `#FFFFFF`, saturated yellow action/accent `#FFD000`, and ink text/outlines `#1C201E`. Keep one unified yellow family, readable darker secondary actions, and no pastel status panels. The active Figma colour-variable collection is `DebateSpeak / Cream & Yellow`; see [the selected colour system](docs/design/MOTIVATION_PALETTES.md).
+User-selected on 2026-10-29: **Cream & Yellow** (formerly Speak Up). Use soft cream `#F6F5F1`, white surfaces `#FFFFFF`, saturated yellow action/accent `#FFD000`, and ink text/outlines `#1C201E`. Keep one unified yellow family, readable darker secondary actions, and no pastel status panels.
 
 Use the established product name **DebateSpeak AI**. Coaching is direct, clinically precise, evidence-grounded, and constructive: no false praise, personal insults, invented errors, or unsupported claims. Pair criticism with specific remediation and communicate uncertainty plainly. This coaching standard does not require hostile onboarding or punitive interface copy.
 
@@ -86,7 +86,7 @@ Use the established product name **DebateSpeak AI**. Coaching is direct, clinica
 - [Project Proposal](docs/requirements/PROJECT_PROPOSAL.md): purpose, functional groups, architecture context, and the human Evaluator scope that needs alignment.
 - [Build 1 specification](docs/architecture/G1_SPEC_BUILD1.md): concrete auth/lobby contracts, state guards, error cases, and an acceptance matrix explicitly marked NOT RUN.
 - [Roadmap](docs/ROADMAP.md) and [repository guidelines](AGENTS.md): authoritative schedule and engineering invariants.
-- `web/` contains the React/Vite scaffold. Its introductory screen is not evidence of working auth, rooms, audio, or AI coaching, nor a confirmed design system. Its absolute "zero-hallucination" wording must not become a product guarantee.
+- `web/` contains the web app. See [web/README.md](web/README.md) and [web/DEV_GUIDE.md](web/DEV_GUIDE.md) section 6 for what works today.
 - The Vision Document's evaluation targets include audio/transcript/report latency, attribution, usability, and feedback quality. They are targets, not measured results or approved marketing claims. No learner-research findings, testimonials, certified learning gains, or completed acceptance tests are established by these sources.
 
 ## Product Principles

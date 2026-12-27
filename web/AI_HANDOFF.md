@@ -1,10 +1,12 @@
 # AI features: what the web pages need from the backend
 
 For Khoa, Tuấn, Lộc and Tài. The web pages for live captions, the transcript, the
-feedback report and progress are built, and they run on the mock API. This page
+feedback report and progress are built, and so are the API, the transcription worker and
+the analysis worker behind them. Speaking measurements are still missing (N3). This page
 says who sends what, in what order, and how to check an answer before you open a
-PR. The field-by-field shapes are in [API_CONTRACT.md](API_CONTRACT.md) (questions 6
-to 9). **Nothing there is agreed until its owner says so.**
+PR. The field-by-field shapes are in [API_CONTRACT.md](API_CONTRACT.md), "Integrated PA5
+endpoints"; questions 6 to 9 there give the reasons. **The shapes are what is built today,
+still to confirm with the owner of each piece.**
 
 The page computes nothing: every number, note, verdict and quote comes from the
 backend. What the page does is check each quote against the transcript and hide
@@ -39,7 +41,6 @@ Their ids are readable placeholders; real ones are UUIDs.
    switch it to `READY` only when all of it is real. Do not send an empty
    list to fill a gap: the page would tell the learner "No notes that a quote
    could back up" or "No claims were checked" about analysis that never ran.
-   Evidence is the part that is furthest along (PR #93, #94).
 3. **Progress (question 8)**, once reports exist. It reuses each report's
    `metrics`; there is no new analysis.
 
@@ -60,33 +61,28 @@ link. So a backend PR and the frontend can merge in either order.
 | A verdict other than `NOT_VERIFIABLE` needs at least one source | Shown as "Insufficient evidence", whatever was sent |
 | Source links start with `http://` or `https://` | The title shows without a link |
 | `progress.reports` is oldest first | Every trend reads backwards |
-| A caption comes from a hidden participant, not from a debater | It is ignored. A worker that is not hidden is taken for the partner |
+| A caption comes from a hidden participant, not from a debater | It is ignored, also when it comes from a worker that is not hidden. The partner is matched by user id, so a worker is never taken for the partner |
 | A report holds only the caller's own notes and scores | The partner's would be on screen. The page cannot tell |
 
 ## 4. From FG-08's output to `evidence`
 
-Lộc's fact-check exists in two shapes, neither of them merged: the Python stage
-(PR #94, `workers/analysis/fact_check/contract.py`) and a Java endpoint with a
-wrap-up panel (PR #93, `POST /rooms/{id}/fact-check`). The report's Evidence part
-already accepts what they produce: `confidence` as a number, a word or nothing, no
-`publisher`, and an empty `snippet`. What is left is mapping the fields:
+Lộc's fact-check is the Python stage in `workers/analysis/fact_check/`, joined to the analysis
+job by `workers/analysis/factcheck_bridge.py`. `workers/analysis/projection.py` maps its result
+to the report. The Java endpoint from PR #93 (`POST /rooms/{id}/fact-check`) is not in the API.
 
-| `evidence.claims[]` | From the Python stage (`ClaimResult`) | From PR #93's `FactCheck` |
-| --- | --- | --- |
-| `id` | `claim_id` | any unique text, for example `seq` |
-| `quote.line_id` | **Not there.** The claim detector (Tuấn) must pass the line id through `ClaimInput` | `seq`, if transcript line ids are segment numbers |
-| `quote.text` | `quote` | `quote` |
-| `claim` | `normalized_text` from the claim's input | `claim` |
-| `verdict` | `verdict` in capitals with underscores: `Partially Supported` → `PARTIALLY_SUPPORTED` | `verdict` |
-| `contested` | `contested` | `false` (it has no second checker) |
-| `assessments` | one `EVALUATOR` (`evaluator_verdict`, `evaluator_rationale`) and one `SKEPTIC` (`skeptic_verdict`, `skeptic_rationale`), each only when set; no `confidence` | one `EVALUATOR` with `verdict`, `confidence` (`LOW`, `MEDIUM`, `HIGH`) and `explanation` as `reason` |
-| `sources` | `title`, `url`, `snippet` | `title`, `url`, `snippet: ""` |
-| `checked` | `false` when `reason` is `search unavailable` or `evaluator unavailable`; otherwise leave it out | leave it out |
-| A result with `status: "not_selected"` | Leave it out | — |
-
-Question 9 in API_CONTRACT.md asks Lộc and Tài to pick one of the two shapes.
-If both merge as they are, a learner sees the same claims checked twice: once
-on the wrap-up and once in the report.
+| `evidence.claims[]` | From the Python stage (`ClaimResult`) |
+| --- | --- |
+| `id` | `claim_id` |
+| `quote.line_id` | `segment_id` of the claim that the claim detector found |
+| `quote.text` | `quote` |
+| `claim` | `normalized_text` of that claim |
+| `verdict` | `verdict` in capitals with underscores: `Partially Supported` → `PARTIALLY_SUPPORTED`. Without sources it becomes `INSUFFICIENT_EVIDENCE`, except `NOT_VERIFIABLE` |
+| `contested` | `contested` |
+| `assessments` | one `EVALUATOR` (`evaluator_verdict`, `evaluator_rationale`) and one `SKEPTIC` (`skeptic_verdict`, `skeptic_rationale`), each only when set; no `confidence` |
+| `sources` | `title`, `url`, `snippet` |
+| `why` | why there are no sources, from `reason`, when it is known |
+| `checked` | `false` when `reason` is `search unavailable` or `evaluator unavailable`; otherwise left out |
+| A result with `status: "not_selected"` | Left out |
 
 ## 5. Check your answer before the PR
 

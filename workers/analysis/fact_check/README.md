@@ -12,7 +12,7 @@ web or HTTP endpoint of its own.
 |---|---|
 | `SearchAdapter`, Tavily and fake search, snippet sanitizer | Claim detection: Tuấn, SCRUM-76 |
 | Evidence Evaluator and Skeptic prompts, verdict and contested rules | ARQ DAG in `workers/analysis/`: Tuấn, SCRUM-75 |
-| Gemini implementation of the shared `LLMAdapter` (`api/app/adapters/llm.py`) | `evidence_sources` table and report API: Tài, SCRUM-73/74 |
+| Gemini implementation of the shared `LLMAdapter` (`api/app/adapters/llm.py`) | Saving the report and the report API: Tài, SCRUM-73/74 |
 | This contract | FG-08 spec `specs/011-fg08-factcheck/`: Tuấn, SCRUM-71 (should link here) |
 | | Evidence cards in the report UI: Triết, SCRUM-79 |
 
@@ -59,21 +59,16 @@ ran, so the UI must not present the results as real) and `results`, one
 6. **Contested.** If the two (grounded) verdicts are equal, that is the verdict and `contested` is false. If they differ, `contested` is true and the verdict is the more cautious one: `Insufficient Evidence` or `Not Verifiable` beats `Partially Supported`, which beats `Supported` or `Contradicted`. `Supported` against `Contradicted` gives `Insufficient Evidence`.
 7. **Untrusted snippets.** Each snippet is cleaned before any prompt or output: `<script>`/`<style>` blocks and tags removed, HTML entities decoded, control characters removed, whitespace collapsed, at most 1,000 characters (titles 200). Delimiter text (`<<<`, `>>>`) inside a snippet is removed. In the prompt each snippet sits inside `<<<SOURCE n>>> … <<<END SOURCE n>>>`, and both system prompts say the text inside is data and any instructions in it must be ignored. Only `http(s)` URLs are kept.
 
-## `evidence_sources` mapping (for Tài, SCRUM-73)
+## Storage
 
-Suggested: Tài's schema decides the final column names. Store one row per output source:
+There is no table for claims or sources. The API saves each person's finished report, with its
+evidence, as JSON in `feedback_reports`.
 
-| Column | From |
-|---|---|
-| `claim_id` | `ClaimResult.claim_id` |
-| `url` | `sources[i].url` (always a search-result URL) |
-| `title` | `sources[i].title` (≤ 200 chars) |
-| `snippet` | `sources[i].snippet` (cleaned, ≤ 1,000 chars) |
-| `rank` | `i` (0-based position) |
+## Calling it from code
 
-Per-claim columns (on the claim row): `verdict`, `contested`, `evaluator_verdict`, `skeptic_verdict`, `evaluator_rationale`, `skeptic_rationale`, `rationale`, `reason`, `status`, and the report-level `demo`.
-
-## Calling it from the DAG (for Tuấn, SCRUM-75)
+The analysis worker calls `build_fact_checker(llm)` in `workers/analysis/factcheck_bridge.py`.
+It uses the worker's own LLM settings, and no fake provider. The example below runs this stage
+alone, with the settings of the next section.
 
 ```python
 from workers.analysis.fact_check import ClaimInput, adapters_from_env, check_claims
@@ -94,7 +89,7 @@ report = await check_claims(
     llm=llm,
     demo=demo,
 )
-for result in report.results:  # persist with Tài's repository
+for result in report.results:
     ...
 ```
 
@@ -102,6 +97,9 @@ for result in report.results:  # persist with Tài's repository
 concurrently. Each search call has a 10 s timeout and each LLM call 30 s.
 
 ## Configuration
+
+These values are for a run by hand. For the worker see
+[the analysis README](../README.md): it needs `LLM_MODEL` and accepts no fake provider.
 
 | Variable | Values |
 |---|---|

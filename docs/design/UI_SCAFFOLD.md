@@ -1,5 +1,7 @@
 # Frontend page routes and layout scaffold
 
+Historical (November 2026). Current rules: `DESIGN.md` and `web/src/`.
+
 Date: 2026-11-06. Mode: Operate. Scope confirmed by the user: page routes and
 layout scaffold only. Visual authority: `DESIGN.md` and the selected Figma
 file `atfafBv5VA3RxNrfHrn1gl`; screen IDs are recorded in `BUILD1_FIGMA_FLOW.md`.

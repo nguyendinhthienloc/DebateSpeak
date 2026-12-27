@@ -36,7 +36,7 @@ Start the worker and the private integration service in separate terminals with 
 ./.venv/Scripts/python.exe -m uvicorn workers.analysis.service:app --host 127.0.0.1 --port 8001
 ```
 
-The queue entry point is `analyze_debate(job_id)`. The worker shares one HTTP connection pool (8 connections, 4 keepalive) and bounds LLM requests to four at once, closing the pool on shutdown/startup failure. Checkpoint save/delete are fenced atomically against the active Redis lease owner, so a stale worker cannot overwrite another worker. Runtime uses `RedisStore`, never the process-local `MemoryStore` used in tests. Private records expire after a bounded configured retention (default seven days); saves preserve the original deadline. Cancellation/deletion markers have a separate bounded retention (default one day). The owning backend must still enforce its cross-service retention/deletion policy. Redis stores private transcript snapshots; restrict network access and configure its persistence/backup/security in deployment.
+The queue entry point is `analyze_debate(job_id, snapshot_hash=None)`. The worker shares one HTTP connection pool (8 connections, 4 keepalive) and bounds LLM requests to four at once, closing the pool on shutdown/startup failure. Checkpoint save/delete are fenced atomically against the active Redis lease owner, so a stale worker cannot overwrite another worker. Runtime uses `RedisStore`, never the process-local `MemoryStore` used in tests. Private records expire after a bounded configured retention (default seven days); saves preserve the original deadline. Cancellation/deletion markers have a separate bounded retention (default one day). The owning backend must still enforce its cross-service retention/deletion policy. Redis stores private transcript snapshots; restrict network access and configure its persistence/backup/security in deployment.
 
 ## Backend integration contract
 
@@ -54,13 +54,14 @@ All endpoints require `Authorization: Bearer <ANALYSIS_SERVICE_TOKEN>`. This is 
 | `GET /internal/analysis/{job_id}/feedback?viewer_id=...` | Project only the authenticated upstream caller's sections; outsiders denied; upstream derives viewer_id from its session |
 | `GET /health`, `GET /ready` | Public liveness; authenticated Redis readiness |
 
-Missing service token returns 503; missing/wrong bearer token returns 401. Queue outage returns redacted 503 but preserves the queued snapshot, allowing resubmission. Invalid request returns 422. Snapshot IDs contain 1–100 letters, digits, hyphens or underscores. Never put secrets in IDs or URLs. Consent withdrawal must be propagated by the room backend to the cancel endpoint. The worker checks the cancellation marker during execution (poll interval 0.25 seconds), cancels and awaits local provider tasks, and blocks checkpoint writes/retries. Closing a request cannot guarantee a remote provider stops already-started computation. Expired records return 410; canceled/execution-conflicting jobs require a new valid snapshot rather than reusing earlier results.
+Missing service token returns 503; missing/wrong bearer token returns 401. Queue outage returns redacted 503 but preserves the queued snapshot, allowing resubmission. Invalid request returns 422. Snapshot IDs contain 1–100 letters, digits, hyphens or underscores. Never put secrets in IDs or URLs. Consent withdrawal must be propagated by the room backend to the cancel endpoint. The worker checks the cancellation marker during execution (poll interval 0.25 seconds), cancels and awaits local provider tasks, and blocks checkpoint writes/retries. Closing a request cannot guarantee a remote provider stops already-started computation. Expired records return 410; canceled jobs, and jobs that used up their recoveries, need a new job ID rather than reusing earlier results.
 
 Example submission body (example consent represents an already authorized upstream decision):
 
 ```json
 {
   "debate_id": "debate-1",
+  "motion": "Cities should ban private cars from the centre",
   "participants": ["learner-a", "learner-b"],
   "consent": {"learner-a": true, "learner-b": true},
   "cefr_levels": {"learner-a": "A2", "learner-b": "B2"},
@@ -73,7 +74,7 @@ Example submission body (example consent represents an already authorized upstre
 }
 ```
 
-`sides` is optional. The service refuses unknown fields, so build and start the analysis service and the analysis worker together, before or at the same time as an API that sends a new field.
+`motion`, `sides`, `unclear_spans` (`{segment_id: [[start, end]]}`, the characters that were not heard clearly), `flagged_segment_ids` and `top_n` are optional. The service refuses unknown fields, so build and start the analysis service and the analysis worker together, before or at the same time as an API that sends a new field.
 
 Exactly two distinct participants, explicit boolean consent, one valid CEFR level each, unique nonempty final segments and evidence from both speakers are mandatory. Limits: 2,000 segments, 20,000 characters per segment, 200,000 characters total, and claim budget 1–8. Analyze small finalized snapshots to fit provider context limits.
 
@@ -102,7 +103,7 @@ python -m ruff format --check workers/analysis tests/unit/test_analysis* tests/u
 
 Runtime tests use synthetic adapters and mocked HTTP responses. The opt-in process test sets `ANALYSIS_REDIS_BINARY` to a local Redis 7 executable and runs separate Redis, service, ARQ worker and synthetic HTTP-provider processes, including cancellation, deletion and AOF restart persistence. These tests establish lifecycle and contract behavior; they do not establish real-model diagnosis accuracy or general prompt-injection resistance.
 
-SCRUM-84 supplies the separate golden/semantic evaluation scripts, named cases and execution records in its dependent PR. Real-provider/search runs and human semantic review remain pending. Backend authorization, PostgreSQL persistence, SPA integration and actual deployment need their owners' acceptance.
+SCRUM-84 supplies the separate golden/semantic evaluation scripts, named cases and execution records in its dependent PR. Real-provider/search runs and human semantic review remain pending. The Spring Boot API checks the users, saves finished reports in PostgreSQL and serves them to the web app.
 
 ## Lifecycle, provenance and deployment update (2026-12-08)
 
@@ -112,7 +113,7 @@ Set ANALYSIS_RETENTION_SECONDS (default604800,max2592000), ANALYSIS_TOMBSTONE_SE
 
 The first execution pins a secret-free fingerprint over source/prompt/schema, model/provider and search configuration. A different execution cannot reuse earlier stage results: a retry then runs every stage again. Per-stage usage includes latest calls, bounded ten-attempt history and cumulative known tokens/unknown usage. This is not a complete billing total; unknown failed calls are not zero-cost calls. Audit metadata expires/is deleted with the job.
 
-`Dockerfile.analysis` and isolated `compose.analysis.yml` package the private API/worker/Redis7 with healthchecks and AOF. The Redis port is internal; the service port binds loopback. Compose validation passed with placeholders. Image build/container deployment has not been run on this machine; actual Linux subprocess/AOF tests are separate evidence. The existing application backend must integrate service discovery/authenticated caller projection and its own PostgreSQL persistence.
+`Dockerfile.analysis` and isolated `compose.analysis.yml` package the private API/worker/Redis7 with healthchecks and AOF. The Redis port is internal; the service port binds loopback. Compose validation passed with placeholders. Image build/container deployment has not been run on this machine; actual Linux subprocess/AOF tests are separate evidence. `compose.pa5.yml` runs this service together with the Spring Boot API: the API finds it through `ANALYSIS_SERVICE_URL`, asks for each caller's own view and saves it in PostgreSQL.
 
 The worker Compose environment forwards `LLM_THINKING_MODE`, including an empty value when unset, so the local non-thinking DeepSeek profile is preserved in deployment. The private HTTP service receives neither the LLM/search credentials nor this provider option. `tests/unit/test_analysis_deployment.py` renders the actual Compose file with synthetic values and an empty env file; it requires only a Compose CLI, not a Docker daemon.
 

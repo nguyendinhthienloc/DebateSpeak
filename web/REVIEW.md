@@ -1,6 +1,6 @@
 # Review script: check the web app by hand
 
-For whoever reviews the frontend branches. Two parts: one command, then about 35 minutes of
+For whoever reviews the frontend. Two parts: one command, then about 35 minutes of
 clicking with the four mock accounts. Everything here runs on the mock. Passing it says nothing
 about the real backend or real LiveKit sound.
 
@@ -36,7 +36,7 @@ compare before and after**.
 
 **Look for:** text cut off or on top of other text; buttons in one row with different heights; a main
 action that does not stand out; wording that promises something that does not exist; anything outside
-Cream & Yellow.
+the palette in [DESIGN.md](../DESIGN.md), "Appearance".
 
 **Not a fault:** pictures of a whole page show a bottom bar or a dialog's shade in
 the middle of the page, because those are fixed to the window. **Preview screen** exists only in
@@ -126,33 +126,5 @@ The reports are samples. No AI wrote them, so judge the page, not the advice.
   This was chosen so the clock and the speaker stay in view.
 - Most history rows say "Report not available": only Linh's four latest seeded debates, and typed debates of
   four or more turns played on the mock, have a sample report.
-- Welcome still marks audio and transcript "Coming in a later release".
 - Recovery pages say "not available in this build".
 - Problems in the audio path: [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
-
-## 4. Read the code in this order
-
-Each branch is stacked on the one before, and this is also the order to merge them: one pull
-request each, into `pa5`, from the top. Compare each branch with the one before it, not with `pa5`:
-
-| # | Branch `feature/SCRUM-xx-…` | Start reading at |
-| --- | --- | --- |
-| 1 | `debate-features` | `src/pages/rooms/LevelMark.tsx` |
-| 2 | `turn-mute-poi` | `src/rooms/usePoint.ts` |
-| 3 | `concede` | `src/pages/rooms/LiveStage.tsx` (merge with or after the backend's `CONCEDED`) |
-| 4 | `extend-time` | `src/rooms/useExtension.ts` |
-| 5 | `debate-history` | `src/rooms/useDebates.ts` |
-| 6 | `report-problem` | `src/pages/rooms/ReportForm.tsx`, `src/pages/AdminReportsPage.tsx` |
-| 7 | `topics` | `src/pages/TopicsPage.tsx`, `src/pages/AdminTopicsPage.tsx` |
-| 8 | `transcript` | `src/rooms/captions.ts`, `src/pages/TranscriptPage.tsx` |
-| 9 | `web-guide` | These documents, `scripts/review.mjs` |
-| 10 | `feedback-report` | `src/rooms/feedback.ts`, `src/pages/FeedbackPage.tsx` |
-| 11 | `profile-layout` | `src/components/AccountNav.tsx`, `src/pages/AccountPages.tsx` |
-| 12 | `progress-trends` | `src/rooms/progress.ts` |
-| 13 | `ai-handoff` | [AI_HANDOFF.md](AI_HANDOFF.md), `scripts/check-contract.mjs` |
-| 14 | `SCRUM-81-frontend-test-cases` (not `SCRUM-xx`) | `src/pages/rooms/CreateRoomPage.tsx`, then `docs/pa5/test_cases/triet_frontend_flows.md` |
-| 15 | `appearance` | `src/appearance.ts`; `src/pages/rooms/ListenerView.tsx`; `src/rooms/rating.ts` |
-
-```powershell
-git diff feature/SCRUM-xx-topics...feature/SCRUM-xx-transcript
-```

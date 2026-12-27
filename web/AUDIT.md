@@ -1,5 +1,7 @@
 # Frontend audit: pa4 room flow and auth
 
+Record of 2026-11-27; not kept up to date.
+
 Date: 2026-11-27. Branch: `feature/SCRUM-xx-frontend-audit`, cut from `origin/pa4` at `97694af`.
 
 ## How it was done

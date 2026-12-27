@@ -70,7 +70,7 @@ docker ps -a
 
 Everybody opens the public link, **also on the host laptop**. Signing in at `http://localhost:5173` does not work with these settings.
 
-**Built-in accounts.** The server creates a learner and an admin whose passwords are in our source code. With a public link, anybody who reads the code could sign in as admin. Start the app first, then block both:
+**Built-in accounts.** The server creates a learner and an admin only when `SEED_LEARNER_PASSWORD` and `SEED_ADMIN_PASSWORD` are set. Leave both empty. A database from an older version can still have these two accounts, and their old passwords are in our Git history. The app has no page that makes an admin: for the admin of row 4, Tài sets `role` to `ADMIN` in the `users` table. Start the app first, then block both:
 
 ```bash
 docker exec debatespeak-db psql -U debatespeak -d debatespeak -c "UPDATE users SET is_suspended = true WHERE email IN ('learner@example.com', 'admin@debatespeak.org');"
@@ -239,16 +239,16 @@ If the new report from step 3 is ready now, open it for a few seconds. It shows 
 ## 4. What to show and what not to show
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Checked on 24 December. Lộc updates the decision after the last merge.
+Checked on 24 December. The rows about listeners and **Try the missing parts again** were updated on 27 December from the code, not from a live test. Lộc updates the decision after the last merge.
 
 | Feature | Show it? | Why |
 |---|---|---|
 | Colours and light or dark mode | Only if merged | Built on `feature/SCRUM-xx-appearance` |
 | Two more minutes in free flow | Only if merged | Works on the same branch |
-| Listeners (live audience) | **No**, until fixed | A stopped listener can still hear the debate, and listeners get the debate code. See N9 in `web/API_CONTRACT.md` on that branch |
+| Listeners (live audience) | Only if merged and tested with LiveKit Cloud | The faults were fixed on 26 December. See N9 in `web/API_CONTRACT.md` |
 | Debate rating | **No** | The server part is not built |
 | Speaking speed, pauses and filler words | **No** | The report does not get these numbers yet |
-| **Try the missing parts again** | **No**, until fixed | It can do nothing when every part failed (N9) |
+| **Try the missing parts again** | Only if merged and tested | It did nothing when every part failed. Fixed on 26 December (N9) |
 
 If the teacher asks about one of these, tell the truth: "This part is not finished yet."
 

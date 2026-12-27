@@ -5,7 +5,7 @@
 **Feature Branch**: `feature/SCRUM-70-speckit-fg05-fg06`  
 **Created**: 2026-12-07  
 **Feature**: `008-fg05-transcription`  
-**Status**: Draft  
+**Status**: Built in `workers/transcription/`, `api/authify/` and `web/`. The default worker image uses an RMS loudness check for voice detection; Silero VAD runs when it is installed.  
 **Target Build**: Build 4 (PA5 Release — FG-05)  
 **Companion Docs**: [SOFTWARE_ARCHITECTURE_SPEC.md](../../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (§7, §13.2, §15, §16), [USE_CASE_SPECIFICATIONS.md](../../docs/pa4/USE_CASE_SPECIFICATIONS.md) (`UC-05-01`–`UC-05-03`), [AGENTS.md](../../AGENTS.md) (§4.3, §4.4, §7, §8).
 
@@ -52,7 +52,7 @@ As a debater finishing a round, I want every finalized spoken segment saved reli
 
 **Acceptance Scenarios**:
 
-1. **AC-2.1 (Final-Only Idempotent Persistence)**: Given `STTAdapter` emits `is_final: false` and then `is_final: true`, When the worker forwards updates to the backend/Redis, Then partial hypotheses are never persisted to PostgreSQL and finalized segments are upserted idempotently by `(session_id, speaker_id, seq)` with `source = "SPOKEN"`, `at_ms`, `words` (timings + confidence), and `unclear` character intervals for words below the confidence threshold.
+1. **AC-2.1 (Final-Only Idempotent Persistence)**: Given `STTAdapter` emits `is_final: false` and then `is_final: true`, When the worker forwards updates to the backend, Then partial hypotheses are never persisted to PostgreSQL and finalized segments are upserted idempotently by `(session_id, speaker_id, seq)` with `source = "SPOKEN"`, `at_ms`, `words` (timings + confidence), and `unclear` character intervals for words below the confidence threshold.
 2. **AC-2.2 (Long Utterance Support)**: Given a speaker delivers a long uninterrupted turn exceeding 500 characters, When the finalized segment is persisted, Then storage succeeds without truncation or 500-character overflow errors (unlike typed turns which remain capped at 500 characters).
 3. **AC-2.3 (Source Isolation on Endpoints)**: Given a room contains both `TYPED` and `SPOKEN` segments, When a client calls `GET /api/v1/rooms/{id}/turns`, Then only `source = "TYPED"` rows are returned; When a participant calls `GET /api/v1/rooms/{id}/transcript` on an `ENDED` room, Then `SPOKEN` and `TYPED` lines are returned together in ascending `at_ms` order.
 4. **AC-2.4 (Participant Authorization)**: Given a signed-in user who is not a participant in room `{id}`, When they call `GET /api/v1/rooms/{id}/transcript`, Then the API returns `403` (or `404` consistent with room privacy rules) with zero transcript content leaked.
@@ -113,7 +113,7 @@ As a learner reviewing my finished debate transcript, I want to flag my own mis-
      "final": true
    }
    ```
-2. **`TranscriptSegment` (PostgreSQL)**: `id` (UUID), `session_id`, `speaker_id`, `seq` (int, unique with `session_id, speaker_id`), `source` (`SPOKEN` | `TYPED`), `text` (`TEXT`, > 500 chars supported for `SPOKEN`), `at_ms` (int), `words_json` (JSONB list of `{word, start_ms, end_ms, confidence}`), `unclear_json` (JSONB list of `[start_char, end_char]`), `flagged` (bool, default `false`).
+2. **`TranscriptSegment` (PostgreSQL, `transcript_segments`)**: `id` (UUID), `room_id`, `user_id` (the speaker), `seq` (unique in the room), `source` (`SPOKEN` | `TYPED`), `text` (`TEXT`, > 500 chars supported for `SPOKEN`), `at_ms`. Spoken lines also have `session_id`, `speaker_seq` (the `seq` that the worker sends; unique with `session_id, user_id`), `words` (list of `{word, start_ms, end_ms, confidence}`) and `unclear` (list of `[start_char, end_char]`), both as JSON in text columns. `flagged` (bool, empty means `false`).
 3. **`GET /api/v1/rooms/{id}/transcript` Response** (aligned with `web/contract/transcript.json`):
    `{ "status": "COMPLETE" | "PARTIAL" | "PROCESSING", "motion": string, "started_at": ISO8601, "participants": [{"user_id", "display_name", "side"}], "lines": [{"id", "user_id", "at_ms", "source", "text", "unclear"?, "flagged"?}] }`.
 

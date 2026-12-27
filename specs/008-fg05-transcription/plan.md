@@ -10,7 +10,7 @@
 ## 1. Summary
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Anh Khoa (24125058)*
 
-Build the server-side live transcription worker in Python (`workers/transcription/`) using LiveKit Agents / `livekit` Python SDK, Silero VAD, and the `STTAdapter` protocol (`api/app/adapters/stt.py`), integrated with the Spring Boot backend (`api/authify/`, `SCRUM-73`) and React live stage (`web/src/`, `SCRUM-78`).
+Build the server-side live transcription worker in Python (`workers/transcription/`) using the `livekit` Python SDK, Silero VAD (optional; the default image uses an RMS loudness check), and the `STTAdapter` protocol (`api/app/adapters/stt.py`), integrated with the Spring Boot backend (`api/authify/`, `SCRUM-73`) and React live stage (`web/src/`, `SCRUM-78`).
 
 ```mermaid
 sequenceDiagram
@@ -22,7 +22,7 @@ sequenceDiagram
 
     DebaterA->>LK: Publish audio track (identity=userA)
     LK-->>Worker: on_track_subscribed(track, userA)
-    Worker->>Worker: Silero VAD (speech/silence)
+    Worker->>Worker: VAD, RMS or Silero (speech/silence)
     Worker->>STT: send_audio(pcm16)
     STT-->>Worker: STTEvent(is_final=false)
     Worker->>LK: DataPacket topic="caption" {user_id, segment, text, final:false}
@@ -38,8 +38,8 @@ sequenceDiagram
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 - **Language / Runtime**: Python 3.11+ (workers & STT adapters), Java 17 / Spring Boot (backend API), TypeScript / React (frontend).
-- **Primary Dependencies**: `livekit` / `livekit-agents`, Silero VAD (`silero-vad` / `onnxruntime`), `httpx` / `websockets`, `pydantic` v2, `redis`.
-- **Storage**: PostgreSQL 16 (`transcript_segments` table); Redis 7 (job queue / room events). Raw PCM audio is never stored on disk or DB.
+- **Primary Dependencies**: `livekit`, `httpx` / `websockets`, `pydantic` v2. Optional: Silero VAD (`silero-vad` with `torch`), `faster-whisper`.
+- **Storage**: PostgreSQL 16 (`transcript_segments` table), through the Spring Boot API. The worker does not use Redis. Raw PCM audio is never stored on disk or DB.
 - **Testing**: `pytest` + `pytest-asyncio` (unit & mocked track/STT tests), `ruff` (lint + format), JUnit/MockMvc (`api/authify/`), Playwright (`web/tests/`).
 - **Constraints**:
   - Zero hardcoded absolute paths (`AGENTS.md` §1).
@@ -83,8 +83,11 @@ workers/
 ├── health.py                      # Worker health check
 └── transcription/                 # New FG-05 worker package (SCRUM-72)
     ├── __init__.py
+    ├── config.py                  # Settings from environment variables
+    ├── runtime.py                 # Asks the API for rooms every second & starts one job per room
     ├── agent.py                   # LiveKit hidden participant room session & track subscriber
-    ├── vad.py                     # Silero VAD frame chunker & silence/pause boundary detector
+    ├── vad.py                     # VAD (RMS or Silero) frame chunker & silence/pause boundary detector
+    ├── metrics.py                 # FG-06 speech metrics (tested, not connected yet)
     ├── stt_providers.py           # Cloud streaming STTAdapter + optional local faster-whisper fallback
     └── publisher.py               # LiveKit "caption" DataPacket emitter & backend ingestion client
 
@@ -102,11 +105,12 @@ tests/unit/
    - Make `fallback_adapter` explicit and optional (`None` by default in live room mode instead of defaulting to `LocalMockSTTAdapter`).
    - Do not synthesize `confidence = 0.95` when `STTEvent.confidence` is `None`; keep `None` or compute word-confidence spans accurately to populate `unclear: [[start, end], ...]`.
 2. **Silero VAD Integration (`workers/transcription/vad.py`)**:
+   - Silero runs when `torch` and `silero-vad` are installed. The default worker image does not have them and uses an RMS loudness check.
    - Resample/frame incoming WebRTC audio to 16 kHz mono PCM16.
-   - Track speech onset and silence intervals (`>= 800 ms` pauses and `> 2000 ms` turn breaks) so `FG-06` speech metrics receive accurate pause boundaries alongside STT word timings.
+   - Track speech onset and silence intervals (`>= 800 ms` pauses and `> 2000 ms` turn breaks) so `FG-06` speech metrics receive accurate pause boundaries alongside STT word timings. Not built yet: passing them to the metrics.
 3. **Hidden Participant & `caption` Channel (`workers/transcription/agent.py`, `publisher.py`)**:
    - Mint or receive a worker LiveKit token with `hidden: true`, `canSubscribe: true`, `canPublish: false`, `canPublishData: true`.
-   - Maintain a per-speaker `segment` counter (`1, 2, 3...`), publishing partial and final JSON to topic `caption` and forwarding finalized segments (`is_final=True`) to the Spring Boot internal ingestion endpoint (or Redis stream) with `(session_id, speaker_id, seq)` idempotency key.
+   - Maintain a per-speaker `segment` counter (`1, 2, 3...`), publishing partial and final JSON to topic `caption` and forwarding finalized segments (`is_final=True`) to the Spring Boot internal ingestion endpoint with `(session_id, speaker_id, seq)` idempotency key.
 4. **Backend & Frontend Integration Boundaries**:
-   - **Backend (`SCRUM-73`, `SCRUM-74` — Tài)**: `transcript_segments` table (`TEXT` column for `text`, `source` in `{SPOKEN, TYPED}`, unique `(session_id, speaker_id, seq)`), `GET /rooms/{id}/turns` filtered to `TYPED`, `GET /rooms/{id}/transcript`, and `PUT/DELETE /rooms/{id}/transcript/{line_id}/flag`.
+   - **Backend (`SCRUM-73`, `SCRUM-74` — Tài)**: `transcript_segments` table (`TEXT` column for `text`, `source` in `{SPOKEN, TYPED}`, unique `(session_id, user_id, speaker_seq)`), `GET /rooms/{id}/turns` filtered to `TYPED`, `GET /rooms/{id}/transcript`, and `PUT/DELETE /rooms/{id}/transcript/{line_id}/flag`.
    - **Frontend (`SCRUM-78` — Triết)**: Already consumes `caption` data messages from hidden participant and `GET /rooms/{id}/transcript` per `web/API_CONTRACT.md`; verify live integration using `npm run check:contract`.

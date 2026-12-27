@@ -1,6 +1,9 @@
 ﻿# Feature Specification: Frontend baseline
 
-Created: 2026-11-14. Status: retrospective record of the current frontend.
+Created: 2026-11-14. Status: retrospective record of the frontend on that date.
+Later specs replace what it says about rooms, sign-in, reload and the missing backend:
+[002](../002-fg01-accounts/spec.md), [006](../006-fg03-rooms/spec.md),
+[007](../007-fg04-audio/spec.md) and [013](../013-fg10-reports/spec.md).
 Feature: `001-frontend-baseline`. Existing branch: `feature/UI-scaffold`.
 
 This records work already built; it does not claim Spec Kit preceded that work.

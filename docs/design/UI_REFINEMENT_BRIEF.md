@@ -1,5 +1,7 @@
 # UI refinement brief — bolder, lighter, clearer
 
+Historical (November 2026). Current rules: `DESIGN.md` and `web/src/`.
+
 Date: 2026-11-06. Status: proposed for review; planning only. Mode: Operate.
 
 ## Request and boundaries
