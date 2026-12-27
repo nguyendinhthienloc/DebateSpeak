@@ -204,7 +204,15 @@ def project_feedback(record: dict, viewer_id: str) -> dict:
     else:
         scores = {}
 
-    if stages["report"]["status"] == "succeeded":
+    report_waiting = record["status"] in {"queued", "running"} and any(
+        stage["status"] != "succeeded" for stage in stages.values()
+    )
+    if report_waiting:
+        # A retained report may be rewritten by this retry. Keep the backend
+        # from saving it as finished, while still exposing completed evidence.
+        result["summary"] = {"status": "PROCESSING"}
+        result["practice"] = {"status": "PROCESSING"}
+    elif stages["report"]["status"] == "succeeded":
         report = LearningReport.model_validate(stages["report"]["output"])
         own = next((s for s in report.speakers if s.speaker_id == viewer_id), None)
         if own and all(valid_quote(c) for c in own.citations):

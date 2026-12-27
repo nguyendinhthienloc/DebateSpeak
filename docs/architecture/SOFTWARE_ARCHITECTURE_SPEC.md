@@ -1593,6 +1593,14 @@ A LIVE snapshot offers captions only after an authenticated worker has polled fo
 The client must not claim active transcription when the server omits caption availability. Use a neutral live audio label in that state.
 
 
+## SCRUM-75 report resilience and retry projection (2026-12-27)
+
+The scheduler receives the worker's remaining-retry decision before execution and writes queued as the final checkpoint under the same job lease when another automatic attempt is due. It must not publish an intermediate partial/failed terminal checkpoint that the backend could persist before the worker requeues it.
+
+Judge responses use compact, bounded explanations with an 8000-token output budget and a 50-second provider timeout below the default 60-second stage deadline. Unclear language evidence removes only the affected dimension score. Rejected coaching items keep a stage partial when rejection details are incomplete or an affected speaker/component has no accepted item; valid grounded items remain usable otherwise.
+
+Automatic retries keep the durable job queued until the last attempt. While a queued or running job has any unfinished stage, both summary and practice are PROCESSING even when a previous report succeeded. This prevents the public backend from persisting a stale projection as finished. Finished coaching and evidence may still be shown, and completed checkpoints remain intact. After the final attempt, a partial job exposes usable results and permits manual retry; a fully successful retry exposes the regenerated report. Verify this contract through the private feedback HTTP endpoint for both participants, including queued, actively running, successful and exhausted retries combined with FG08-08/09 partial evidence.
+
 ## SCRUM-74 and SCRUM-82 integration
 
 Expose the authenticated viewer’s feedback projection and retry, history, progress, export, and speaker-only flagging. The private analysis service owns judging. Never expose a raw analysis record, another participant’s coaching, or sample results. Keep an ended room available while work is pending. A flag invalidates prior analysis and schedules a fresh snapshot excluding that line. On deletion remove shared content and prevent access to obsolete jobs even during an outage.
@@ -1603,3 +1611,5 @@ A participant may end a live debate by conceding. Record the participant and rea
 
 The PA5 integration test uses the browser through the web proxy and two verified users. Spring sends analysis jobs and retrieves feedback over HTTP/1.1 to avoid unsupported cleartext HTTP/2 upgrades at the private ASGI service. Verify both reports with synthetic evidence before a credentialed provider run.
 The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
+
+During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.
