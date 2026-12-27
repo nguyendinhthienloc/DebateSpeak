@@ -17,8 +17,9 @@ Requires Docker, JDK 17 or newer and Node.js 20+.
    ```
    The API listens on port 8000. Check `http://localhost:8000/api/v1/health`.
    If `java -version` is not 17+, set `$env:JAVA_HOME` to a JDK 17+ folder first.
-   Seeded accounts: `learner@example.com` (learner) and `admin@debatespeak.org` (admin);
-   their passwords are in `AuthService.java`.
+   Seeded accounts: `learner@example.com` (learner) and `admin@debatespeak.org` (admin).
+   To create them, set `$env:SEED_LEARNER_PASSWORD` and `$env:SEED_ADMIN_PASSWORD`
+   (12 to 128 characters) before starting. Without them, no account is created.
 3. Frontend: set `VITE_API_BASE_URL=http://localhost:8000/api/v1` in the root
    `.env`, then from `web/` run `npm run dev` and open `http://localhost:5173`
    (use `localhost`, which the API allows for CORS). If Vite runs on another port, start the

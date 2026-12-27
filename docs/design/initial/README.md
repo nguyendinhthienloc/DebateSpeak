@@ -1,5 +1,7 @@
 # DebateSpeak — Initial product design
 
+Historical (October 2026). Current rules: `DESIGN.md` and `web/src/`.
+
 Created October 25, 2026. Initial design study for team review.
 
 Design preparation: Codex, AI-assisted. Responsible product-area owner: **Nguyễn Bảo Minh Triết (24125047), Frontend & WebRTC/Audio Lead**. Human review and approval are pending.

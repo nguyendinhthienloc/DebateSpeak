@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '../../auth/session';
 import { cancelRoom } from '../../rooms/api';
 import type { RoomSnapshot, Side } from '../../rooms/contracts';
+import { ListenerAccess } from './AudienceControls';
 
 /** A side pill that always carries the word, so side never depends on colour. */
 export function SideTag({ side }: { side: Side }) {
@@ -61,11 +62,12 @@ export function InviteView({ room, onChange, partnerLeft }: { room: RoomSnapshot
       <p className="small">Expires in {minutes} {minutes === 1 ? 'minute' : 'minutes'}</p>
       <p className="small invite-copied" role="status">{copied}</p>
     </section>
+    <ListenerAccess room={room} onChange={onChange} />
     <div className="seats">
       {me && <div className="seat">
         <span className="seat-avatar" aria-hidden="true">{me.display_name.slice(0, 1).toUpperCase()}</span>
         <p className="participant-name">{me.display_name} (You)</p>
-        {me.side ? <SideTag side={me.side} /> : <p className="small muted">Side at random</p>}
+        {me.side ? <SideTag side={me.side} /> : <p className="small muted">Your side is set when your partner joins.</p>}
       </div>}
       <div className="seat seat-open">
         <span className="seat-pulse" aria-hidden="true" />

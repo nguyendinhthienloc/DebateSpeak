@@ -1,4 +1,29 @@
 # C4 Architecture Model — Level 2: Container Diagram
+
+## PA5 update — Containers
+
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+
+Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
+
+```mermaid
+flowchart TB
+  spa["React SPA"] -->|REST| api["Spring Boot"]
+  api -->|JPA| pg[("PostgreSQL 16")]
+  spa <-->|WebRTC| lk["LiveKit"]
+  lk -->|Separate microphones| speech["Python transcription worker"]
+  speech -->|Streaming or buffered speech| provider["STT adapter"]
+  speech -->|Room assignments and final segments| api
+  api -->|Authorized transcript and report retrieval| service["Private analysis API"]
+  service --> queue[("Redis 7")]
+  queue <--> arq["ARQ analysis worker"]
+  arq -->|Grounded coaching and evidence| llm["LLM and search adapters"]
+```
+
+## PA4 submission baseline
+
+The following material records the earlier sprint. Its planned labels describe that snapshot.
+
 *Performed: Nguyễn Anh Khoa (24125058) | Reviewed: Nguyễn Hồng Tấn Tài (24125078) | Edited: Nguyễn Anh Khoa (24125058), Nguyễn Đình Thiên Lộc (24125093)*
 
 > **Context:** Project Assignment 4 (PA4-2026) — Part C: Software Architecture (20 Points)  

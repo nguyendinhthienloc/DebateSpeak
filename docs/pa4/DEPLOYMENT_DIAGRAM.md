@@ -1,4 +1,34 @@
 # Deployment Diagram — PA4
+
+## PA5 update — Deployment
+
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+
+Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
+
+```mermaid
+flowchart TB
+  browser["Browser"] -->|5173| web["nginx and SPA"]
+  subgraph full["docker-compose.yml full profile"]
+    web -->|API proxy| api["api port 8000"]
+    api --> db[("db PostgreSQL")]
+    worker["worker internal health port 8001"] -->|Internal assignments and ingestion| api
+    cache[("redis")]
+    local["Local LiveKit development server"]
+  end
+  browser <-->|WebRTC| media["Configured LiveKit service"]
+  media --> worker
+  subgraph isolated["compose.analysis.yml separate project"]
+    service["analysis-service loopback 8001"] --> store[("Analysis Redis")]
+    store <--> analysis["analysis-worker"]
+  end
+  api -->|Configured private handoff| service
+```
+
+## PA4 submission baseline
+
+The following material records the earlier sprint. Its planned labels describe that snapshot.
+
 *Performed: Nguyễn Đình Thiên Lộc (24125093) | Reviewed: Nguyễn Anh Khoa (24125058) | Edited: Nguyễn Đình Thiên Lộc (24125093)*
 
 | Metadata | Value |

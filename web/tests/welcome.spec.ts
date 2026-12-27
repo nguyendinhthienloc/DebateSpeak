@@ -22,9 +22,9 @@ test('choosing a podium answers in place and carries the side through the acts',
   expect(calls).toEqual([]);
 });
 
-test('unbuilt acts are labelled and examples are marked', async ({ page }) => {
+test('no act is called unbuilt and examples are marked', async ({ page }) => {
   await page.goto('/#/welcome');
-  await expect(page.getByText('Coming in a later release')).toHaveCount(3);
+  await expect(page.getByText('Coming in a later release')).toHaveCount(0);
   for (const label of ['Example motion · nothing is recorded', 'Example room', 'Example transcript', 'Example feedback · not a real result']) await expect(page.getByText(label, { exact: true })).toBeVisible();
   await expect(page.getByLabel('Preview screen')).toHaveCount(0);
 });

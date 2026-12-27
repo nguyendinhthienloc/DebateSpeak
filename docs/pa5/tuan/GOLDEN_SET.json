@@ -1,0 +1,113 @@
+{
+  "mode": "deterministic-grounding-oracle",
+  "real_provider": false,
+  "semantic_accuracy_evaluated": false,
+  "cases": 17,
+  "passed": 17,
+  "failed": 0,
+  "contract_accuracy": 1.0,
+  "results": [
+    {
+      "id": "TC-06-01-01",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-02",
+      "expected": "QUOTE_NOT_FOUND",
+      "actual": "QUOTE_NOT_FOUND",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-03",
+      "expected": "WRONG_SPEAKER",
+      "actual": "WRONG_SPEAKER",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-04",
+      "expected": "WRONG_DEBATE",
+      "actual": "WRONG_DEBATE",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-05",
+      "expected": "PARTIAL_SEGMENT",
+      "actual": "PARTIAL_SEGMENT",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-06",
+      "expected": "MISSING_SEGMENT",
+      "actual": "MISSING_SEGMENT",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-07",
+      "expected": "AMBIGUOUS_SEGMENT",
+      "actual": "AMBIGUOUS_SEGMENT",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-08",
+      "expected": "NO_CITATIONS",
+      "actual": "NO_CITATIONS",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-09",
+      "expected": "EMPTY_QUOTE",
+      "actual": "EMPTY_QUOTE",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-10a",
+      "expected": "QUOTE_NOT_FOUND",
+      "actual": "QUOTE_NOT_FOUND",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-10b",
+      "expected": "QUOTE_NOT_FOUND",
+      "actual": "QUOTE_NOT_FOUND",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-10c",
+      "expected": "QUOTE_NOT_FOUND",
+      "actual": "QUOTE_NOT_FOUND",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-11",
+      "expected": "MISSING_SEGMENT",
+      "actual": "MISSING_SEGMENT",
+      "passed": true
+    },
+    {
+      "id": "TC-07-01-01",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-15-quote",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-unicode",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    },
+    {
+      "id": "TC-06-01-substring",
+      "expected": "accepted",
+      "actual": "accepted",
+      "passed": true
+    }
+  ]
+}

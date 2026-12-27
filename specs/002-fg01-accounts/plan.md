@@ -15,11 +15,11 @@ frontend is unchanged: point `VITE_API_BASE_URL` at the service.
 | Frontend | Vite + React 18 + TypeScript SPA (`web/`), see 001 |
 | API | Java 17 (21 also works), Spring Boot 4.1 (Web, Security, Data JPA, Validation, Mail), Maven wrapper |
 | Database | PostgreSQL 16 (`docker-compose.yml` service `db`) |
-| Schema | Created by Hibernate (`ddl-auto=update`); versioned migrations are PA4 work |
+| Schema | Created by Hibernate (`ddl-auto=update`); column changes in `DatabaseUpgradeRunner` |
 | Passwords and codes | BCrypt (`BCryptPasswordEncoder`). The architecture spec names Argon2id; this deviation is recorded and open |
 | Tokens | HMAC-signed access JWT; rotating refresh token in an HttpOnly cookie |
 | Email | SMTP through Spring Mail; credentials from environment variables |
-| Tests | Playwright in `web/tests/` (HTTP boundary mocked); manual end-to-end run in [quickstart](quickstart.md) |
+| Tests | JUnit in `api/authify/src/test/`; Playwright in `web/tests/` (HTTP boundary mocked); manual end-to-end run in [quickstart](quickstart.md) |
 
 ## Structure
 
@@ -40,9 +40,10 @@ api/authify/
 
 | Table | Columns |
 |---|---|
-| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, goals, created_at, deleted_at |
+| `users` | id, email, password_hash, display_name, cefr_level, role, email_verified, is_suspended, native_language, created_at, deleted_at, password_reset_at |
+| `user_goals` | user_id, goal_order, goal |
 | `auth_sessions` | family_id, user_id, current_token, previous_token, rotated_at, device, created_at, last_used_at, expires_at, revoked |
-| `auth_codes` | id, email, purpose, code_hash, expires_at, consumed_at |
+| `auth_codes` | id, email, purpose, code_hash, expires_at, consumed_at, failed_attempts |
 | `account_suspensions` | id, user_id, admin_id, reason, created_at, lifted_at |
 
 ## Endpoints
@@ -64,6 +65,6 @@ All under `/api/v1`; full shapes in [docs/api/fg01-accounts-guide.md](../../docs
 
 ## Known gaps
 
-BCrypt instead of Argon2id; no migrations; no rate limiting; no scheduled
-hard-delete job; no automated backend tests; the old Gmail app password and
-JWT key remain in `backend-tai` history until revoked (task T003a).
+BCrypt instead of Argon2id; no rate limit on register or delete account; the
+old Gmail app password and JWT key remain in `backend-tai` history until
+revoked (task T003a).

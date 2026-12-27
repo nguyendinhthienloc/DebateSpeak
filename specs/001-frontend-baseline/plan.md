@@ -47,7 +47,7 @@ Requests time out after 15 seconds; no measured performance claim is made.
 | --- | --- |
 | `web/src/pages/AccountPages.tsx`, `RecoveryPage.tsx` | US1–2 forms |
 | `web/src/auth/` | Typed requests, validation, memory session |
-| `web/src/pages/RoomPages.tsx`, `RoomSetupPage.tsx`, `roomSettings.ts` | US3 previews |
+| `web/src/pages/rooms/` | US3 screens; real rooms since [006](../006-fg03-rooms/spec.md) |
 | `web/src/pages/AccountSettingsPages.tsx`, `AdminPage.tsx` | US4 sessions, deletion, admin |
 | `web/src/App.tsx`, `routes.ts`, `components/ui.tsx`, `index.css` | Navigation and shared style |
 | `web/tests/` | Auth, recovery, scaffold and room-setting checks |

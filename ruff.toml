@@ -1,0 +1,3 @@
+extend = "api/pyproject.toml"
+# Match the existing worker/test formatting; api/ keeps its own 100-column config.
+line-length = 88

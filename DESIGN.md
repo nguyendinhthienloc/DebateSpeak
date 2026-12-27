@@ -1,23 +1,24 @@
 ---
-name: DebateSpeak AI — Cream & Yellow
-description: Cream ground, Ink structure and committed Yellow for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
+name: DebateSpeak AI
+description: Neutral ground, Ink structure and one main colour the person chooses (Blue by default) for spoken-debate practice; every feature surface stands at least 3:1 off its ground.
 colors:
-  primary: "#FFD000"
-  primary-hover: "#E6B900"
+  primary: "#5AA9FF"
+  primary-hover: "#3D94F2"
   background: "#F6F5F1"
   surface: "#FFFFFF"
   ink: "#1C201E"
   muted: "#454B46"
+  placeholder: "#707670"
   border: "#7A817A"
   line: "rgb(28 32 30 / .28)"
-  link: "#665000"
+  link: "#0B4F9E"
   success: "#16623D"
   warning: "#815000"
   error: "#A82344"
   disabled: "#DEDFDA"
   contrast-surface: "#1C201E"
   on-ink: "#FFFFFF"
-  focus-on-contrast: "#FFD000"
+  focus-on-contrast: "#5AA9FF"
   stage-floor: "#2A2F2C"
   stage-edge: "#3B413D"
   floor-cream: "#E8E5DC"
@@ -46,13 +47,6 @@ typography:
     fontSize: "{typography.display.fontSize}"
     fontWeight: 800
     lineHeight: 1.05
-  headline:
-    fontFamily: "Archivo Variable"
-    fontSize: "1.75rem"
-    fontWeight: 800
-    fontStretch: "87.5%"
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
   title:
     fontFamily: "Archivo Variable"
     fontSize: "1.25rem"
@@ -201,14 +195,127 @@ components:
 
 Frontend work is independent of Figma. The current visual authority is this
 file, `web/src/index.css`, `web/src/pages/account.css`, shared components and
-rendered browser checks. Keep Cream & Yellow, Inter, responsive layouts and
+rendered browser checks. Keep the Appearance palette below, Inter, responsive layouts and
 accessible controls. Figma updates require an explicit user request; neither
 Foundations nor Build 1 flow is a dependency, approval gate or sync requirement.
 The older Figma details below are historical design research, not current
 implementation instructions. For account APIs use `docs/api/fg01-auth-contract.md`.
-Recovery pages reuse account geometry and expose Change password after email
+Recovery pages (switched off in this build) reuse account geometry and expose Change password after email
 verification and from Profile. That action requests a separate password-reset
 code; verification alone never grants password-change authorization.
+
+## Appearance — December 24, 2026
+
+Requested by the user. Supersedes every older note that fixes the main colour to Yellow, allows one
+brand hue only, or assumes light mode. Where older text says "Yellow" as the main colour, read "the
+main colour"; "Cream" and "White" are the light-mode page and surface. Requirement: FR-65.
+Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
+
+- **Main colour.** One of four, chosen on Account → Appearance. Only one is on screen at a time.
+
+  | Name | Main | Hover | Links, light mode | Ink on main |
+  |---|---|---|---|---|
+  | Blue (default) | `#5AA9FF` | `#3D94F2` | `#0B4F9E` | 6.7:1 |
+  | Red | `#FF7F73` | `#F2665A` | `#9C2A20` | 6.7:1 |
+  | Yellow | `#FFD000` | `#E6B900` | `#665000` | 11.2:1 |
+  | Green | `#3FCB7E` | `#2FB56C` | `#14603A` | 7.9:1 |
+
+- **Ink on the main colour, always.** Muted text there becomes Ink too: Muted on Blue is only 3.6:1.
+- **Dark mode.** Page `#141816`, surface `#232A26`, text and edges `#F1F3F0`, muted `#BCC4BE`,
+  borders `#8D968F`. Links use the main colour. Dark panes and stages go to `#0C0F0E` and gain a light
+  edge, because their fill alone no longer stands off the page.
+- **Panes and stages are dark in both modes:** the header bar, the motions pane, the report summary,
+  the auth stage, the welcome stage and the live debate. Plates on them follow the mode.
+- **Status colours do not follow the main colour.** Success, Warning and Error keep their own hue and
+  always come with words.
+- **Mode.** Light, Dark or Match my device (default). It follows the device while the page is open.
+- **Tokens.** `--ink` is text and edges and changes with the mode. `--pane` is a dark region and
+  `--on-accent` is text on the main colour or on a white plate; neither may be replaced by `--ink`.
+
+## Live audience — December 24, 2026
+
+Requirement: FR-60. Nothing here appears unless the server sends `audience`.
+
+- **Offering it.** On Invite, and on Agree for the creator: a quiet switch, "Allow listeners", below the
+  seat invite and visually second to it. When on, it shows the listener code and Copy listener link.
+- **Consent.** A second box under "I agree for this debate", unticked and not needed for Ready. The page
+  never shows the partner's answer.
+- **On the stage.** One line under the motion names who is listening. "Stop listeners" beside it is a text
+  action, never in the dock, where it could be hit mid-sentence. No confirmation; it is final for the debate.
+  When only one debater agreed, there is no line, so neither learns the other's answer.
+- **The listener's stage.** The same stage with the clock, motion and spotlight. The dock has only audio
+  settings and a fixed line: "Listening · you cannot speak", or "Reading · you cannot type".
+- **Endings** use the room notice: what happened, and Back to home.
+
+## Debate rating — December 24, 2026
+
+Requirement: FR-66. Nothing here appears unless the server sends a rating. This is the one exception to "no
+score wording on Profile" below; winner, loser, rank and streak wording stay banned everywhere.
+
+- **Create room.** "Practice or rated", Practice chosen, with one Muted sentence saying what Rated does.
+- **Before agreeing.** The invite and the agreement each say in one line whether the debate is rated.
+- **Profile.** The rating stands beside the level: "B1 · Rating 1012". The Muted note says who sees it and that
+  it is not a certificate.
+- **Report.** One edged row above Summary: "Rating +12" or "Rating −8", why, and the rating now. No colour, icon or
+  animation marks a rise or a fall. "Not rated" always gives its reason.
+- **Next level.** A suggestion on Profile with one secondary action. The app never changes a level by itself and never
+  suggests moving down.
+
+## SCRUM-xx debate controls — November 29, 2026 (built)
+
+Supersedes older room, motion and layout notes below where they conflict. Requested
+by the user on 2026-11-29. Details: `docs/superpowers/specs/2026-11-29-debate-controls-design.md`;
+change log: `docs/pa4/Changes.md` §5. Palette, type, radius and shadow tokens are unchanged.
+Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
+
+- **Speaking level mark.** Three 3px rounded bars after a name: Ink on White chips,
+  Yellow on the Ink stage. Height follows the real audio track; silence is three flat
+  dots so nothing jumps. Shown on the partner chip, the spotlight name and the learner's
+  own Mute button; never for a muted, disconnected or typed debater. It is the third
+  sanctioned live element (see Motion). Reduced motion: bars freeze and the word
+  "Speaking" shows. *Built 2026-11-29 on `feature/SCRUM-xx-debate-features`.*
+- **Turn-muted state.** In timed turns the status line reads "Muted · Sam's turn" and Mute
+  becomes a Stay muted toggle (White fill when pressed), so nobody's mic opens against their will. A polite status warns "Your turn ends in 5 seconds" and "Your mic opens
+  in 5 seconds"; nothing flashes, and the line keeps its height so nothing moves. Before anyone speaks,
+  a turn reads "Sam has the floor"; "The floor is open" is for cross-talk and free flow.
+  *Built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`.*
+- **Offer cards.** Point of information and Extend time requests appear as a small White
+  card with an Ink edge above the dock (dark-stage drop), with Accept and Decline or Not now.
+  They never cover the spotlight, never take focus and close themselves (10 s and 20 s). With the
+  phone type sheet open, the card sits under the motion and pushes the spotlight down. An accepted
+  point shows a slim draining bar: on the partner chip, and in your own dock when the point is yours.
+  *Point of information built 2026-12-03 on `feature/SCRUM-xx-turn-mute-poi`; Extend time on `feature/SCRUM-xx-extend-time`.*
+- **End dialog.** End debate opens three choices: End for both of you, Concede the motion,
+  Keep debating; Ask for 2 more minutes sits in the same dialog in free flow. End debate in
+  the dock is an outline control, not the stage's filled action. Concede asks once more, with focus on
+  Keep debating. *Concede built 2026-12-03 on `feature/SCRUM-xx-concede`; Ask for 2 more minutes on
+  `feature/SCRUM-xx-extend-time`, shown when the server sends it.*
+- **Report a problem.** A quiet text action at the bottom of the audio settings panel and on
+  the wrap-up; never in the dock. The form takes the panel's place; on phones it carries its own End debate,
+  because the sheet covers the dock. *Built 2026-12-03 on `feature/SCRUM-xx-report-problem`, shown when the server sends it.*
+- **Motions.** Browse uses Home's topic cards on Cream, filters in one row above them; the motion list for
+  admins uses the account layout. A level match reads "Your level", never recommended or certified. *Built 2026-12-03 on `feature/SCRUM-xx-topics`.*
+- **Captions and transcript.** Captions are off until a debater turns them on in audio settings; they sit under
+  the speaker's name, at most three lines, dimmer while partial, and are never announced. The transcript is one
+  White pane with divided rows; unsure words get a dotted underline and the word "unclear" for screen readers.
+  *Built 2026-12-03 on `feature/SCRUM-xx-transcript`, shown when the server sends it.*
+- **Feedback report.** One Cream page: heading, notice, the list of parts, then Summary (the only Ink pane), Language,
+  Argument, Evidence, Practice next and Transcript. A note is a White card: the quote on a Yellow 8px chip, "What
+  happened", "Try this". Quotes in points and answers are plain White chips. Scores stay closed under "Show scores": own
+  only, no total. Verdicts are a word and an icon in a pill, never a colour. A missing part keeps its heading and a dashed
+  box. *Built 2026-12-03 on `feature/SCRUM-xx-feedback-report`, shown when the server sends it.*
+- **Progress.** At the top of Debate history, under "Your progress": one plain sentence per speaking measure (up, down or
+  about the same, first and last value) after 3 or more reports, then up to 3 patterns that came back, each linking to its
+  reports, then a Muted note that these are not a level or a grade. No charts, no score trends. *Built 2026-12-04 on
+  `feature/SCRUM-xx-progress-trends`, shown when the server sends it.*
+- **No winners.** "Concede" replaces the requested "forfeit". No winner, loser, score or
+  streak wording on the wrap-up, Profile or Home. Exception since 2026-12-24: the learner's own rating on
+  Profile ("Debate rating" above).
+- **Profile history.** Its own account page, Debate history, opened from the account menu
+  (motion, partner, date, length, how it ended, report status). Home keeps the latest three
+  with See all. Empty state: a dashed placeholder like the open seat. One White pane with divided rows, not cards;
+  a row carries text links to its report and transcript when they exist. *Built 2026-12-03 on `feature/SCRUM-xx-debate-history`,
+  the links on `feature/SCRUM-xx-transcript` and `feature/SCRUM-xx-feedback-report`.*
 
 ## SCRUM-61 room flow — November 19, 2026
 
@@ -259,8 +366,7 @@ steps whose headings ask the step's question; the optional level adds an
 "I'm not sure" quick guide. The Ink motion aside beside sign-in is removed.
 Account notes use a full 1px Success/Error edge (8px radius) instead of a 3px
 inline-start rule. Palette, type and radius tokens are unchanged. Details:
-`specs/005-auth-stage/spec.md`; direction:
-`.impeccable/surfaces/web-src-pages-accountpages-tsx.md`. Performer and peer
+`specs/005-auth-stage/spec.md`. Performer and peer
 review are to be recorded by the branch owner; no approval is claimed here.
 
 ## SCRUM-53 contrast pass and welcome page — November 17, 2026
@@ -273,8 +379,7 @@ out of the background". Diagnosis: text contrast was fine (Ink on Cream
 feature surface, lets Ink and Yellow own whole regions, adds one raised shadow,
 draws disabled controls with a dashed boundary, darkens Muted and dividers, and
 adds the `#/welcome` stage. Palette, type, radius and motion durations are
-unchanged. Details: `specs/004-welcome-contrast/spec.md`; welcome direction:
-`.impeccable/surfaces/web-src-pages-welcomepage-tsx.md`. Performer and peer
+unchanged. Details: `specs/004-welcome-contrast/spec.md`. Performer and peer
 review are to be recorded by the branch owner; no approval is claimed here.
 
 ## SCRUM-53 wide-screen and density pass — November 17, 2026
@@ -283,8 +388,7 @@ Supersedes older width, radius and motion notes below where they conflict. The
 header bar spans the window; content grows to 1440px inside a
 `clamp(24px, 4vw, 64px)` gutter, and wide screens gain a second column rather
 than longer lines (70 characters at most). Corners: 8px controls and fields,
-16px surfaces, pill badges. One "Preview" badge in the header replaces
-per-screen sample notes; the lobby carries the only consent line. Supporting
+16px surfaces, pill badges. The lobby carries the only consent line. Supporting
 text: two lines per screen at most. Details: `specs/003-ui-refresh/spec.md`.
 
 ## SCRUM-49 local account refinement — November 14, 2026
@@ -302,7 +406,7 @@ Tuấn explicitly waived new Figma edits after reporting that Triết said they 
 
 A readable, confident interface for a socially demanding activity. Cream is the ground; Ink carries language, structure and whole regions (the header bar, the Home topics column, the welcome stage); Signal Yellow marks deliberate actions and may own a region when that region is itself the action. Features stand off the page: every card, panel, seat and pane has an Ink edge or a fill that clears 3:1 against its ground, and surfaces you can act on lift on a soft raised shadow. Confidence comes from clear controls, readable states and specific guidance rather than decoration or promises of improvement.
 
-Historical reference only: the original visual exploration used [Foundations — Cream & Yellow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=26-5) and the [complete Build 1 flow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=34-18), with the `DebateSpeak / Cream & Yellow` colour collection and its single `Default` mode. The canvas contains 68 desktop/mobile screens, including two focus specimens, plus 24 proposed local-audio overlay states. The proposed checks are documented in [the Create Room concept](docs/design/CREATE_ROOM_PREVIEW_AUDIO_CONCEPT.md); they do not change the Build 1 media contract. Product behavior remains governed by [PRODUCT.md](PRODUCT.md), [the UX brief](docs/pa2/BUILD1_UX_BRIEF.md) and [Gate G1](docs/architecture/G1_SPEC_BUILD1.md).
+Historical reference only: the original visual exploration used [Foundations — Cream & Yellow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=26-5) and the [complete Build 1 flow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=34-18), with the `DebateSpeak / Cream & Yellow` colour collection and its single `Default` mode. The canvas contains 68 desktop/mobile screens, including two focus specimens, plus 24 proposed local-audio overlay states. Product behavior remains governed by [PRODUCT.md](PRODUCT.md), [the UX brief](docs/pa2/BUILD1_UX_BRIEF.md) and [Gate G1](docs/architecture/G1_SPEC_BUILD1.md).
 
 **Key Characteristics:**
 
@@ -328,6 +432,7 @@ One brand hue (Signal Yellow), one structural dark (Ink) and a warm Cream ground
 - **Ink** (`ink`, alias `contrast-surface`): text, edges, focus outlines, and committed regions: the app header bar, Home's topics pane, the Create button inside the Yellow door, the welcome stage and the auth stage.
 - **On-Ink White** (`on-ink`): text on Ink regions. Softened supporting text on Ink uses White at 84% (11.9:1) or 70% (8.6:1).
 - **Muted Slate** (`muted`): supporting text; 8.2:1 on Cream, 8.9:1 on White, 6.1:1 on Yellow. Not for text on Ink.
+- **Placeholder** (`placeholder`): example text inside White fields only; 4.6:1 on White. Fainter than typed Ink so an example never looks like a saved answer.
 - **Border Grey** (`border`): field and secondary-control outlines outside room controls (3.7:1 on Cream, 4.0:1 on White), and the dashed disabled boundary.
 - **Divider** (`line`, Ink at 28%): separators between rows and groups (1.8:1 on Cream). A divider separates content; it never stands in for a feature surface's boundary.
 - **Stone** (`disabled`): the unfilled step-bar track only. Controls no longer use a grey disabled fill.
@@ -335,7 +440,7 @@ One brand hue (Signal Yellow), one structural dark (Ink) and a warm Cream ground
 
 ### Semantic roles
 
-Success, Warning and Error are text/status roles with explicit wording; account notes carry a full 1px Success or Error edge with an 8px radius. Informational secondary actions use Ochre (`link`). A learner must be able to distinguish states without identifying a hue.
+Success, Warning and Error are text/status roles with explicit wording; account notes carry a full 1px Success or Error edge with an 8px radius. Informational secondary actions use the link colour (`link`). A learner must be able to distinguish states without identifying a hue.
 
 ### Named Rules
 
@@ -360,7 +465,6 @@ Recorded opaque-pair checks: Ink on Cream 15.10:1, Muted on Cream 8.20:1, White 
 
 - **Display**: page titles, room motions, invite codes. Balanced wrapping.
 - **Act display**: welcome act headings only (and up to 6rem on the closing act).
-- **Headline**: `.headline` task headings.
 - **Title**: section headings (h2) and the brand at narrow widths.
 - **Name**: participant names.
 - **Medium**: topic-card motions and emphasised one-liners.
@@ -371,7 +475,7 @@ Headings explain the task. Long names, email addresses and motions wrap rather t
 
 ## Layout
 
-The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); Profile places the form beside a raised links pane above 960px, the pair centred in the content column; Create Room uses a flexible setup column beside a 20–28rem preview. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
+The header bar spans the window; content grows to 1440px (`content-max`) inside the `gutter`. Wide screens gain a second column rather than longer lines: Home places the two doors and history on the left with the Ink topics pane on the right (one column under 1200px, doors stack under 900px); every signed-in account page (Profile, Debate history, Appearance, Active sessions, Delete account and the admin pages) puts the raised account menu on the left of a 36rem page column above 960px, the pair centred, with the current page marked Yellow and Delete account set apart below a Divider in Error text; narrower, the menu wraps above the page (2026-12-04, replacing the right-hand links pane of 2026-12-02). Profile shows a White summary card (name, email, the level on a Yellow pill, native language, goals) with Edit profile; the form opens in that card and Save changes or Cancel closes it; Create Room uses a flexible setup column beside a 20–30rem motion list. Under 760px, action bars stick to the bottom of the viewport above a Divider rule.
 
 The welcome page (`#/welcome`) is the exception to the content column: six full-height acts (`min-height: 100svh`) with content held to `content-max` by padding, and the act rail fixed at the right edge (hidden under 760px).
 
@@ -381,11 +485,11 @@ Historical Figma geometry (510px/488px Create Room columns, 1102px and 390px ref
 
 **The Topic First Rule.** In room views, the motion is the main heading. A compact membership status supports it; do not repeat the same state in a giant heading and a banner.
 
-Room setup shows defaults first. **Change settings** opens the full form; **Use these settings** returns to the summary before creation. Mobile waiting screens place the invitation first; READY screens put participants first. Visitor mode and screen-specific routes belong in the surface brief, not in global design tokens.
+Room setup shows every choice at once, with defaults selected and the motion list beside them. Mobile waiting screens place the invitation first; READY screens put participants first. Visitor mode and screen-specific routes belong in the surface brief, not in global design tokens.
 
 ## Motion
 
-Motion confirms what changed; it never decorates. Pages fade and rise 8px on entry (320ms, `ease-out`), register steps slide in the direction of travel, selected-choice checks pop in, status notes reveal downward, and list rows, doors and topic cards stagger 60ms apart. Press, hover lift and selection use `ease-spring` (slight overshoot, no bounce back): actions press to 97%, topic cards lift 3px. Nothing shakes and nothing exceeds 320ms, except the two loops: the open-seat waiting pulse (1.6s opacity) and the welcome Act 3 waveform, which runs only while that act is on screen. Every animation starts from a visible end state. Under `prefers-reduced-motion: reduce`, all animation and transition is off, hover transforms are removed, and the welcome page drops scroll snap.
+Motion confirms what changed; it never decorates. Pages fade and rise 8px on entry (320ms, `ease-out`), register steps slide in the direction of travel, selected-choice checks pop in, status notes reveal downward, and list rows, doors and topic cards stagger 60ms apart. Press, hover lift and selection use `ease-spring` (slight overshoot, no bounce back): actions press to 97%, topic cards lift 3px. Nothing shakes and nothing exceeds 320ms, except the two loops: the open-seat waiting pulse (1.6s opacity) and the welcome Act 3 waveform, which runs only while that act is on screen. A third live element, the speaking level mark, follows real audio level on the stage; it is a readout, not a loop, and freezes under reduced motion. Every animation starts from a visible end state. Under `prefers-reduced-motion: reduce`, all animation and transition is off, hover transforms are removed, and the welcome page drops scroll snap.
 
 ## Elevation & Depth
 
@@ -393,7 +497,7 @@ A hybrid: edges carry structure, one raised shadow marks what you can act on. Th
 
 ### Shadow Vocabulary
 
-- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the Profile links pane, welcome cards and name plates.
+- **Raised** (`--raised`: `0 1px 2px rgb(28 32 30 / .14), 0 18px 36px -18px rgb(28 32 30 / .42)`): panels, seats, topic cards, doors, session rows, the preview card, the account menu, the Profile card, welcome cards and name plates.
 - **Raised hover** (`--raised-hover`: `0 2px 4px rgb(28 32 30 / .16), 0 26px 44px -18px rgb(28 32 30 / .5)`): hover on raised surfaces that are themselves the action (topic cards).
 
 - **Dark-stage drop** (deep, black, negative spread; on the auth plate `0 2px 4px rgb(0 0 0 / .3), 0 40px 80px -30px rgb(0 0 0 / .8)`): surfaces that stand on an Ink stage or over the dimmed quick-guide backdrop (the welcome banner and track, the auth plate, the quick guide dialog), where the Ink-tinted Raised shadow would not read. Stage-only; never on Cream.
@@ -412,11 +516,11 @@ One radius family: 8px for buttons, fields and choices; 16px for panels, cards, 
 
 ### Buttons and text actions
 
-Primary buttons pair Signal Yellow with Ink labels and a 1px Ink boundary; hover deepens to `primary-hover`. Inside the Yellow Create door the primary action inverts to White on Ink (hover turns its label Yellow) so it stands off the Yellow field. Secondary controls are White with a Border outline (Ink inside room controls); hover fills Cream. Text actions use Ochre with 44px targets; in the Ink header they use On-Ink White. Focus adds a 3px outside outline without moving layout. Loading keeps an action-specific label.
+Primary buttons pair Signal Yellow with Ink labels and a 1px Ink boundary; hover deepens to `primary-hover`. Inside the Yellow Create door the primary action inverts to White on Ink (hover turns its label Yellow) so it stands off the Yellow field. Secondary controls are White with a Border outline (Ink inside room controls); hover fills Cream. Text actions use the link colour with 44px targets; in the Ink header they use On-Ink White. Focus adds a 3px outside outline without moving layout. Loading keeps an action-specific label.
 
 **Disabled is drawn, not greyed.** Transparent fill, 1.5px dashed Border boundary, Muted text, `not-allowed` cursor. No grey fill.
 
-Do not let a label extend outside its control. Reserve one clear primary action for the current task; error recovery has a visible action when retry is available. While waiting for a partner, Copy code is primary and Back to rooms is secondary.
+Do not let a label extend outside its control. Reserve one clear primary action for the current task; error recovery has a visible action when retry is available. While waiting for a partner, Copy invite link is primary, Copy code is secondary and Cancel room is a text action.
 
 ### Choice groups
 
@@ -424,7 +528,7 @@ CEFR, format and stance choices: unselected options are White with a 1px boundar
 
 ### Fields
 
-Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Muted and never act as the only label. The focus outline stays visible outside the field and its parent.
+Persistent external labels, White fields, 1px boundary, readable supporting text and explicit field errors (Error boundary and text). Passwords support a named Show/Hide control inside the same bordered group. Placeholders use Placeholder (`#707670`, 4.6:1 on White), fainter than typed text so example words never look saved, and never act as the only label. The focus outline stays visible outside the field and its parent.
 
 ### Cards, panels and panes
 
@@ -436,7 +540,7 @@ Persistent external labels, White fields, 1px boundary, readable supporting text
 
 ### Navigation
 
-The app header is a full-width Ink bar (72px min height). The brand is On-Ink White display type; links are On-Ink text actions; the current page is Yellow text with a 4px Yellow bar under the text only. The Preview badge is a Yellow-outlined pill. Under 560px the signed-in name is visually hidden and the bar wraps. Participant rows retain display name, A/B identity, a self label and a plain-language stance; membership is not a claim of online presence.
+The app header is a full-width Ink bar (72px min height). The brand is On-Ink White display type; links are On-Ink text actions; the current page is Yellow text with a 4px Yellow bar under the text only. Under 560px the signed-in name is visually hidden and the bar wraps. Participant rows retain display name, the For or Against tag, a self label and a plain-language stance; membership is not a claim of online presence.
 
 Back navigation does not become a Leave or Cancel action without the corresponding product contract. Prototype navigation must not imply real authentication, room synchronization or microphone processing.
 
@@ -449,7 +553,7 @@ A sanctioned exception for this one page, recorded so it is not mistaken for app
 - **Lectern and name plate:** a White name plate (12px radius, 2px edge, Archivo 800 side name) on a tapered lectern body. Unlit, the body is Muted; lit (the visitor's side), the body turns Yellow, the plate edge turns Yellow and a Yellow podium light rises behind it. On the opening act the lecterns are the try-it buttons (`aria-pressed`), lifting 4px on hover and pressing to 97%. FOR always stands left, AGAINST right.
 - **Podium light:** a soft radial pool of Yellow (White on the Yellow act) behind the chosen side. This is the one place a gradient is allowed.
 - **Cards on the stage:** seats, transcript lines and the feedback note use the app's card treatment (White, Ink edge, Raised). The quoted words in feedback sit on a Yellow 8px chip.
-- **Honesty labels:** every staged act names its example data ("Example room", "Example feedback · not a real result"); unbuilt steps carry a "Coming in a later release" pill.
+- **Honesty labels:** every staged act names its example data ("Example room", "Example feedback · not a real result").
 - **Act rail:** fixed dots (Ink with a White ring; current act Yellow, scaled 1.3, with its name in an Ink pill). Hidden under 760px.
 - **Snap:** mandatory vertical snap; proximity under 760px wide or 640px tall; none under reduced motion.
 
@@ -461,7 +565,7 @@ A second sanctioned exception, built from the welcome stage's materials, for the
 - **Top bar:** brand in On-Ink display type linking to `#/welcome`; the Sign in / Create account switch as Yellow text actions after an On-Ink 84% prompt (prompt hidden under 560px). Focus on the stage is Yellow.
 - **Plate:** the form is one White plate (up to 36rem, 2px Yellow edge, 16px radius, dark-stage drop). It enters with the page; the plate itself takes no focus outline.
 - **Lectern:** a tapered Yellow body under the plate reaching the floor, carrying the live name in display type (two lines at most) and a Label detail: "Welcome back" on sign-in, `Welcome, <name>` with the level after registering, the typed name and chosen level while registering, "Account recovery" on recovery. Decorative and `aria-hidden`; it rises 1.5rem on entry, 80ms after the plate.
-- **Floor band:** `stage-floor` with a 2px `stage-edge` top; ground, not a surface. Secondary routes (Preview rooms, Back to sign in) sit on it as a Yellow foot line.
+- **Floor band:** `stage-floor` with a 2px `stage-edge` top; ground, not a surface. Secondary routes (Back to sign in) sit on it as a Yellow foot line.
 - **Register:** three steps (Account, Your name, English level) whose headings are the step's question; the step bar and directional slide follow the account steps. The optional level keeps the four CEFR choices on one row inside the plate from 360px, then a dashed Ink "I'm not sure" entry (8px radius, solid on hover) to the quick guide.
 - **Quick guide:** a modal dialog (White, 2px Ink edge, 16px radius, 40rem wide, dark-stage drop over an Ink 72% backdrop; full-screen without edge or radius under 560px). One statement per screen in display type, then Yes / Sometimes / Not yet answer cards (1.5px Border edge, Ink on hover, Yellow with Ink edge when selected), a progress bar and count, Back and Continue. The result shows the level as a Yellow display-type chip (Ink edge, Raised) with `Use <level>` (primary) and "Choose myself" (secondary).
 
@@ -469,9 +573,9 @@ A second sanctioned exception, built from the welcome stage's materials, for the
 
 Pair pending, success, unavailable and error states with concise wording. Keep valid non-sensitive input while explaining how to recover. Do not announce unchanged background refreshes. Missing consent, room capacity and service failures cannot be hidden by optimistic visual transitions.
 
-### Proposed local device checks
+### Microphone check
 
-The user selected a proposed local microphone/speaker check in Figma. Start/Play is explicit; no microphone request or playback happens on page load. Closing a check returns to the same underlying setup. The design covers permission waiting, a level meter (Ink active segments on White, with textual status), stop/release, permission/device/no-signal recovery, bounded speaker playback and learner-confirmed audibility. Local checks do not grant either participant's room-audio consent. Track release, playback, focus containment/restoration and physical-device behavior remain future implementation tests; the Figma examples perform no media operations.
+The agree screen has a local microphone test. It starts only when the learner presses **Test microphone**; nothing asks for the microphone on page load. It shows a level meter (Ink active segments on White, with textual status), explains a blocked or silent microphone, and stays in the browser. It does not grant either participant's room-audio consent. There is no speaker test before the debate.
 
 ## Do's and Don'ts
 

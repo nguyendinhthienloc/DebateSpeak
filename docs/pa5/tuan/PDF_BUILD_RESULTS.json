@@ -1,0 +1,134 @@
+{
+  "pipeline": "report/pdf/build.py -> Pandoc -> latexmk -pdf",
+  "real_pdf_build": true,
+  "documents": [
+    {
+      "path": "specs/010-fg07-arguments/plan.pdf",
+      "pages": 1,
+      "bytes": 157331,
+      "sha256": "899959e315b00ea2934031534b07e12726385525709c37e124dc17f88848a392",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/010-fg07-arguments/spec.pdf",
+      "pages": 3,
+      "bytes": 193660,
+      "sha256": "0c8cd3e438c10a00f2975f425090be2dd88c26a4bff47744d78fd52225c9a3bc",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/010-fg07-arguments/tasks.pdf",
+      "pages": 1,
+      "bytes": 165943,
+      "sha256": "ade7a19d36249f9e95ce76792c532b2f8c9a6629bf4ca40697bbd88adff7b1cc",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/011-fg08-factcheck/plan.pdf",
+      "pages": 2,
+      "bytes": 160164,
+      "sha256": "8f74813bfbedac79cb1e831e4127a61886bed43b2f0025d3677546600076f64a",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/011-fg08-factcheck/spec.pdf",
+      "pages": 2,
+      "bytes": 192315,
+      "sha256": "1ab2546eebab28dfbc45fd8a1d05ebedf660d2e2ad8a736ebaf9413a10db07cc",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/011-fg08-factcheck/tasks.pdf",
+      "pages": 1,
+      "bytes": 141392,
+      "sha256": "6a329a957c376c21392d0b6013ceab67d53f9943d592adbe99cf1a8a8e9381a2",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/012-fg09-consensus/plan.pdf",
+      "pages": 1,
+      "bytes": 153167,
+      "sha256": "4f167134a7144a103fe7302f62278bd8edc04999c4acb913691589e0a0fc3b49",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/012-fg09-consensus/spec.pdf",
+      "pages": 2,
+      "bytes": 158121,
+      "sha256": "c45364909683e28dc6a22a1eaac85dcecb60fc47bf6c2ce8a0387895f79f5d47",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/012-fg09-consensus/tasks.pdf",
+      "pages": 1,
+      "bytes": 137867,
+      "sha256": "73bd2ae671caca11a8ed5468e8dcd980647f948df6168caec1aadaf3e8573318",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/013-fg10-reports/plan.pdf",
+      "pages": 1,
+      "bytes": 161873,
+      "sha256": "220cec0b8c09804c5d65561f391cbe3f3ee94ad2da33b75d13c9bb7d022a653f",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/013-fg10-reports/spec.pdf",
+      "pages": 3,
+      "bytes": 170209,
+      "sha256": "c1f3d74162d1628e8ff68dd0e283055d2f17208fc70b7cf2213ff694f3c30451",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "specs/013-fg10-reports/tasks.pdf",
+      "pages": 1,
+      "bytes": 140237,
+      "sha256": "5d69b556bd9022e5d1cd734c07e58d64ca914764b74bc6d8337ec2bb6a0022b2",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/test_cases/tuan_ai_analysis.pdf",
+      "pages": 13,
+      "bytes": 230636,
+      "sha256": "5c7775d1905538984245d485c1dca0815b3a777c00eaeae576d9c72cc24b9dd1",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/AI_USAGE_LOG.pdf",
+      "pages": 4,
+      "bytes": 213850,
+      "sha256": "b01f7d6a6279f8acf65e3dfcceb1908126d91d4a19a9a59db4e76ce4fed0a727",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/tuan/TODO.pdf",
+      "pages": 4,
+      "bytes": 213126,
+      "sha256": "25989f275b5bb5f7690a1b493a98e0d75740f0e5994ac86654ed567ef7fc05d5",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/tuan/REVIEWS.pdf",
+      "pages": 4,
+      "bytes": 213608,
+      "sha256": "49b912337dbce32b99657252b9ec38c5ca6c2528f6f4a130c0ed6648b8f59c3a",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/tuan/COMPLETION_2026-12-08.pdf",
+      "pages": 3,
+      "bytes": 180749,
+      "sha256": "e83bd5cd1dd09b0d8016c7a2001729c84692e420d1385e9b6b151a6612bf3e36",
+      "out_of_page_text_blocks": []
+    },
+    {
+      "path": "docs/pa5/tuan/PROVIDER_SETUP.pdf",
+      "pages": 2,
+      "bytes": 189137,
+      "sha256": "f424b09cefb3729979869be565aefee487ddff286760e1553bf7256fc016094f",
+      "out_of_page_text_blocks": []
+    }
+  ],
+  "count": 18,
+  "visual_review": "Case and review first pages inspected; review commit hashes shortened with immutable links to prevent table overlap."
+}

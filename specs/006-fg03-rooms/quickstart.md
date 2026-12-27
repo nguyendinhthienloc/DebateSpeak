@@ -15,8 +15,8 @@ docker compose up -d db redis
 
 Ensure environment variables in `.env` match:
 ```env
-DATABASE_URL=postgresql://debatespeak:debatespeak_dev_password@localhost:5432/debatespeak
-VITE_API_BASE_URL=http://localhost:8080
+DATABASE_URL=jdbc:postgresql://localhost:5432/debatespeak
+VITE_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
 ---
@@ -28,7 +28,7 @@ VITE_API_BASE_URL=http://localhost:8080
 cd api/authify
 ./mvnw spring-boot:run
 ```
-*Backend runs at `http://localhost:8080`.*
+*Backend runs at `http://localhost:8000`.*
 
 ### Terminal 2: Frontend Web App (React)
 ```powershell
@@ -43,16 +43,17 @@ npm run dev
 
 1. **Host Setup (Browser 1 - Chrome)**:
    - Sign in as `user1@example.com`.
-   - Click "Create Debate Room" $\rightarrow$ select motion "Should universities offer a 4-day week?" $\rightarrow$ select Affirmative.
-   - Note the 8-character invite code displayed (e.g., `DEB-8A3F`).
+   - Click **Set up room** $\rightarrow$ choose a motion from the list $\rightarrow$ choose **For** $\rightarrow$ **Create room**.
+   - Note the 8-character invite code displayed (e.g., `ABCD2345`).
 2. **Guest Join (Browser 2 - Firefox / Incognito)**:
    - Sign in as `user2@example.com`.
-   - Click "Join Room" $\rightarrow$ enter `DEB-8A3F`.
-   - Confirm Guest is assigned Negative stance and both users appear in the Lobby.
+   - Under **Join with code**, enter the code $\rightarrow$ **Join** $\rightarrow$ **Take the open seat**.
+   - Confirm the guest is **Against** and both browsers show the agree screen.
 3. **Mutual Ready Test**:
-   - In Browser 1: Click "I'm Ready". Notice room shows "1 of 2 debaters ready".
-   - In Browser 2: Click "I'm Ready".
-   - Confirm both browsers show room state transition to `READY` and countdown timer triggers.
+   - In each browser: tick **I agree for this debate**, then allow the microphone with **Test microphone** or choose **Type instead**.
+   - In Browser 1: Click **I'm ready**. Browser 2 shows that person "is ready".
+   - In Browser 2: Click **I'm ready**.
+   - Confirm both browsers show room state transition to `LIVE` and countdown timer triggers.
 4. **Third-Party Intruder Test (Browser 3)**:
-   - Attempt to join `DEB-8A3F` as a 3rd user.
-   - Confirm application shows "Room is full (HTTP 409 Conflict)".
+   - Attempt to join `ABCD2345` as a 3rd user.
+   - Confirm the join request returns HTTP 409 with `room_unavailable`.

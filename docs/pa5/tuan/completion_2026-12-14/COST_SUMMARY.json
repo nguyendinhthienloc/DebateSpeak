@@ -1,0 +1,10 @@
+{
+  "model": "deepseek-flash",
+  "calls": 16,
+  "known_prompt_tokens": 36161,
+  "known_completion_tokens": 15156,
+  "unknown_usage_calls": 0,
+  "known_peak_cost_usd": 0.0290355,
+  "reserved_upper_estimate_usd": 0.13607490000000003,
+  "actual_billing_not_certified": true
+}

@@ -4,16 +4,22 @@ import { installFakeAudio } from './fakeAudio';
 export const roomId = '6f1c2a9e-4b7d-4c8e-9a1f-2d3e4f5a6b7c';
 export const linhId = 'd817b684-08e9-49c0-806a-a045fb7f060c';
 export const samId = '3a9b0c1d-2e3f-4a5b-8c6d-7e8f9a0b1c2d';
+export const maiId = 'b5e6f7a8-9b0c-4d1e-8f2a-3b4c5d6e7f80';
 
 const people = {
   Linh: { id: linhId, email: 'linh@example.com' },
   Sam: { id: samId, email: 'sam@example.com' },
+  Mai: { id: maiId, email: 'mai@example.com' },
 } as const;
 
 export const linhSeat = { user_id: linhId, display_name: 'Linh', side: 'FOR', is_creator: true, ready: false, input: null };
 export const samSeat = { user_id: samId, display_name: 'Sam', side: 'AGAINST', is_creator: false, ready: false, input: null };
 
-/** Restores a session for Linh or Sam on page load through a mocked refresh call. */
+/** The `audience` field of a room whose creator allows listeners. */
+export const audience = (overrides: Record<string, unknown> = {}) =>
+  ({ allowed: true, code: 'W4TC8HXZ', cap: 5, consent: {}, stopped_by: null, listeners: [], ...overrides });
+
+/** Restores a session for Linh, Sam or Mai on page load through a mocked refresh call. */
 export async function signInAs(page: Page, name: keyof typeof people) {
   const user = { ...people[name], display_name: name, cefr_level: 'B1', created_at: '2026-11-12T08:00:00Z' };
   await page.route('**/api/v1/auth/refresh', route => route.fulfill({
@@ -160,7 +166,15 @@ interface LiveOptions {
   partnerName?: string; myInput?: 'VOICE' | 'TYPE'; partnerInput?: 'VOICE' | 'TYPE'; turnsFail?: boolean;
   /** Run the real audio layer against a fake livekit-client module (install it first with installFakeLiveKit). */
   liveKit?: boolean;
+  /** The server supports Extend time: snapshots carry `extension`, `null` at first. */
+  extension?: boolean;
+  /** Extra snapshot fields, such as `can_report`. */
+  fields?: Record<string, unknown>;
 }
+
+/** An open request for 2 more minutes, running out in `seconds`. */
+export const extensionFrom = (userId: string, seconds = 20) =>
+  ({ requested_by: userId, status: 'PENDING', expires_at: new Date(Date.now() + seconds * 1000).toISOString() });
 
 type Turn = { seq: number; user_id: string; text: string; at_ms: number };
 
@@ -177,10 +191,12 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
     { ...linhSeat, ready: true, input: options.myInput ?? 'VOICE' },
     { ...samSeat, display_name: options.partnerName ?? 'Sam', ready: true, input: options.partnerInput ?? 'VOICE' },
   ];
-  let current: Record<string, unknown> = snapshot({ status: 'READY', format: options.format ?? 'FREE_FLOW', duration_seconds: duration, participants: seats });
+  let current: Record<string, unknown> = snapshot({ status: 'READY', format: options.format ?? 'FREE_FLOW', duration_seconds: duration, participants: seats,
+    ...(options.extension ? { extension: null } : {}), ...options.fields });
   let ended = 0;
   let endReason: string | undefined;
   const sent: unknown[] = [];
+  const extensionCalls: string[] = [];
   const turns: Turn[] = [];
   await page.route(url => url.pathname.endsWith(`/api/v1/rooms/${roomId}/turns`), route => {
     if (route.request().method() === 'POST') {
@@ -205,7 +221,15 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
   await page.route(`**/api/v1/rooms/${roomId}/end`, route => {
     ended += 1;
     endReason = route.request().postDataJSON()?.reason;
-    current = { ...current, status: 'ENDED', end_reason: endReason, ended_by: endReason === 'MANUAL' ? linhId : null, ended_at: new Date().toISOString() };
+    current = { ...current, status: 'ENDED', end_reason: endReason, ended_by: endReason === 'DISCONNECT' ? null : linhId, ended_at: new Date().toISOString() };
+    return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
+  });
+  await page.route(`**/api/v1/rooms/${roomId}/extension`, route => {
+    const { action } = route.request().postDataJSON();
+    extensionCalls.push(action);
+    current = action === 'REQUEST' ? { ...current, extension: extensionFrom(linhId) }
+      : { ...current, extension: { ...current.extension as object, status: action === 'ACCEPT' ? 'ACCEPTED' : 'DECLINED' },
+        duration_seconds: Number(current.duration_seconds) + (action === 'ACCEPT' ? 120 : 0) };
     return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
   });
   await page.goto(`/#/rooms/${roomId}`);
@@ -217,9 +241,46 @@ export async function openLiveRoom(page: Page, options: LiveOptions = {}) {
   }
   return {
     set(room: Record<string, unknown>) { current = { ...room }; },
+    /** Changes some fields of the room; the page follows at its next poll. */
+    patch(fields: Record<string, unknown>) { current = { ...current, ...fields }; },
+    extensionCalls: () => extensionCalls,
+    /** Moves the debate to this many seconds in. The page follows at its next poll, within 5 s. */
+    jumpTo(elapsed: number) { current = { ...current, started_at: new Date(Date.now() - elapsed * 1000).toISOString() }; },
     ended: () => ended,
     endReason: () => endReason,
     turns: () => sent,
     addTurn(turn: Turn) { turns.push(turn); },
+  };
+}
+
+/**
+ * Signs in as Mai, who listens to Linh and Sam, with fake audio. `patch` changes the room at the next poll.
+ * A LIVE room is 9 s in unless `fields` says otherwise.
+ */
+export async function openListenerRoom(page: Page, fields: Record<string, unknown> = {}) {
+  await installFakeAudio(page);
+  await signInAs(page, 'Mai');
+  const voice = [{ ...linhSeat, ready: true, input: 'VOICE' }, { ...samSeat, ready: true, input: 'VOICE' }];
+  let current: Record<string, unknown> = snapshot({
+    status: 'LIVE', code: null, viewer: 'LISTENER', participants: voice, started_at: new Date(Date.now() - 9000).toISOString(),
+    audience: audience({ code: null, listeners: [{ user_id: maiId, display_name: 'Mai' }] }), ...fields,
+  });
+  let reads = 0;
+  const turns: Turn[] = [];
+  await page.route(`**/api/v1/rooms/${roomId}`, route => {
+    reads += 1;
+    return route.fulfill({ status: 200, json: { ...current, server_now: new Date().toISOString() } });
+  });
+  await page.route(url => url.pathname.endsWith(`/api/v1/rooms/${roomId}/turns`), route => {
+    const after = Number(new URL(route.request().url()).searchParams.get('after') ?? 0);
+    return route.fulfill({ status: 200, json: { turns: turns.filter(turn => turn.seq > after) } });
+  });
+  await page.route(`**/api/v1/rooms/${roomId}/token`, route => route.fulfill({ status: 200, json: { token: 'media-token', url: 'wss://livekit.test' } }));
+  await page.goto(`/#/rooms/${roomId}`);
+  await expect(page.getByTestId('room-view')).toBeVisible();
+  return {
+    patch(next: Record<string, unknown>) { current = { ...current, ...next }; },
+    addTurn(turn: Turn) { turns.push(turn); },
+    reads: () => reads,
   };
 }

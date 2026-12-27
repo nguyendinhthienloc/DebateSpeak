@@ -12,6 +12,13 @@ test('the invite shows a grouped code and copies a join link', async ({ page, co
   await expect(page.getByRole('status').filter({ hasText: 'Invite link copied' })).toBeVisible();
 });
 
+test('a side the server has not set yet is not called random', async ({ page }) => {
+  await signInAs(page, 'Linh');
+  await mockRoom(page, snapshot({ status: 'LOBBY', code: 'K7Q2M9XA', participants: [{ ...linhSeat, side: null }] }));
+  await page.goto(`/#/rooms/${roomId}`);
+  await expect(page.getByText('Your side is set when your partner joins.', { exact: true })).toBeVisible();
+});
+
 test('a rejected clipboard write explains how to recover', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } }));
   await signInAs(page, 'Linh');
@@ -60,6 +67,16 @@ test('someone already seated goes straight to the room', async ({ page }) => {
   await mockRoom(page, snapshot({ status: 'LOBBY' }));
   await page.goto('/#/join/K7Q2M9XA');
   await expect(page).toHaveURL(new RegExp(`#/rooms/${roomId}$`));
+});
+
+test('the invite link takes a debater back to their live debate', async ({ page }) => {
+  await signInAs(page, 'Sam');
+  await mockHome(page);
+  await mockLookup(page, { room_id: roomId });
+  await mockRoom(page, snapshot({ status: 'LIVE' }));
+  await page.goto('/#/join/K7Q2M9XA');
+  await expect(page).toHaveURL(new RegExp(`#/rooms/${roomId}$`));
+  await expect(page.getByTestId('room-view')).toHaveAttribute('data-status', 'LIVE');
 });
 
 for (const [status, code, message] of [

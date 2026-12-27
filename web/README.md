@@ -1,12 +1,14 @@
 # DebateSpeak frontend
 
-Responsive frontend using the Cream & Yellow design system. Sign-up and
+Responsive frontend using the design system in `../DESIGN.md`. Sign-up and
 sign-in are API-ready forms using the existing G1 contract. The Spring Boot API
-(`api/authify`, branch `backend-tai`) implements these endpoints. Profile, sign out, active sessions, account deletion and admin
-suspension are API-ready too. Rooms (create, invite, join, agree, the live debate
-stage with LiveKit audio, and wrap up) are built against the room API but wait for
-its backend; see [the room API contract](API_CONTRACT.md). Transcription
-and AI feedback are not built yet.
+(`api/authify`) implements these endpoints, and the ones for profile, sessions, account
+deletion, admin suspension, rooms, transcripts, reports, history and moderation; see
+[the room API contract](API_CONTRACT.md). Transcription and AI feedback run in
+`workers/` and need their own keys.
+
+How it is built and how the audio works: [ARCHITECTURE.md](ARCHITECTURE.md).
+How to review it: [REVIEW.md](REVIEW.md).
 
 ## Run
 
@@ -17,9 +19,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The default page is the welcome page; use the
-page links or the **Preview screen** selector at the bottom (development only) to
-explore every screen. **Create account** and **Sign in** submit to the configured
+Open the local URL printed by Vite. The default page is the welcome page. The
+**Preview screen** selector (development only) is at the bottom of the app pages, not on
+the welcome, sign-in and live debate pages. **Create account** and **Sign in** submit to the configured
 API. Signed out, Profile is a labelled sample with saving disabled. Room screens
 need a signed-in account and the room API.
 
@@ -45,22 +47,31 @@ server rewrites. Browser back/forward, page titles and focus follow navigation.
 | `#/sign-in` | Sign in |
 | `#/register` | Registration |
 | `#/account-created` | Sign-in; confirmation only after a successful registration |
-| `#/forgot-password` | Request a reset code |
-| `#/reset-password` | Set a new password with an email code |
-| `#/verify-email` | Verify email or request a code |
+| `#/forgot-password` | Request a reset code (switched off) |
+| `#/reset-password` | Set a new password with an email code (switched off) |
+| `#/verify-email` | Verify email or request a code (switched off) |
 | `#/welcome` | Welcome |
 | `#/home` | Home: create, join with a code, topics |
+| `#/topics` | Browse motions (signed in) |
 | `#/rooms/new` | Create a room |
 | `#/rooms/:id` | One room in every state: invite, agree, live debate, wrap up, closed |
 | `#/join/:code` | Invite dialog over Home |
+| `#/watch/:code` | Listener link dialog over Home |
+| `#/transcripts/:id` | Transcript of one debate (signed in) |
+| `#/feedback/:id` | Feedback report of one debate (signed in) |
 | `#/profile` | Profile (real when signed in, sample otherwise) |
+| `#/profile/history` | Debate history and progress (signed in) |
+| `#/account/appearance` | Main colour and light or dark mode, kept in this browser (signed in) |
 | `#/account/sessions` | Active sessions (signed in) |
 | `#/account/delete` | Delete account (signed in) |
 | `#/admin/users` | Suspend or reactivate accounts (admins) |
+| `#/admin/reports` | Abuse reports (admins) |
+| `#/admin/topics` | Manage motions (admins) |
 
 Unknown routes show a recovery page. Shared controls live in `src/components/`,
 page families in `src/pages/`, navigation in `src/routes.ts`, and visual tokens in
-`src/index.css`. Inter is bundled locally through `@fontsource/inter`.
+`src/index.css`. Inter and Archivo are bundled locally through `@fontsource`
+packages.
 
 ## Verify
 
@@ -91,16 +102,17 @@ Login, registration and recovery are FG-01. FG-03 room screens follow
 FG-01 account management is frontend-ready; see "Not yet available" below and
 [the accounts guide](../docs/api/fg01-accounts-guide.md).
 
-After email verification, Change password opens the password-reset request.
-Profile has the same entry point. Request a fresh reset code, enter it with the
-new password, then sign in. A verification code cannot substitute for a reset
-code. Real email/password changes require the documented backend endpoints.
+Forgot password, reset password, verify email and Change password are switched off in
+this build (`RECOVERY_ENABLED` in `src/pages/RecoveryPage.tsx`): the page says "Account
+recovery is not available in this build". The API has the endpoints.
 
 ## Waiting on the backend
 
-The backend has every auth and account endpoint. The room endpoints are not
-built yet; [API_CONTRACT.md](API_CONTRACT.md) lists each one with its request,
-response and rules.
+The API has every endpoint the frontend calls except the debate rating (N6).
+Speaking measurements (N3) are still empty. See [API_CONTRACT.md](API_CONTRACT.md),
+"Backend contract status". For the AI
+parts (captions, transcript, report, progress), [AI_HANDOFF.md](AI_HANDOFF.md) says
+who sends what and how to check an answer with `npm run check:contract`.
 
 ## Not yet available (FG-01, 2026-11-14)
 
@@ -113,14 +125,14 @@ The frontend now has screens for every FG-01 use case. What it cannot do yet:
   password hashing, JWT signing, email delivery or session revocation.
 - **Session restore depends on the refresh cookie.** Reload calls
   `/auth/refresh` once. Without a backend that sets the HttpOnly cookie, reload
-  still signs you out. Two tabs reloading at the same moment can race on a
-  rotating refresh token; the backend needs a short reuse grace window.
+  still signs you out. The API accepts the previous refresh token for
+  30 seconds, so two tabs can reload together.
 - **Unverified email at login is undecided.** There is no screen or redirect for
   "verify your email first".
 - **Profile:** email cannot be changed. Native language is free text, not a list.
   Goals are free text, one per line. The `data_retention_days` setting (FR-04,
   FG-10) has no UI.
-- **Change password while signed in** still uses the email reset-code flow.
+- **Change password while signed in** uses the email reset-code flow, which is switched off.
   There is no "current password + new password" form.
 - **Active sessions:** the device label comes from the backend; there is no
   "sign out all other devices" button, only one at a time.

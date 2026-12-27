@@ -1,6 +1,6 @@
 # Main menu (`#/home`) — brief
 
-Status: built on `feature/SCRUM-53-ui-refresh` (plan Task 7), 2026-11-17. Visual mock (private):
+Status: built and merged (plan Task 7), 2026-11-17. Topics and history are real data now. Visual mock (private):
 <https://claude.ai/artifact/P7z2oy5LazEijDnxuqAY5N> (desktop, phone, states).
 
 ## Direction contract

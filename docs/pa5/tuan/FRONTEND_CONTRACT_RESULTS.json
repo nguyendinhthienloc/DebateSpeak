@@ -1,0 +1,17 @@
+{
+  "provenance": "exact frontend checker snapshot origin/feature/SCRUM-xx-ai-handoff; synthetic actual-engine fixture",
+  "real_provider": false,
+  "results": [
+    {
+      "viewer": "A",
+      "exit_code": 0,
+      "stdout": "transcript: accepted (COMPLETE, 2 lines)\nfeedback: accepted (summary READY, language READY, argument READY, evidence READY, practice READY)\nNo problems.\n"
+    },
+    {
+      "viewer": "B",
+      "exit_code": 0,
+      "stdout": "transcript: accepted (COMPLETE, 2 lines)\nfeedback: accepted (summary READY, language READY, argument READY, evidence READY, practice READY)\nNo problems.\n"
+    }
+  ],
+  "source_commit": "03566363fb98624a5600cb3c42b575a8a1348d42"
+}

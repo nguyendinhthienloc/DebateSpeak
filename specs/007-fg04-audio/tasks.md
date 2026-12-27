@@ -10,7 +10,7 @@ Jira References: `SCRUM-62` (Backend Token - Tài), `SCRUM-63` (Frontend Audio -
 
 - [ ] **T1.1 (LiveKit Dependency):** Add `io.livekit:livekit-server` dependency or JWT claims builder to `pom.xml`.
 - [ ] **T1.2 (Token Service):** Implement `LiveKitTokenService.generateAccessToken(UUID userId, String roomCode, boolean canPublish)`. Read `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` from environment.
-- [ ] **T1.3 (Controller Endpoint):** Implement `LiveKitController` with `POST /api/v1/rooms/{id}/token`. Validate requester is an enrolled debater in room `{id}`. Return `200 OK` with token and server URL.
+- [ ] **T1.3 (Controller Endpoint):** Implement `RoomController` with `POST /api/v1/rooms/{id}/token`. Validate requester is an enrolled debater in room `{id}`. Return `200 OK` with token and server URL.
 - [ ] **T1.4 (Security Tests):** Verify token expiration and 403 Forbidden on non-participant access.
 
 ---

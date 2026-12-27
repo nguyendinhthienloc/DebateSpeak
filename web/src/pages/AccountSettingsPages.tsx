@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { AccountShell } from '../components/AccountNav';
 import { ActionLink, Note, PageHeading } from '../components/ui';
 import { AuthApiError, deleteAccount, listSessions, revokeSession } from '../auth/api';
 import type { ActiveSession } from '../auth/contracts';
@@ -11,12 +12,12 @@ const formatTime = (value: string) => new Date(value).toLocaleString(undefined, 
 
 /** Shows the page only with a session; otherwise a sign-in prompt with the same heading. */
 export function RequireSession({ title, children }: { title: string; children: ReactNode }) {
-  const { session, restoring } = useSession();
+  const { session, restoring, unreachable } = useSession();
   if (session) return <>{children}</>;
   return <div className="account-page account-form">
     <PageHeading title={title} />
     {restoring
-      ? <p role="status" className="small muted">Checking your session…</p>
+      ? <p role="status" className="small muted">{unreachable ? 'The server could not be reached. Trying again…' : 'Checking your session…'}</p>
       : <>
         <p className="muted">Sign in to see this page.</p>
         <ActionLink to="/sign-in">Sign in</ActionLink>
@@ -50,7 +51,7 @@ export function SessionsPage({ onSignOut }: { onSignOut: () => void }) {
     });
   }
 
-  return <div className="account-page account-form" aria-busy={pending || !sessions}>
+  return <AccountShell current="/account/sessions" onSignOut={onSignOut}><div className="account-page account-form" aria-busy={pending || !sessions}>
     <PageHeading title="Active sessions">Sign out any device you don't recognise.</PageHeading>
     {loadError && <div className="note note-error" role="alert"><p className="small field-error">{loadError}</p>
       <button type="button" className="action action-text" onClick={() => setReload(reload + 1)}>Try again</button></div>}
@@ -74,13 +75,10 @@ export function SessionsPage({ onSignOut }: { onSignOut: () => void }) {
               onClick={() => { setRevoked(false); setConfirming(item.id); }}>Sign out</button>}
       </li>)}
     </ul>}
-    <nav className="account-secondary" aria-label="Account settings">
-      <ActionLink to="/profile" variant="text">Back to profile</ActionLink>
-    </nav>
-  </div>;
+  </div></AccountShell>;
 }
 
-export function DeleteAccountPage({ onDeleted }: { onDeleted: () => void }) {
+export function DeleteAccountPage({ onDeleted, onSignOut }: { onDeleted: () => void; onSignOut: () => void }) {
   const [password, setPassword] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const { form, pending, errors, message, validate, run } = useAuthForm();
@@ -93,7 +91,7 @@ export function DeleteAccountPage({ onDeleted }: { onDeleted: () => void }) {
     }
   }
 
-  return <form ref={form} className="account-page account-form" noValidate onSubmit={submit} aria-busy={pending}>
+  return <AccountShell current="/account/delete" onSignOut={onSignOut}><form ref={form} className="account-page account-form" noValidate onSubmit={submit} aria-busy={pending}>
     <PageHeading title="Delete account">This cannot be undone.</PageHeading>
     <Note title="What happens" tone="warning">
       You are signed out on every device straight away. Your profile, transcripts, analyses and reports
@@ -107,10 +105,10 @@ export function DeleteAccountPage({ onDeleted }: { onDeleted: () => void }) {
         <span>I understand my account and debate data will be deleted.</span>
       </label>
     </div>
-    <button type="submit" className="action action-primary" disabled={pending || !confirmed}>
-      {pending ? 'Deleting…' : 'Delete my account'}</button>
-    <nav className="account-secondary" aria-label="Account settings">
+    <div className="account-save">
+      <button type="submit" className="action action-primary" disabled={pending || !confirmed}>
+        {pending ? 'Deleting…' : 'Delete my account'}</button>
       <ActionLink to="/profile" variant="text">Keep my account</ActionLink>
-    </nav>
-  </form>;
+    </div>
+  </form></AccountShell>;
 }

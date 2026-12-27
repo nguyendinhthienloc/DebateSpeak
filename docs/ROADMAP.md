@@ -40,7 +40,7 @@ The project follows a strict **Incremental Development Lifecycle**, delivering f
 ### Sprint 4: System Architecture & Build 3 (Media & Speech Slice)
 - C4 architectural models (Context, Container, Component, Deployment).
 - LiveKit Cloud WebRTC integration for bidirectional audio tracks.
-- Silero VAD vocal segmentation and streaming STT adapter integration.
+- Silero VAD vocal segmentation and streaming STT adapter integration. The default worker image uses an RMS loudness check; Silero is optional.
 - **Build 3:** Live peer audio debate with synchronized speech-to-text generation and speaker attribution.
 
 ### Sprint 5: Multi-Agent Intelligence, Testing & Build 4 (Final Product)

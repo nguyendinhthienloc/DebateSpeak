@@ -1,0 +1,20 @@
+[
+  {
+    "run": "initial",
+    "calls": 18,
+    "known_prompt_tokens": 20306,
+    "known_completion_tokens": 25590,
+    "unknown_usage_calls": 4,
+    "known_usage_peak_cost_usd": 0.0367998,
+    "reserved_upper_estimate_usd": 0.12168899999999999
+  },
+  {
+    "run": "disabled",
+    "calls": 15,
+    "known_prompt_tokens": 21662,
+    "known_completion_tokens": 15719,
+    "unknown_usage_calls": 0,
+    "known_usage_peak_cost_usd": 0.0253614,
+    "reserved_upper_estimate_usd": 0.10822470000000001
+  }
+]

@@ -1,6 +1,6 @@
 # 005 — Sign-in and sign-up on the stage
 
-Status: in progress on `feature/SCRUM-53-ui-refresh`, 2026-11-17.
+Status: built and merged, 2026-11-17. Later changes are in DESIGN.md.
 
 ## Why
 
@@ -37,8 +37,8 @@ flow in the same colour theme.
   assistive technology; the fields are the source of truth).
 - Fields, choices and errors keep their existing components and stay on White.
   No text is typed or read on Ink.
-- Secondary routes ("Preview rooms" on sign-in, "Back to sign in" on recovery)
-  sit on the floor below the lectern, so the plate ends at its primary action.
+- The secondary route ("Back to sign in" on recovery)
+  sits on the floor below the lectern, so the plate ends at its primary action.
 - After registering, the sign-in lectern reads "Welcome, <display name>" with
   the chosen level.
 

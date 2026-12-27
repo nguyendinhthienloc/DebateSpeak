@@ -1,18 +1,26 @@
 package org.debatespeak.authify.service;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.debatespeak.authify.dto.*;
 import org.debatespeak.authify.entity.*;
 import org.debatespeak.authify.exception.ApiException;
 import org.debatespeak.authify.exception.ValidationException;
 import org.debatespeak.authify.repository.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -25,7 +33,13 @@ public class AuthService {
     private static final Set<String> VALID_CEFR = Set.of("A2", "B1", "B2", "C1");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final long REFRESH_DAYS = 7;
+    private static final long REFRESH_REUSE_SECONDS = 30;
     private static final long CODE_EXPIRE_MINUTES = 15;
+    private static final int BCRYPT_MAX_INPUT_BYTES = 72;
+    private static final int MAX_WRONG_CODES = 5;
+    private static final int CODES_PER_HOUR = 5;
+    private static final int SIGN_INS_PER_WINDOW = 10;
+    private static final Duration SIGN_IN_WINDOW = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
     private final AuthSessionRepository sessionRepository;
@@ -34,6 +48,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final DebatePrivacy privacy;
+    private final AttemptLimiter limiter;
+
+    @PersistenceContext
+    private EntityManager entities;
+
+    // Development only. An empty password means that the built-in account is not created.
+    @Value("${SEED_LEARNER_PASSWORD:}")
+    private String seedLearnerPassword;
+    @Value("${SEED_ADMIN_PASSWORD:}")
+    private String seedAdminPassword;
 
     public AuthService(
             UserRepository userRepository,
@@ -42,7 +67,7 @@ public class AuthService {
             AccountSuspensionRepository suspensionRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            EmailService emailService
+            EmailService emailService, DebatePrivacy privacy, AttemptLimiter limiter
     ) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
@@ -51,15 +76,18 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.privacy = privacy;
+        this.limiter = limiter;
     }
 
     @PostConstruct
     public void initMockData() {
-        if (!userRepository.existsByEmail("learner@example.com")) {
+        if (!seedLearnerPassword.isBlank() && !userRepository.existsByEmail("learner@example.com")) {
+            validatePassword(seedLearnerPassword);
             UserEntity learner = new UserEntity();
             learner.setId(UUID.fromString("d817b684-08e9-49c0-806a-a045fb7f060c"));
             learner.setEmail("learner@example.com");
-            learner.setPasswordHash(passwordEncoder.encode("Password123456"));
+            learner.setPasswordHash(encodePassword(seedLearnerPassword));
             learner.setDisplayName("Linh");
             learner.setCefrLevel("B1");
             learner.setRole("LEARNER");
@@ -71,11 +99,12 @@ public class AuthService {
             userRepository.save(learner);
         }
 
-        if (!userRepository.existsByEmail("admin@debatespeak.org")) {
+        if (!seedAdminPassword.isBlank() && !userRepository.existsByEmail("admin@debatespeak.org")) {
+            validatePassword(seedAdminPassword);
             UserEntity admin = new UserEntity();
             admin.setId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
             admin.setEmail("admin@debatespeak.org");
-            admin.setPasswordHash(passwordEncoder.encode("AdminPassword123"));
+            admin.setPasswordHash(encodePassword(seedAdminPassword));
             admin.setDisplayName("System Admin");
             admin.setCefrLevel("C1");
             admin.setRole("ADMIN");
@@ -120,7 +149,7 @@ public class AuthService {
         UserEntity newUser = new UserEntity();
         newUser.setId(UUID.randomUUID());
         newUser.setEmail(email);
-        newUser.setPasswordHash(passwordEncoder.encode(req.password()));
+        newUser.setPasswordHash(encodePassword(req.password()));
         newUser.setDisplayName(displayName);
         newUser.setCefrLevel(cefr);
         newUser.setRole("LEARNER");
@@ -129,7 +158,11 @@ public class AuthService {
         newUser.setGoals(new ArrayList<>());
         newUser.setCreatedAt(Instant.now());
 
-        userRepository.save(newUser);
+        try {
+            userRepository.saveAndFlush(newUser);
+        } catch (DataIntegrityViolationException taken) { // Someone registered it a moment ago.
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        }
         issueCode(email, "VERIFY");
         return toUserResponse(newUser);
     }
@@ -144,11 +177,14 @@ public class AuthService {
         if (req.password() == null || req.password().isEmpty()) {
             throw new ValidationException("password", "Password is required");
         }
+        String tries = "SIGN_IN:" + email;
+        limit(tries, SIGN_INS_PER_WINDOW, SIGN_IN_WINDOW);
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email).orElse(null);
-        if (user == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email).orElse(null);
+        if (user == null || !passwordMatches(user, req.password())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong sign-in details");
         }
+        limiter.clear(tries);
         if (user.isSuspended()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "account_suspended", "Account is suspended");
         }
@@ -160,7 +196,7 @@ public class AuthService {
         AuthSessionEntity session = new AuthSessionEntity();
         session.setFamilyId(familyId);
         session.setUserId(user.getId());
-        session.setCurrentToken(secret);
+        session.setCurrentToken(hashRefreshSecret(secret));
         session.setDevice(parseDevice(userAgent));
         session.setCreatedAt(now);
         session.setLastUsedAt(now);
@@ -177,6 +213,7 @@ public class AuthService {
     @Transactional
     public StatusResponse forgotPassword(EmailRequest req) {
         String email = validateAndNormalizeEmail(req != null ? req.email() : null);
+        limit("RESET:" + email, CODES_PER_HOUR, Duration.ofHours(1));
         if (userRepository.findByEmailAndDeletedAtIsNull(email).isPresent()) {
             issueCode(email, "RESET");
         }
@@ -186,6 +223,7 @@ public class AuthService {
     @Transactional
     public StatusResponse resendVerification(EmailRequest req) {
         String email = validateAndNormalizeEmail(req != null ? req.email() : null);
+        limit("VERIFY:" + email, CODES_PER_HOUR, Duration.ofHours(1));
         userRepository.findByEmailAndDeletedAtIsNull(email).ifPresent(user -> {
             if (!user.isEmailVerified()) {
                 issueCode(email, "VERIFY");
@@ -195,13 +233,13 @@ public class AuthService {
     }
 
     // --- 5. VERIFY EMAIL ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class) // A wrong code must stay counted.
     public StatusResponse verifyEmail(VerifyEmailRequest req) {
         if (req == null) throw new ValidationException("email", "Request body is required");
         String email = validateAndNormalizeEmail(req.email());
         String code = validateCodeFormat(req.code());
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email)
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code"));
 
         VerificationCodeEntity codeEntity = consumeValidCode(email, "VERIFY", code);
@@ -213,33 +251,35 @@ public class AuthService {
     }
 
     // --- 6. RESET PASSWORD ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class) // A wrong code must stay counted.
     public StatusResponse resetPassword(ResetPasswordRequest req) {
         if (req == null) throw new ValidationException("email", "Request body is required");
         String email = validateAndNormalizeEmail(req.email());
         String code = validateCodeFormat(req.code());
         validatePassword(req.password());
 
-        UserEntity user = userRepository.findByEmailAndDeletedAtIsNull(email)
+        UserEntity user = userRepository.findLockedByEmailAndDeletedAtIsNull(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired reset code"));
 
         VerificationCodeEntity codeEntity = consumeValidCode(email, "RESET", code);
         codeRepository.save(codeEntity);
 
-        user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setPasswordHash(encodePassword(req.password()));
+        user.setPasswordResetAt(Instant.now());
         userRepository.save(user);
 
         revokeAllSessionsForUser(user.getId());
+        limiter.clear("SIGN_IN:" + email);
         return new StatusResponse("reset");
     }
 
     // --- 7. REFRESH ---
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public LoginResult refresh(String cookieValue) {
         ParsedCookie parsed = parseRefreshCookie(cookieValue);
         if (parsed == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing refresh cookie");
 
-        AuthSessionEntity session = sessionRepository.findById(parsed.familyId()).orElse(null);
+        AuthSessionEntity session = sessionRepository.findLockedByFamilyId(parsed.familyId()).orElse(null);
         Instant now = Instant.now();
         if (session == null || session.isRevoked() || session.getExpiresAt().isBefore(now)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh session");
@@ -251,24 +291,32 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account unavailable");
         }
 
-        // Reuse grace window (10s)
-        if (session.getPreviousToken() != null && session.getPreviousToken().equals(parsed.secret())
-                && session.getRotatedAt() != null && session.getRotatedAt().plusSeconds(10).isAfter(now)) {
+        // The browser gives up on a refresh after 15 s and asks again 5 s later.
+        if (matchesRefreshSecret(parsed.secret(), session.getPreviousToken())
+                && session.getRotatedAt() != null && session.getRotatedAt().plusSeconds(REFRESH_REUSE_SECONDS).isAfter(now)) {
+            String nextSecret = jwtService.deriveRefreshSecret(
+                    session.getFamilyId(), parsed.secret(), session.getRotatedAt());
+            if (!matchesRefreshSecret(nextSecret, session.getCurrentToken())) {
+                session.setRevoked(true);
+                sessionRepository.save(session);
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token rotation is invalid");
+            }
             String accessToken = jwtService.generateToken(user);
             TokenResponse body = new TokenResponse(accessToken, "bearer", jwtService.getExpirationSeconds(), toUserResponse(user));
-            return new LoginResult(body, session.getFamilyId() + "." + session.getCurrentToken());
+            return new LoginResult(body, session.getFamilyId() + "." + nextSecret);
         }
 
-        if (!session.getCurrentToken().equals(parsed.secret())) {
+        if (!matchesRefreshSecret(parsed.secret(), session.getCurrentToken())) {
             session.setRevoked(true);
             sessionRepository.save(session);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token reuse detected");
         }
 
-        String nextSecret = generateTokenSecret();
+        Instant rotatedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        String nextSecret = jwtService.deriveRefreshSecret(session.getFamilyId(), parsed.secret(), rotatedAt);
         session.setPreviousToken(session.getCurrentToken());
-        session.setCurrentToken(nextSecret);
-        session.setRotatedAt(now);
+        session.setCurrentToken(hashRefreshSecret(nextSecret));
+        session.setRotatedAt(rotatedAt);
         session.setLastUsedAt(now);
         sessionRepository.save(session);
 
@@ -283,7 +331,9 @@ public class AuthService {
         ParsedCookie parsed = parseRefreshCookie(cookieValue);
         if (parsed != null) {
             sessionRepository.findById(parsed.familyId()).ifPresent(session -> {
-                if (!session.isRevoked()) {
+                if (!session.isRevoked()
+                        && (matchesRefreshSecret(parsed.secret(), session.getCurrentToken())
+                        || matchesRefreshSecret(parsed.secret(), session.getPreviousToken()))) {
                     session.setRevoked(true);
                     sessionRepository.save(session);
                 }
@@ -297,11 +347,12 @@ public class AuthService {
     }
 
     @Transactional
-    public ProfileResponse updateProfile(UserEntity user, UpdateProfileRequest req) {
+    public ProfileResponse updateProfile(UserEntity caller, UpdateProfileRequest req) {
         if (req == null) throw new ValidationException("display_name", "Request body is required");
         if (req.email() != null || req.role() != null) {
             throw new ValidationException("email", "Email and role cannot be updated here");
         }
+        UserEntity user = lockedCaller(caller);
 
         if (req.displayName() != null) {
             if (req.displayName().isBlank()) throw new ValidationException("display_name", "Display name cannot be blank");
@@ -329,8 +380,6 @@ public class AuthService {
             } else {
                 user.setNativeLanguage(nativeLang);
             }
-        } else {
-            user.setNativeLanguage(null);
         }
 
         if (req.goals() != null) {
@@ -354,10 +403,12 @@ public class AuthService {
     }
 
     @Transactional
-    public StatusResponse deleteAccount(UserEntity user, DeleteAccountRequest req) {
-        if (req == null || req.password() == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+    public StatusResponse deleteAccount(UserEntity caller, DeleteAccountRequest req) {
+        UserEntity user = lockedCaller(caller);
+        if (req == null || req.password() == null || !passwordMatches(user, req.password())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "invalid_password", "Wrong password");
         }
+        privacy.eraseDebates(user.getId());
         user.setDeletedAt(Instant.now());
         userRepository.save(user);
         revokeAllSessionsForUser(user.getId());
@@ -405,8 +456,12 @@ public class AuthService {
         if (req == null || req.reason() == null || req.reason().isBlank()) {
             throw new ValidationException("reason", "Suspension reason is required");
         }
-        UserEntity target = userRepository.findById(targetId)
-                .filter(u -> u.getDeletedAt() == null)
+        String reason = req.reason().trim();
+        if (reason.codePointCount(0, reason.length()) > 500) {
+            throw new ValidationException("reason", "Suspension reason must be at most 500 characters");
+        }
+        privacy.endLiveDebates(targetId); // Before the user's lock: a moderator's decision locks the room first too.
+        UserEntity target = lockedUser(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         target.setSuspended(true);
@@ -416,7 +471,7 @@ public class AuthService {
         audit.setId(UUID.randomUUID());
         audit.setUserId(target.getId());
         audit.setAdminId(admin.getId());
-        audit.setReason(req.reason().trim());
+        audit.setReason(reason);
         audit.setCreatedAt(Instant.now());
         suspensionRepository.save(audit);
 
@@ -426,8 +481,7 @@ public class AuthService {
 
     @Transactional
     public AdminUserResponse reactivateUser(UUID targetId) {
-        UserEntity target = userRepository.findById(targetId)
-                .filter(u -> u.getDeletedAt() == null)
+        UserEntity target = lockedUser(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         target.setSuspended(false);
@@ -456,7 +510,23 @@ public class AuthService {
         if (user == null || user.getDeletedAt() != null || user.isSuspended()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User unavailable");
         }
+        if (user.getPasswordResetAt() != null
+                && jwtService.extractIssuedAt(token).isBefore(user.getPasswordResetAt().truncatedTo(ChronoUnit.SECONDS))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "The password has changed");
+        }
         return user;
+    }
+
+    /** The user row as it is now, locked, so that an older copy cannot undo a suspension or a reset. */
+    private Optional<UserEntity> lockedUser(UUID id) {
+        var row = userRepository.findLockedById(id);
+        row.ifPresent(entities::refresh); // One web request keeps one session, which would return the copy it read earlier.
+        return row.filter(user -> user.getDeletedAt() == null);
+    }
+
+    private UserEntity lockedCaller(UserEntity caller) {
+        return lockedUser(caller.getId()).filter(user -> !user.isSuspended())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User unavailable"));
     }
 
     public UserEntity requireAdmin(String authHeader) {
@@ -475,7 +545,13 @@ public class AuthService {
         sessionRepository.saveAll(activeSessions);
     }
 
+    private void limit(String key, int limit, Duration window) {
+        if (!limiter.allow(key, limit, window, Instant.now()))
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "slow_down", "Too many attempts");
+    }
+
     private void issueCode(String email, String purpose) {
+        codeRepository.consumeAll(email, purpose, Instant.now());
         String code = generate6DigitCode();
         VerificationCodeEntity entity = new VerificationCodeEntity();
         entity.setId(UUID.randomUUID());
@@ -498,6 +574,8 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code"));
 
         if (!passwordEncoder.matches(rawCode, codeEntity.getCodeHash())) {
+            if (codeEntity.addFailedAttempt() >= MAX_WRONG_CODES) codeEntity.setConsumedAt(Instant.now());
+            codeRepository.save(codeEntity);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code");
         }
         codeEntity.setConsumedAt(Instant.now());
@@ -511,6 +589,36 @@ public class AuthService {
             throw new ValidationException("email", "Invalid email");
         }
         return trimmed;
+    }
+
+    private String encodePassword(String password) {
+        return passwordEncoder.encode(prehashPassword(password));
+    }
+
+    private boolean passwordMatches(UserEntity user, String password) {
+        String encodedPassword = user.getPasswordHash();
+        if (passwordEncoder.matches(prehashPassword(password), encodedPassword)) {
+            return true;
+        }
+
+        if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_INPUT_BYTES
+                || !passwordEncoder.matches(password, encodedPassword)) {
+            return false;
+        }
+
+        user.setPasswordHash(encodePassword(password));
+        userRepository.save(user);
+        return true;
+    }
+
+    private String prehashPassword(String password) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(password.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
     }
 
     private void validatePassword(String password) {
@@ -539,6 +647,22 @@ public class AuthService {
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private String hashRefreshSecret(String secret) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(secret.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
+        }
+    }
+
+    private boolean matchesRefreshSecret(String secret, String expectedHash) {
+        if (secret == null || expectedHash == null) return false;
+        byte[] actual = hashRefreshSecret(secret).getBytes(StandardCharsets.US_ASCII);
+        byte[] expected = expectedHash.getBytes(StandardCharsets.US_ASCII);
+        return MessageDigest.isEqual(actual, expected);
     }
 
     private record ParsedCookie(UUID familyId, String secret) {}

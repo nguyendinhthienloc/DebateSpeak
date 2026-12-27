@@ -1,12 +1,14 @@
 # SCRUM-19 — Gate G1: Build 1 specification
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead (approved by the merge of PR #8). Edited: Trần Lê Anh Tuấn (24125107).
 
+> **Plan of its time (October 2026).** Build 1 is built. The real tables are in [architecture 13.2](SOFTWARE_ARCHITECTURE_SPEC.md#132-postgresql-schema), the real settings in [.env.example](../../.env.example), the real API in the [auth contract](../api/fg01-auth-contract.md) and [web/API_CONTRACT.md](../../web/API_CONTRACT.md).
+
 Prepared: 2026-10-27. Status: merged into `pa2` (PR #8); implementation is scheduled for
 Sprint 3 (PA3). Branch: `feature/G1-spec-build1`, based on `pa2` at
 `dcb92aff046e4ce1a2ef5cca3c9d69d2585f8a4f`. Target: `pa2`.
-> **Note on "checklist" references.** Mentions of "the checklist" below (G1.3, F-7, decision 5, G1.6) mean the original PA2 checklist, which was replaced by the simplified [CHECKLIST.md](CHECKLIST.md) on 2026-10-27.
+> **Note on "checklist" references.** Mentions of "the checklist" below (G1.3, F-7, decision 5, G1.6) mean the original PA2 checklist, which was replaced by the simplified [CHECKLIST.md](../pa2/CHECKLIST.md) on 2026-10-27.
 
-Authority: [CHECKLIST.md](CHECKLIST.md), [TODO.md](TODO.md),
+Authority: [CHECKLIST.md](../pa2/CHECKLIST.md), TODO.md (since removed),
 [architecture](../architecture/SOFTWARE_ARCHITECTURE_SPEC.md) and
 [proposal](../requirements/PROJECT_PROPOSAL.md). This document implements the written
 G1 requirements; it does not implement the application or close the gate.

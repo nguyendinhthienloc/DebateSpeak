@@ -1,6 +1,7 @@
 # 003 — UI refresh: type, motion, register steps, shorter copy
 
-Status: built on `feature/SCRUM-53-ui-refresh`, 2026-11-17; awaiting PR review.
+Status: built and merged, 2026-11-17. Later changes are in DESIGN.md.
+Registration has three steps since [005](../005-auth-stage/spec.md).
 
 ## Job and audience
 
