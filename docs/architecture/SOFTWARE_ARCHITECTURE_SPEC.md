@@ -314,7 +314,7 @@ Priority key: **M** = Must (MVP), **S** = Should (target for the MVP if time all
 | FR-53 | Export report as PDF. | C | — |
 | FR-54 | Admins can process data-deletion requests and apply retention policies. | M | 4 |
 
-**Traceability:** 66 requirements: 34 Must, 17 Should, 15 Could (stretch). FR-65 (appearance) and FR-66 (debate rating) were added on 2026-12-24. FR-61 and FR-62 remain proposed and unbuilt; FR-63 (extension) and FR-64 (concede) have server implementations in `authify`, with FR-63 regression coverage. FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
+**Traceability:** 66 requirements: 34 Must, 17 Should, 15 Could (stretch). FR-65 (appearance) and FR-66 (debate rating) were added on 2026-12-24. FR-61 and FR-62 remain proposed and unbuilt; FR-63 (extension) and FR-64 (concede) have server implementations in `authify`, with FR-63 and FR-64 regression coverage in RoomServiceDebateControlsTests. The room snapshot retains audience and feedback fields alongside extension state. FR-55 and FR-56 (human evaluation) are Should in Sprint 4, not Must, so a schedule slip cuts them instead of the Must set. FR-57 to FR-60 are post-MVP and do not block the MVP acceptance criteria.
 
 **Long-term goals (not yet requirements; each needs its own FR set and spec review before work starts):**
 - **LT-1 Multi-debater rooms in two teams:** more than two debaters per room, organised as two teams with turn-taking. This replaces the two-person capacity rule in FR-11 and changes the consent model (N-party consent), stance assignment (FR-10) and transcription cost.
