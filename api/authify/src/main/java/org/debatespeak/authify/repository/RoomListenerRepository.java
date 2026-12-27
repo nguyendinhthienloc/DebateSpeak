@@ -1,5 +1,6 @@
 package org.debatespeak.authify.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ public interface RoomListenerRepository extends JpaRepository<RoomListenerEntity
     Optional<RoomListenerEntity> findByRoomIdAndUserId(UUID roomId, UUID userId);
     List<RoomListenerEntity> findByRoomIdAndActiveTrueOrderByJoinedAtAsc(UUID roomId);
     List<RoomListenerEntity> findByMediaRemovalPendingTrue();
+    List<RoomListenerEntity> findByActiveFalseAndMediaRemovalPendingFalseAndRemovedAtAfter(Instant since);
     long countByRoomIdAndActiveTrue(UUID roomId);
     void deleteByRoomId(UUID roomId);
     void deleteByUserId(UUID userId);

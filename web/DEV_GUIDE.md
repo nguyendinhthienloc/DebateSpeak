@@ -233,8 +233,9 @@ Open exactly `http://localhost:5173`; the API rejects other origins with 403.
 Restart Vite after editing `.env`, and remove the line to go back to `/api/v1`.
 The mock ignores this line.
 
-Seeded accounts: `learner@example.com` and `admin@debatespeak.org`; passwords
-are in `api/authify/.../service/AuthService.java`. Registering emails a code, so
+Seeded accounts: `learner@example.com` and `admin@debatespeak.org`. The API creates
+them only when `SEED_LEARNER_PASSWORD` and `SEED_ADMIN_PASSWORD` (12 to 128
+characters) are set before it starts. Never set them on a public server. Registering emails a code, so
 without mail settings expect it to fail; use the seeded accounts.
 
 | Check | Expected |

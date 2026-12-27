@@ -81,6 +81,7 @@ already accepts what they produce: `confidence` as a number, a word or nothing, 
 | `contested` | `contested` | `false` (it has no second checker) |
 | `assessments` | one `EVALUATOR` (`evaluator_verdict`, `evaluator_rationale`) and one `SKEPTIC` (`skeptic_verdict`, `skeptic_rationale`), each only when set; no `confidence` | one `EVALUATOR` with `verdict`, `confidence` (`LOW`, `MEDIUM`, `HIGH`) and `explanation` as `reason` |
 | `sources` | `title`, `url`, `snippet` | `title`, `url`, `snippet: ""` |
+| `checked` | `false` when `reason` is `search unavailable` or `evaluator unavailable`; otherwise leave it out | leave it out |
 | A result with `status: "not_selected"` | Leave it out | — |
 
 Question 9 in API_CONTRACT.md asks Lộc and Tài to pick one of the two shapes.

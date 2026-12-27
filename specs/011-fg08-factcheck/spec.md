@@ -33,6 +33,8 @@ The evidence adapter receives ranked `ClaimInput` values with `claim_id`, `speak
 5. FG08-05: Missing evidence implementation/provider, timeout and malformed result become explicit unavailable/failed state. No sources means insufficient evidence, never supported. Fake evidence propagates `demo: true` into the final report.
 6. FG08-06: In Lộc's contract, disagreement sets contested and chooses the cautious verdict; unsupported source URLs are removed. The DAG preserves this output rather than resolving disagreement by inventing confidence.
 7. FG08-07: Both transcript and external snippets are untrusted input. Detection uses structured boundaries and schema validation; evidence snippet sanitization/search budgeting remain in SCRUM-77.
+8. FG08-08: One claim whose search or evaluation fails does not hide the others. The stage stays `partial`, so retry is still offered, but finished verdicts are shown and the learning report is written. The failed claim is shown as not checked, never as "no sources found". If no factual claim got an evidence outcome, the evidence part and the report stay unavailable.
+9. FG08-09: Retry checks only the claims that failed and never loses a finished result. When a retry changes the evidence, the learning report is written again.
 
 ## Verification and dependencies
 

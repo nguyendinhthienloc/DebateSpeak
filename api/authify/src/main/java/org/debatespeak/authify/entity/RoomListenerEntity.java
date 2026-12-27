@@ -29,6 +29,9 @@ public class RoomListenerEntity {
     @Column(name = "media_removal_pending", nullable = false)
     private boolean mediaRemovalPending;
 
+    @Column(name = "removed_at")
+    private Instant removedAt;
+
     public RoomListenerEntity() {}
 
     public UUID getId() { return id; }
@@ -43,4 +46,6 @@ public class RoomListenerEntity {
     public void setActive(boolean active) { this.active = active; }
     public boolean isMediaRemovalPending() { return mediaRemovalPending; }
     public void setMediaRemovalPending(boolean pending) { mediaRemovalPending = pending; }
+    public Instant getRemovedAt() { return removedAt; }
+    public void setRemovedAt(Instant removedAt) { this.removedAt = removedAt; }
 }

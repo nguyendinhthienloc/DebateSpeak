@@ -1,0 +1,81 @@
+Nguyễn Anh Khoa (24125058) | AI Audio & Speech Pipeline Lead
+DebateSpeak | 2026-12-24 | 74 commits by Git author, including merges
+Local snapshot of branches, remote-tracking branches and tags. Stashes excluded.
+git log --branches --remotes --tags --date-order --format=%H%x09%aI%x09%an%x09%s
+Authors: Khoa Nguyen
+
+Commit	Author date	Git author	Subject
+f8d2e1ca0c45c954570993f19199f478c5f7d14a	2026-12-23T20:53:53+07:00	Khoa Nguyen	Fix analysis dispatch over HTTP/1.1 and document local PA5 pipeline testing
+7da35a60b465126c1691d81bc450f82fb3207e5f	2026-12-23T20:44:30+07:00	Khoa Nguyen	Include latest room creation flow and frontend tests
+eb3ccc5eef2965d6a4a369c83b966a65b00835d1	2026-12-23T20:44:21+07:00	Khoa Nguyen	Integrate PA5 audio, analysis, moderation and backend tests
+bafba24f6acf0bf8d4eb9ce71a02cc582869727e	2026-12-23T11:02:14+07:00	Khoa Nguyen	test(SCRUM-82): exercise authenticated reports, retries, moderation and deletion
+026533241e7dfcf9f55d5dad2bdbc8b3a9282b83	2026-12-23T11:02:13+07:00	Khoa Nguyen	feat(SCRUM-74): integrate private feedback, moderation and debate erasure with the web stack
+2717bebe046340fc6de5d0d2b71862f631650fb3	2026-12-23T10:25:35+07:00	Khoa Nguyen	Merge existing web report and moderation handoff on local SCRUM-74 branch
+25e19754f8366a004d74d8aa2e40f5152c579375	2026-12-22T11:50:25+07:00	Khoa Nguyen	fix(web): avoid claiming transcription without a worker assignment
+4aee2db17f3a5084bba3043eb091cb65d5efc608	2026-12-22T11:48:45+07:00	Khoa Nguyen	Merge branch 'codex/SCRUM-73-audio-integration' into codex/audio-e2e
+a843dcdedfdd761b5b429aa4d3ebf3c2bcea5932	2026-12-22T11:48:44+07:00	Khoa Nguyen	test(SCRUM-73): verify real RTC rejoin, sequence recovery and final storage
+76c5e57c6064ec009ca092c63c8affe8057479c0	2026-12-22T11:45:40+07:00	Khoa Nguyen	feat(SCRUM-73): advertise caption availability after authenticated assignment polling
+8f05074547ad3144554cd58eb36873347d1542f6	2026-12-22T11:45:41+07:00	Khoa Nguyen	test(web): restore room fixture fields and caption control styling for integration
+27544ba5f5b362b93cd6fdb985baf58069853e33	2026-12-22T11:45:40+07:00	Khoa Nguyen	feat(SCRUM-73): advertise caption availability after authenticated assignment polling
+652b76a49e71726d3327df0ca6374a8ecc74ef9c	2026-12-22T11:42:54+07:00	Khoa Nguyen	feat(SCRUM-73): authorize voice workers, persist attributed speech and queue private analysis
+396ca5d052fed2bae5bbbab9c209cf6e86309c33	2026-12-22T09:03:44+07:00	Khoa Nguyen	docs(SCRUM-90): distinguish streaming and buffered provider paths
+a0dd21d1198a586b8dd056b5e4e47548a5fdd5e2	2026-12-22T09:03:08+07:00	Khoa Nguyen	Merge branch 'feature/SCRUM-83-stt-test-cases' into codex/SCRUM-90-architecture-sync
+1a272cc50a57f72c81151fa8fca7533dc88cd357	2026-12-22T09:03:08+07:00	Khoa Nguyen	test(SCRUM-83): record streaming transport verification and zero skips
+ad654e8bd7cb158ade8dcb4762e1b621354bca90	2026-12-22T09:02:13+07:00	Khoa Nguyen	Merge branch 'SCRUM-72-fg05-transcription-worker' into feature/SCRUM-83-stt-test-cases
+4c095b083b56fce2e15929281fc39bf15b0c910f	2026-12-22T09:02:12+07:00	Khoa Nguyen	Merge branch 'feature/SCRUM-70-speckit-fg05-fg06' into SCRUM-72-fg05-transcription-worker
+3bdf4a98e3a3298ff305a52ce83fcc8344f3f679	2026-12-22T09:02:12+07:00	Khoa Nguyen	docs(SCRUM-70): use the configured Spring port 8000
+012dc6662fd8b32c6e708810fe39ff731a3d328e	2026-12-22T09:02:11+07:00	Khoa Nguyen	feat(SCRUM-72): stream authorized PCM and verify interim captions over a loopback socket
+f1a5e2f2fb53b2fd2778c29c2f24d6cdc29955eb	2026-12-22T08:59:20+07:00	Khoa Nguyen	docs(SCRUM-90): reconcile room contracts, five architecture views and PA5 run instructions
+eded24274838bc75248d33b8679a3657992fd977	2026-12-22T08:52:51+07:00	Khoa Nguyen	test(SCRUM-83): map 29 passing checks to 14 cases and document live blockers
+c81d7accf82f4067b1b7a68a4d5d48f94c20213a	2026-12-22T08:51:47+07:00	Khoa Nguyen	Merge branch 'SCRUM-72-fg05-transcription-worker' into feature/SCRUM-83-stt-test-cases
+6a1e1f6d353a7f08e39aa7c8f2e31cee0897ce24	2026-12-22T08:51:46+07:00	Khoa Nguyen	feat(SCRUM-72): supervise consented transcription jobs and isolate LiveKit microphones
+6151cacdaab922dbfe65decd8f795f5337e4092f	2026-12-22T08:42:15+07:00	Khoa Nguyen	Merge branch 'feature/SCRUM-70-speckit-fg05-fg06' into SCRUM-72-fg05-transcription-worker
+ec699fd07c67f87126578a32af77a5ee382e3890	2026-12-22T08:42:15+07:00	Khoa Nguyen	docs(SCRUM-70): align FG-05/06 verification and coach paths with PA5
+3247d83b8ce2887fdf45a8be53fb469f8fa34c5b	2026-12-22T08:40:49+07:00	Khoa Nguyen	Merge branch 'pa5' into feature/SCRUM-70-speckit-fg05-fg06
+5151c8bec74ef52745f6b30cfa90588365dfc895	2026-12-20T15:46:01+07:00	Khoa Nguyen	Merge pull request #109 from nguyendinhthienloc/feature/SCRUM-xx-progress-trends
+1ce2632cedd8aa4acdd69581503f2e5b38c02e56	2026-12-20T15:45:39+07:00	Khoa Nguyen	Merge pull request #108 from nguyendinhthienloc/feature/SCRUM-xx-profile-layout
+2de24ea6995f451354d6fd8eff7919ae0310e38e	2026-12-20T15:45:09+07:00	Khoa Nguyen	Merge pull request #107 from nguyendinhthienloc/feature/SCRUM-xx-feedback-report
+7437cb7b0f03522b0d2b9c60f177f859fa419665	2026-12-20T15:44:47+07:00	Khoa Nguyen	Merge pull request #106 from nguyendinhthienloc/feature/SCRUM-xx-web-guide
+cd0244b664b9aab1ffb303d5a7e2fc1e02e4a52a	2026-12-19T22:47:14+07:00	Khoa Nguyen	Merge pull request #105 from nguyendinhthienloc/feature/SCRUM-xx-transcript
+3098531c4054c7a1ccb0416994eafe3d42d036eb	2026-12-19T22:46:58+07:00	Khoa Nguyen	Merge pull request #104 from nguyendinhthienloc/feature/SCRUM-xx-topics
+e8c6d0f3f95d290fa4852a0880fa8245a46a0584	2026-12-19T22:46:44+07:00	Khoa Nguyen	Merge pull request #103 from nguyendinhthienloc/feature/SCRUM-xx-report-problem
+794eef4b035e6f16d07e920359ccffb985ebe835	2026-12-19T22:46:23+07:00	Khoa Nguyen	Merge pull request #102 from nguyendinhthienloc/feature/SCRUM-xx-debate-history
+76935bb7b463d4c14e597dc6277df3c6aa9780fd	2026-12-17T15:24:20+07:00	Khoa Nguyen	Merge branch 'pa5' into SCRUM-72-fg05-transcription-worker
+0f2d2f015e1337babcbad600e9f2d5fe0c8beae1	2026-12-17T15:21:43+07:00	Khoa Nguyen	Merge branch 'pa5' into feature/SCRUM-70-speckit-fg05-fg06
+a2487067ea8d01291c849d753754f6bf81acf5c5	2026-12-14T21:54:41+07:00	Khoa Nguyen	Merge pull request #117 from nguyendinhthienloc/feature/SCRUM-84-ai-analysis-correctness
+362522996a138706e6b297e8010f444c90cdebad	2026-12-11T12:21:14+07:00	Khoa Nguyen	Merge pull request #116 from nguyendinhthienloc/feature/SCRUM-75-76-grounded-ai-analysis
+5c18a41927b2f5fefde9b5c07e49dade742d9d29	2026-12-11T12:19:49+07:00	Khoa Nguyen	Merge pull request #115 from nguyendinhthienloc/feature/SCRUM-71-ai-analysis-specs
+72201a31d8ebc34ea9912715eeb04e8dac97d36e	2026-12-08T14:10:24+07:00	Khoa Nguyen	docs(pa5): add and execute FG-05 STT and metrics test cases (SCRUM-83)
+991d54b526282e5eeb852f1b9351935c38fcba10	2026-12-07T23:49:34+07:00	Khoa Nguyen	implement FG-05 transcription worker and FG-06 speech metrics (SCRUM-72)
+09c7a3c56c3289545c4261b5005193546d42bd84	2026-12-07T22:39:55+07:00	Khoa Nguyen	docs(spec): add Spec Kit artifacts for FG-05 and FG-06 (SCRUM-70)
+bb9843ba58bd05988241d6c81f270746ab5727de	2026-11-28T22:43:50+07:00	Khoa Nguyen	Merge pull request #86 from nguyendinhthienloc/feature/SCRUM-63-audio-settings
+8eb8661fc028f37775b336510665caa191ebbf82	2026-11-28T16:32:04+07:00	Khoa Nguyen	Merge branch 'pa4' into feature/SCRUM-57-c4-backend-components
+e5f5f3960abe60e0ab7d3281ec28502451eb4a55	2026-11-28T16:15:40+07:00	Khoa Nguyen	Merge branch 'pa4' into feature/SCRUM-56-c4-container-diagram
+35d5687ab4aee1bed00685bf1ca30c4f9081e968	2026-11-28T09:17:08+07:00	Khoa Nguyen	feat(audio): implement WebRTC audio pipeline and deterministic speaker attribution (SCRUM-64)
+73ff73a077ac72a70125bfc82f3f2807941669cb	2026-11-28T08:49:47+07:00	Khoa Nguyen	Add Speckit for fg03 - fg04
+97694af890978930f8ce4b4b9f0ca8b4a1c4d394	2026-11-27T08:52:22+07:00	Khoa Nguyen	Merge pull request #73 from nguyendinhthienloc/feature/SCRUM-xx-typed-turns
+7bde0442a6ed1015ae69fc60486ed2b84dc04f72	2026-11-24T17:57:53+07:00	Khoa Nguyen	add C4 Level 3 Backend Component Diagram (SCRUM-57)
+c13b352f5d31a2f2444ea21799129634caddd511	2026-11-24T15:30:10+07:00	Khoa Nguyen	Add documents
+7676197cc04f001befb4dc3a07b45f2b1d59f304	2026-11-21T10:00:03+07:00	Khoa Nguyen	Merge pull request #70 from nguyendinhthienloc/feature/SCRUM-61-fg03-frontend
+a98d181ccb0cfa40bc3c1df7a3bfef6c1cabaa7b	2026-11-17T16:30:56+07:00	Khoa Nguyen	Add pa4 tasks
+ef607a4ae4ef771759de787d3712d82fe5b86c46	2026-11-17T14:55:16+07:00	Khoa Nguyen	Add SCRUM-46: STTAdapter Protocol
+6dd756a57b1639ef0c1d45d334f1dab7895e2ca3	2026-11-14T20:49:02+07:00	Khoa Nguyen	Update SPECKIT_TRAINING.md
+92796255504c5dc173256155ea69afb880d2be75	2026-11-14T12:55:18+07:00	Khoa Nguyen	Update Changes.md
+b7e32c258d01309db75d5385f1c007b73a0e4868	2026-11-14T11:00:12+07:00	Khoa Nguyen	SCRUM-35: revise vision document
+6e77617421c5cb9e17fd640840fbf391451f3a4c	2026-11-14T09:49:12+07:00	Khoa Nguyen	Merge pull request #24 from nguyendinhthienloc/feature/UI-scaffold
+8e037f6cbf555f4bf4a47fdaf8c10570a79414e4	2026-11-14T09:35:29+07:00	Khoa Nguyen	Merge branch 'pa3' into feature/UI-scaffold
+614a1f2896730c0c2654cb44ffe1fceeca98c283	2026-11-10T22:05:12+07:00	Khoa Nguyen	Merge pull request #17 from nguyendinhthienloc/feature/SCRUM-43-ci-migrate-seed
+454c6143d2a66aefd345cb1d0fe64dd40d83bccd	2026-11-10T21:38:38+07:00	Khoa Nguyen	Merge pull request #19 from nguyendinhthienloc/feature/SCRUM-28-36-37-47-tuan-pa3
+7a7cd9fcc368a892a7d00022f77ee48745aa54ed	2026-11-10T17:26:07+07:00	Khoa Nguyen	Add: AI_USAGE_LOG.md, SPRINT_PLANNING.md, SPRINT_REVIEW.md, WEEKLY_REPORT.md
+288394025c651cdebe2e2c20ea3e44f9b03b4548	2026-11-10T15:10:16+07:00	Khoa Nguyen	Update test: setup, keyboard and pixel check
+b38746177538e08603326ff3c0d81dfa32e55320	2026-11-10T15:01:09+07:00	Khoa Nguyen	Setup reduce motion and tests
+2d23b9a9d6d6ef49bffde6d3c63878aa721dbc87	2026-11-10T14:39:21+07:00	Khoa Nguyen	Lighter setup preview
+f1bce39bddd6f08437b8169ab26b2634820a1e82	2026-10-30T13:17:33+07:00	Khoa Nguyen	Add pdf version of documents
+7e9d01ce9422be620cf06d2ac28031a8f2f1fb7f	2026-10-30T11:26:16+07:00	Khoa Nguyen	Add Sprint Planning and Sprint Review
+5bb88bb3019874a4bc169a39357566ddb67a82e7	2026-10-29T11:32:04+07:00	Khoa Nguyen	Merge pull request #12 from nguyendinhthienloc/feature/SCRUM-20-project-plan
+96dc943256d88541d96ef3079aaeff884305246e	2026-10-28T22:16:33+07:00	Khoa Nguyen	Update SPRINT_TASKS.md
+4b9fac612cc9603c50f4e984923d5a827c0b5c11	2026-10-28T22:12:00+07:00	Khoa Nguyen	Merge branch 'pa2' into feature/T2.4-weekly-report
+8b812041cef5c56d8d4406f1e9f583b2bb9d58d6	2026-10-28T21:52:40+07:00	Khoa Nguyen	docs(pa2): add weekly report and AI usage log (T2.4, SCRUM-23)
+2c7fed222183a2700c3ee5278ff578f047a6d708	2026-10-27T21:57:33+07:00	Khoa Nguyen	Merge pull request #7 from nguyendinhthienloc/feature/T2.3-speckit-evidence
+a9c6f6bd309413d958398c16af25ec6406b33108	2026-10-23T08:05:14+07:00	Khoa Nguyen	Update AI_USAGE_LOG.md
+0d1fd270dbae34357ac2030ad2240924b1c3f2ad	2026-10-23T08:01:58+07:00	Khoa Nguyen	docs(pa2): add AI usage log (T2.4, SCRUM-23)

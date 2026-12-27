@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-04. The team will update them after the demo. Section 5 is written by each member and confirmed by them.
+Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. The team will update them after the demo. Section 5 is written by each member and confirmed by them.
 
 ## 1. Team experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
@@ -16,15 +16,15 @@ Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository,
 
 ### Challenges
 
-- **Uneven contribution in the repository.** Across all branches, Lộc and Triết wrote most commits (133 and 120). Khoa wrote 19, and Tài and Tuấn about 5 each. The raw count understates Tài, whose backend code was merged through PR #78. Still, the gap is real: much of the work, and much of the risk, sat with two people. A missing person on those two would have stopped a sprint.
+- **Uneven contribution in the repository.** On `pa5` at `ea2e66d`, without merges and with `.mailmap` applied, Lộc and Triết wrote most commits (150 and 137). Khoa wrote 39, Tuấn 11 and Tài 5. The raw count understates Tài, whose PA4 backend code was merged through PR #78. Still, the gap is real: much of the work, and much of the risk, sat with two people. A missing person on those two would have stopped a sprint.
 - **A late change of backend stack.** The proposal planned a Python FastAPI backend. On 2026-11-14 the team moved to Java Spring Boot, which Tài knew better. The switch was right for delivery, but the old Python API (`api/app/`) stayed in the repository. CI kept testing it for a sprint, and some diagrams still described it.
-- **Too much scope for the time.** We defined 10 functional groups in PA1. By PA3 we had to cut Build 1 to what FG-03 needed (2026-11-03). Sprint 5 then had to build FG-05 to FG-10 in nine days (2026-12-03 to 12-11). Every AI feature depends on the analysis pipeline, which nobody could start before the schema existed.
-- **Process slips under deadline.** In PA4 a backend commit pushed to a documentation branch deleted all 20 files under `api/app/` (PR #78). PR #81 merged with 7 lint errors because `pa4` did not require green CI. The PA4 demo video was still missing at the sprint review.
+- **Too much scope for the time.** We defined 10 functional groups in PA1. By PA3 we had to cut Build 1 to what FG-03 needed (2026-11-03). Sprint 5 then had to build FG-05 to FG-10 in nine days (2026-12-03 to 12-11). Every AI report depends on the backend schema, which was committed only on 22 December. The last feature branches reached `pa5` on 24 December, 13 days after the planned end.
+- **Process slips under deadline.** In PA4 a backend commit pushed to a documentation branch deleted all 20 files under `api/app/` (PR #78). PR #81 merged with 7 lint errors because `pa4` did not require green CI. The PA4 demo video was still missing at the sprint review. In PA5 the team held its sprint meeting only on 24 December, and Jira showed tasks as Done while their documents were still missing.
 
 ## 2. Spec Kit experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-We used Spec Kit from PA2: a constitution in `.specify/memory/`, then one folder per feature in `specs/` (`001` frontend baseline to `007` FG-04 audio, with `008`–`013` planned for Build 4). Each folder holds `spec.md`, `plan.md`, `tasks.md` and usually `quickstart.md`.
+We used Spec Kit from PA2: a constitution in `.specify/memory/`, then one folder per feature in `specs/` (`001` frontend baseline to `007` FG-04 audio, and `008`–`013` for Build 4). Each folder holds `spec.md`, `plan.md`, `tasks.md` and usually `quickstart.md`.
 
 **Benefits compared with how we worked before**
 
@@ -54,7 +54,7 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 **Limitations we hit**
 
 - **It drafts plans as if they were facts.** The first C4 drafts drew Caddy, WebSocket sync, Redis and the VAD processor as live, and used old state names (`WAITING/IN_DEBATE` instead of `LOBBY/READY/LIVE`). The AI had read planning notes, not merged code.
-- **It acts on the context it is given.** In PA5 an AI planning session first agreed on an FG-08 design (a Spring Boot service with its own UI) before checking Jira. Jira already split FG-08 between Tuấn (claim detection) and Lộc (search and verdicts) and gave the UI to Triết. The plan was changed before any code was written, but only because someone checked.
+- **It acts on the context it is given.** In PA5 an AI planning session first agreed on an FG-08 design (a Spring Boot service with its own UI) before checking Jira. Jira already split FG-08 between Tuấn (claim detection) and Lộc (search and verdicts) and gave the UI to Triết. That version was already coded (PR #93) when the mismatch was found. We closed it and built the agreed stage instead (PR #94).
 - **It does not see the whole branch.** The commit that deleted `api/app/` came from a tool-assisted push to the wrong branch. AI made the change quickly; nobody read `git status` first.
 - **Confident wording.** AI text tends to say "fully", "100%" and "complete". We added a rule to `AGENTS.md` (§8, brutal honesty) and still had to edit these words out of specs and reports.
 
@@ -74,16 +74,18 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 Each member writes 3–5 sentences in their `docs/pa5/<member>/TODO.md` under "Reflection". Lộc copies them here unchanged, and each member confirms their entry before submission.
 
 ### Nguyễn Đình Thiên Lộc (24125093) — DevOps & QA / Fact-Checking Lead
-_Pending._
+I was Scrum Master for most of the project and passed the role to Khoa in Sprints 3 and 4, so that Khoa could contribute more and practise leading; I also set up the CI, built the FG-08 fact-check stage and wrote the access tests that found BUG-01. The hardest moment was a conflict: the team had not reviewed work I had asked them to check, a mistake got through, and I was too harsh about it, but we all apologised and settled it a day later, and I learned not to rush and to raise problems calmly. I also learned to manage risk: when key backend work fell behind, Triết, Khoa and I helped to finish it, partly through pair programming, and after missing files first cost us half of the PA2 marks, our teacher let us make up for it and we ended with about 44 out of 50. I relied heavily on AI for code, tests and drafts, so I learned to coordinate AI tools, MCP servers and skills as well as to develop software; this saved us a lot of time, but I still had to check the results against Jira and the merged code. Next time I would hold more meetings in person, because they worked much better for us than meeting only online.
 
 ### Nguyễn Bảo Minh Triết (24125047) — Frontend & WebRTC/Audio Lead
-_Pending._
+_Draft, to be confirmed by Triết._
+
+I set up the first version of the frontend, decided its architecture and chose the websites we used as design references. In PA5 my work covered the live transcript, moderation, report, history and progress pages (SCRUM-78, SCRUM-79) and the frontend test cases (SCRUM-81). I relied on Claude Code for most of the PA5 code and tests, while I decided the order of the work, chose between layouts and reviewed the screens visually. The hardest lesson came on 24 December: almost all our tests passed, but a wider bug search still found that browser translation could blank the whole app and that a slow connection froze the room page. Next time I would test on slow connections and against the real backend much earlier, not mainly against a mock.
 
 ### Nguyễn Hồng Tấn Tài (24125078) — Backend & Real-Time Media Lead
 _Pending._
 
 ### Nguyễn Anh Khoa (24125058) — AI Audio & Speech Pipeline Lead
-_Pending._
+In Sprint 5, I authored the FG-05 and FG-06 Spec Kit specifications (`SCRUM-70`), built the LiveKit hidden-participant transcription worker, VAD segmentation, STT provider adapters, and deterministic speaking metrics (`SCRUM-72`), verified them through the STT test suite (`SCRUM-83`), and synchronized the PA1–PA5 architecture diagrams and specifications with the shipped codebase (`SCRUM-90`). I also helped integrate the audio worker, backend persistence, analysis dispatch, and end-to-end pipeline verification across the Spring Boot and React layers. One key challenge was preventing silent fallback to mock transcripts and ensuring exact character-level alignment between spoken segments, `unclear` spans, and the frontend contract. Through this sprint, I learned how critical strict interface contracts and deterministic testing are for keeping real-time audio, backend APIs, and AI coaching reliable together.
 
 ### Trần Lê Anh Tuấn (24125107) — AI Orchestrator & Analysis Lead
-_Pending._
+At the beginning of DebateSpeak, I found it difficult to turn the project idea into a clear architecture and decide how the frontend, backend, audio and AI components should work together. When developing and revising the use cases and prototypes, I struggled to cover exceptional situations such as a full room, disconnection or missing consent, and to translate those requirements into screens and messages that users could understand. Later, my AI work depended on other members' transcript, backend and frontend components, so progress on my own module did not mean that the complete user flow was ready to test. Even when individual modules passed their tests, integration still required extra work, and leaving documentation, PDFs and verification until the final phase made the workload harder to manage. I learned that I need to agree on interfaces and dependencies earlier, test small end-to-end flows throughout the project, and schedule documentation and review alongside implementation rather than leaving them until the deadline.

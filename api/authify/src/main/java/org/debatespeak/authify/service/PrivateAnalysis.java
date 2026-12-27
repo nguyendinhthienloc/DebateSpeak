@@ -50,10 +50,13 @@ public class PrivateAnalysis {
         if (code != 204 && code != 404 && code != 410) throw unavailable();
     }
 
-    public void retry(UUID job) {
+    /** False when the service has no such job, because it was never sent or has expired. */
+    public boolean retry(UUID job) {
         int code = request(job, "/retry", "POST").statusCode();
+        if (code == 404 || code == 410) return false;
         if (code == 409) throw new ApiException(HttpStatus.CONFLICT, "retry_denied", "Retry unavailable");
         if (code != 202) throw unavailable();
+        return true;
     }
 
     @SuppressWarnings("unchecked")

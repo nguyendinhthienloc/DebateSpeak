@@ -3,12 +3,14 @@
 This proves wiring/schema/safety, not real-provider judgement quality.
 """
 
+import asyncio
 import json
 from collections import Counter
 
 import httpx
 import pytest
 from app.adapters.llm import LLMResult
+from arq import Retry
 
 from workers.analysis.factcheck_bridge import build_fact_checker
 from workers.analysis.models import AnalysisRequest, ClaimReport, CoachReport
@@ -395,3 +397,227 @@ async def test_detector_bridge_evidence_skeptic_report_full_integration(monkeypa
     assert llm.calls["Assessment"] == 2  # evaluator and skeptic both ran
     assert search.queries == [claim["normalized_text"]]
     assert record["stages"]["report"]["status"] == "succeeded"
+
+
+GOOD_CLAIM = "The learner travels to school by bus."
+FAILING_CLAIM = "The learner goes to school."
+EVIDENCE_URL = "https://example.org/synthetic-test-evidence"
+
+
+async def two_claim_job(monkeypatch, *failing):
+    """Real detector, bridge, stage and pipeline; only the providers are scripted."""
+    from workers.analysis import factcheck_bridge
+    from workers.analysis.fact_check.search import FakeSearchAdapter, RawResult
+
+    class FlakySearch(FakeSearchAdapter):
+        def __init__(self):
+            super().__init__(
+                [RawResult(url=EVIDENCE_URL, title="Fixture", snippet=GOOD_CLAIM)]
+            )
+            self.failing = set(failing)
+            self.asked = []
+
+        async def search(self, query, *args, **kwargs):
+            self.asked.append(query)
+            if query in self.failing:
+                raise TimeoutError("simulated")
+            return await super().search(query, *args, **kwargs)
+
+    class TwoClaimLLM(ScriptedLLM):
+        async def complete_json(self, *, schema, **kwargs):
+            if schema.__name__ == "ClaimDraft":
+                parsed = {
+                    "claims": [
+                        {
+                            "speaker_id": "a",
+                            "segment_id": "s-a",
+                            "quote": quote,
+                            "normalized_text": text,
+                            "claim_type": "factual",
+                            "checkworthiness": score,
+                        }
+                        for quote, text, score in (
+                            ("He go to school by bus.", GOOD_CLAIM, 0.9),
+                            ("He go to school", FAILING_CLAIM, 0.8),
+                        )
+                    ]
+                }
+            elif schema.__name__ == "Assessment":
+                parsed = {
+                    "verdict": "Supported",
+                    "rationale": "The fixture supports it.",
+                    "cited_urls": [EVIDENCE_URL],
+                }
+            else:
+                return await super().complete_json(schema=schema, **kwargs)
+            self.calls[schema.__name__] += 1
+            return LLMResult(
+                parsed=parsed,
+                prompt_tokens=1,
+                completion_tokens=1,
+                model="scripted-test-only",
+                latency_ms=0,
+            )
+
+    search, llm = FlakySearch(), TwoClaimLLM()
+    monkeypatch.setenv("SEARCH_PROVIDER", "tavily")
+    monkeypatch.setenv("SEARCH_API_KEY", "test-only-placeholder")
+    monkeypatch.setattr(factcheck_bridge, "TavilySearchAdapter", lambda key: search)
+    pipeline = AnalysisPipeline(MemoryStore(), llm, build_fact_checker(llm))
+    await pipeline.submit("two-claims", AnalysisRequest.model_validate(snapshot()))
+    return pipeline, search, llm, await pipeline.run("two-claims")
+
+
+@pytest.mark.asyncio
+async def test_one_failed_search_keeps_the_other_verdict_and_the_report(monkeypatch):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    assert record["status"] == "partial"
+    assert record["stages"]["fact_check"]["status"] == "partial"
+    assert record["stages"]["report"]["status"] == "succeeded"
+    feedback = project_feedback(record, "a")
+    assert feedback["can_retry"] is True
+    good, failed = feedback["evidence"]["claims"]
+    assert good["verdict"] == "SUPPORTED"
+    assert "checked" not in good
+    assert failed["checked"] is False
+    assert failed["verdict"] == "NOT_VERIFIABLE"
+    assert failed["sources"] == []
+
+
+@pytest.mark.asyncio
+async def test_every_search_failing_still_blocks_evidence_and_report(monkeypatch):
+    from workers.analysis.projection import project_feedback
+
+    _, _, _, record = await two_claim_job(monkeypatch, GOOD_CLAIM, FAILING_CLAIM)
+    assert record["stages"]["report"]["status"] == "blocked"
+    assert project_feedback(record, "a")["evidence"] == {"status": "UNAVAILABLE"}
+
+
+@pytest.mark.asyncio
+async def test_retry_checks_only_the_failed_claim_and_rewrites_the_report(monkeypatch):
+    pipeline, search, llm, _ = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    search.failing, search.asked = set(), []
+    record = await pipeline.run("two-claims", retry=True)
+    assert search.asked == [FAILING_CLAIM]
+    assert record["status"] == "completed"
+    results = record["stages"]["fact_check"]["output"]["results"]
+    assert [r["normalized_text"] for r in results] == [GOOD_CLAIM, FAILING_CLAIM]
+    assert [r["verdict"] for r in results] == ["Supported", "Supported"]
+    assert llm.calls["LearningReport"] == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("crash", [False, True])
+async def test_failed_retry_keeps_finished_verdicts_and_the_report(monkeypatch, crash):
+    pipeline, search, llm, first = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    before = first["stages"]["fact_check"]["output"]["results"]
+    if crash:
+
+        async def broken(claims):
+            raise RuntimeError("simulated")
+
+        pipeline.fact_check = broken
+    search.failing = {GOOD_CLAIM, FAILING_CLAIM}
+    record = await pipeline.run("two-claims", retry=True)
+    assert record["stages"]["fact_check"]["status"] == "partial"
+    assert record["stages"]["fact_check"]["output"]["results"] == before
+    assert record["stages"]["report"]["status"] == "succeeded"
+    assert llm.calls["LearningReport"] == 1  # nothing new, so no paid rewrite
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("recovers", [False, True])
+async def test_partial_evidence_retry_stays_processing_until_final_attempt(
+    monkeypatch, recovers
+):
+    pipeline, search, llm, first = await two_claim_job(monkeypatch, FAILING_CLAIM)
+    kept = first["stages"]["fact_check"]["output"]["results"]
+    with pytest.raises(Retry):
+        await analyze_debate({"pipeline": pipeline, "job_try": 1}, "two-claims")
+    queued = await pipeline.store.get("two-claims")
+    assert queued["status"] == "queued"
+    assert queued["stages"]["fact_check"]["output"]["results"] == kept
+
+    app = create_app(pipeline.store, token="unit-test-service-token")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+        headers={"Authorization": "Bearer unit-test-service-token"},
+    ) as client:
+
+        async def check_pending():
+            for viewer in ("a", "b"):
+                response = await client.get(
+                    f"/internal/analysis/two-claims/feedback?viewer_id={viewer}"
+                )
+                assert response.status_code == 200
+                body = response.json()
+                assert body["summary"] == {"status": "PROCESSING"}
+                assert body["practice"] == {"status": "PROCESSING"}
+                assert body["can_retry"] is False
+                # The backend's saveIfFinished must reject these projections.
+                assert any(
+                    body[part]["status"] == "PROCESSING"
+                    for part in (
+                        "summary",
+                        "language",
+                        "argument",
+                        "evidence",
+                        "practice",
+                    )
+                )
+
+        await check_pending()
+        queued_feedback = (
+            await client.get("/internal/analysis/two-claims/feedback?viewer_id=a")
+        ).json()
+        assert queued_feedback["evidence"]["status"] == "READY"
+        assert queued_feedback["evidence"]["claims"][0]["verdict"] == "SUPPORTED"
+        assert queued_feedback["evidence"]["claims"][1]["checked"] is False
+
+        if recovers:
+            search.failing = set()
+        entered, release = asyncio.Event(), asyncio.Event()
+        original = pipeline.fact_check
+
+        async def paused_check(claims):
+            entered.set()
+            await release.wait()
+            return await original(claims)
+
+        pipeline.fact_check = paused_check
+        search.asked = []
+        task = asyncio.create_task(
+            analyze_debate({"pipeline": pipeline, "job_try": 3}, "two-claims")
+        )
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=5)
+            running = await pipeline.store.get("two-claims")
+            assert running["status"] == "running"
+            assert running["stages"]["fact_check"]["output"]["results"] == kept
+            await check_pending()
+        finally:
+            release.set()
+            final = await asyncio.wait_for(task, timeout=5)
+
+        assert final["status"] == ("completed" if recovers else "partial")
+        assert search.asked == [FAILING_CLAIM]
+        assert llm.calls["LearningReport"] == (2 if recovers else 1)
+        for viewer in ("a", "b"):
+            body = (
+                await client.get(
+                    f"/internal/analysis/two-claims/feedback?viewer_id={viewer}"
+                )
+            ).json()
+            assert body["can_retry"] is (not recovers)
+            assert all(
+                body[part]["status"] != "PROCESSING"
+                for part in ("summary", "language", "argument", "evidence", "practice")
+            )
+            assert body["evidence"]["status"] == "READY"
+            if viewer == "a":
+                claims = body["evidence"]["claims"]
+                assert claims[0]["verdict"] == "SUPPORTED"
+                assert claims[1].get("checked", True) is recovers

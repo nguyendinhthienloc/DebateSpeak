@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 from .claims import detect_claims
 from .coaches import coach, gather_cancel_on_error
+from .factcheck_bridge import check_unfinished, has_evidence_outcome
 from .judging import judge_debate
 from .learning import synthesize_report
 from .lifecycle import execution_identity
@@ -44,6 +45,15 @@ def lost_all_items(payload):
     accepted |= {("point", i["speaker_id"]) for i in payload.get("points", [])}
     return any(
         (r["component"], r["expected_speaker_id"]) not in accepted for r in rejections
+    )
+
+
+def dependency_ready(name, stage):
+    # Claims that failed are passed on as not checked; the rest stay usable.
+    return stage["status"] == "succeeded" or (
+        name == "fact_check"
+        and stage["status"] == "partial"
+        and has_evidence_outcome(stage["output"])
     )
 
 
@@ -180,7 +190,7 @@ class AnalysisPipeline:
                 if stage["status"] == "succeeded":
                     return
                 if any(
-                    record["stages"][dep]["status"] != "succeeded"
+                    not dependency_ready(dep, record["stages"][dep])
                     for dep in DEPENDENCIES[name]
                 ):
                     stage.update(
@@ -188,13 +198,20 @@ class AnalysisPipeline:
                     )
                     await checkpoint()
                     return
+                # Kept in the checkpoint during a retry, so that neither a failed
+                # retry nor a crash loses finished verdicts.
+                kept = (
+                    stage["output"]
+                    if name == "fact_check" and has_evidence_outcome(stage["output"])
+                    else None
+                )
                 async with slots:
                     await self._raise_if_stopped(job_id)
                     stage.update(
                         status="running",
                         attempts=stage["attempts"] + 1,
                         error=None,
-                        output=None,
+                        output=kept,
                     )
                     await checkpoint()
                     calls = []
@@ -220,6 +237,11 @@ class AnalysisPipeline:
                         stage.update(
                             status="partial" if partial else "succeeded", output=payload
                         )
+                        if kept and payload["results"] != kept["results"]:
+                            # The report was written from the old evidence.
+                            record["stages"]["report"].update(
+                                status="pending", output=None
+                            )
                     except asyncio.CancelledError:
                         stage.update(
                             status="cancelled", error="analysis_cancelled", output=None
@@ -227,10 +249,16 @@ class AnalysisPipeline:
                         raise
                     except TimeoutError:
                         stage.update(
-                            status="failed", error="stage_timeout", output=None
+                            status="partial" if kept else "failed",
+                            error="stage_timeout",
+                            output=kept,
                         )
                     except Exception:  # noqa: BLE001 - redact all private provider exceptions
-                        stage.update(status="failed", error="stage_failed", output=None)
+                        stage.update(
+                            status="partial" if kept else "failed",
+                            error="stage_failed",
+                            output=kept,
+                        )
                     finally:
                         audit_task = asyncio.create_task(
                             asyncio.wait_for(
@@ -325,7 +353,11 @@ class AnalysisPipeline:
         if name == "claims":
             return await detect_claims(request, self.llm)
         if name == "fact_check":
-            return await self.fact_check(ClaimReport.model_validate(outputs["claims"]))
+            return await check_unfinished(
+                ClaimReport.model_validate(outputs["claims"]),
+                outputs["fact_check"],
+                self.fact_check,
+            )
         if name == "judge":
             return await judge_debate(request, self.llm)
         return await synthesize_report(
