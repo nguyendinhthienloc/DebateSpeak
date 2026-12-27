@@ -102,13 +102,16 @@ function VerdictTag({ verdict }: { verdict: Verdict }) {
 }
 
 function ClaimCard({ claim, who, onJump }: { claim: Claim; who: string; onJump: Jump }) {
-  const backed = claim.sources.length > 0;
+  const checked = claim.checked !== false;
+  const backed = checked && claim.sources.length > 0;
   return <article className="feedback-card" aria-label={`Claim: ${claim.claim}`}>
-    {backed && claim.contested ? <span className="feedback-verdict"><Scale size={16} aria-hidden="true" />Contested: the checkers disagree</span>
+    {!checked ? <span className="feedback-verdict"><CircleHelp size={16} aria-hidden="true" />Not checked</span>
+      : backed && claim.contested ? <span className="feedback-verdict"><Scale size={16} aria-hidden="true" />Contested: the checkers disagree</span>
       : <VerdictTag verdict={shownVerdict(claim.verdict, claim.sources.length)} />}
     <h3>{claim.claim}</h3>
     <Quoted quote={claim.quote} who={`${who} said`} onJump={onJump} />
-    {!backed ? <p>No sources were found.</p> : <>
+    {!checked ? <p>The check could not be finished. This says nothing about whether the claim is right.</p>
+      : !backed ? <p>No sources were found.</p> : <>
       <ul className="feedback-checks">{claim.assessments.map((item, index) => <li key={index}>
         <p className="label">{item.by === 'SKEPTIC' ? 'Second checker, looking for problems' : 'First checker'}</p>
         <p>{verdictWords[item.verdict][0]}. {item.reason}</p>
