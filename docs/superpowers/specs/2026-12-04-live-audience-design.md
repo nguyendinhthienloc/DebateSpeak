@@ -150,7 +150,7 @@ Refinements (builder's call, 2026-12-04):
 
 `SOFTWARE_ARCHITECTURE_SPEC.md` FR-60 note ("frontend built on a branch, backend question 10"),
 `docs/requirements/PROJECT_PROPOSAL.md` (AGENTS.md §5.1), `web/API_CONTRACT.md` rows and question 10, `DESIGN.md` (the listening line and the listener
-stage), and the room flow design (screens and Other endings). `docs/pa4/Changes.md` is Tuấn's:
+stage), and the room flow design (screens and Other endings). `docs/requirements/USE_CASE_CHANGES.md` is Tuấn's:
 tell him, do not edit it.
 
 ## Done when

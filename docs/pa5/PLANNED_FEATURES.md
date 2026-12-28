@@ -111,7 +111,6 @@ The frontend owner reported the team's full agreement on 2026-12-24. `DESIGN.md`
 **The web app, mock and Java server implementation are built locally; the feature is not released.** The design and implementation plan, both dated 2026-12-04, are:
 
 - `docs/superpowers/specs/2026-12-04-live-audience-design.md`
-- `docs/superpowers/plans/2026-12-04-live-audience.md`
 
 What it does:
 

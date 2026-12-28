@@ -11,7 +11,7 @@ Install the API development dependencies and the LiveKit and WebSocket packages 
 ## 1. UC-05-01 — View speaker-attributed live transcript
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
-Source: [UC-05-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-05-01--view-speaker-attributed-live-transcript), [specs/008-fg05-transcription/spec.md](../../../specs/008-fg05-transcription/spec.md) (`SCRUM-70`), and `workers/transcription/README.md` (`SCRUM-72`).
+Source: [UC-05-01](../../requirements/USE_CASE_SPECIFICATIONS.md#uc-05-01--view-speaker-attributed-live-transcript), [specs/008-fg05-transcription/spec.md](../../../specs/008-fg05-transcription/spec.md) (`SCRUM-70`), and `workers/transcription/README.md` (`SCRUM-72`).
 
 | ID | Title | Preconditions | Steps | Test data | Expected result | Type | Origin |
 |---|---|---|---|---|---|---|---|
@@ -31,7 +31,7 @@ Source: [UC-05-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-05-01--view-speaker-a
 ## 2. UC-06-02 — Review deterministic speaking metrics (FG-06)
 *Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
-Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speaking-metrics) and [specs/009-fg06-language/spec.md](../../../specs/009-fg06-language/spec.md).
+Source: [UC-06-02](../../requirements/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speaking-metrics) and [specs/009-fg06-language/spec.md](../../../specs/009-fg06-language/spec.md).
 
 | ID | Title | Preconditions | Steps | Test data | Expected result | Type | Origin |
 |---|---|---|---|---|---|---|---|

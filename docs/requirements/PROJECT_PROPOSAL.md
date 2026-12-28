@@ -157,7 +157,7 @@ either debater can concede the motion, with no winner or ranking recorded; abuse
 reports (FR-16) get a place on the stage; and Profile lists debate history
 (FR-50). New requirements FR-61 to FR-64. Details:
 [debate controls design](../superpowers/specs/2026-11-29-debate-controls-design.md);
-change log: `docs/pa4/Changes.md` §5.
+change log: `docs/requirements/USE_CASE_CHANGES.md` §5.
 
 **Live audience — added 2026-12-24.** Up to 5 signed-in people can listen to a debate and read its
 typed turns (FR-60). They get in only if both debaters agree, and either debater can stop it at any

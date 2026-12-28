@@ -7,7 +7,7 @@ Jira: SCRUM-80. Format and IDs: [TEST_PLAN.md §4](../TEST_PLAN.md#4-test-case-f
 ## 1. UC-08-01 — Inspect claim verdicts and evidence
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Hồng Tấn Tài (24125078) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Source: [UC-08-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-08-01--inspect-claim-verdicts-and-evidence) and the FG-08 contract in `workers/analysis/fact_check/README.md` (SCRUM-77). Cases 01–10 test the fact-check module with the fake search and LLM providers, so the same input always gives the same output. Case 11 repeats the main flow with real providers. Case 12 checks the learner-facing report once Triết's evidence cards (SCRUM-79) are merged.
+Source: [UC-08-01](../../requirements/USE_CASE_SPECIFICATIONS.md#uc-08-01--inspect-claim-verdicts-and-evidence) and the FG-08 contract in `workers/analysis/fact_check/README.md` (SCRUM-77). Cases 01–10 test the fact-check module with the fake search and LLM providers, so the same input always gives the same output. Case 11 repeats the main flow with real providers. Case 12 checks the learner-facing report once Triết's evidence cards (SCRUM-79) are merged.
 
 | ID | Title | Preconditions | Steps | Test data | Expected result | Type | Origin |
 |---|---|---|---|---|---|---|---|

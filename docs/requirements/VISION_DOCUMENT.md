@@ -36,8 +36,8 @@ This document describes the intended DebateSpeak AI product and its requirements
 | R4 | [Testing Plan](../testing/TESTING_PLAN.md) | Planned verification and learner evaluation |
 | R5 | [Development Roadmap](../ROADMAP.md) | Product build sequence and later-sprint boundaries |
 | R6 | [Repository operating guidelines](../../AGENTS.md) | Official team roles, architecture, incremental delivery, human impact, and evidence-based feedback |
-| R7 | [PA3 Changes](../pa3/Changes.md) | PA3 change tracking, repository cleanup, and scope notes |
-| R8 | [PA3 sprint instructions](../pa3/README.md) | Current sprint scope, branch process, and PA3 deliverables |
+| R7 | [PA3 Changes](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/Changes.md) | PA3 change tracking, repository cleanup, and scope notes |
+| R8 | [PA3 sprint instructions](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/README.md) | Current sprint scope, branch process, and PA3 deliverables |
 | R9 | [SCRUM-35 — Revised plan and Vision](https://ndtloc0304.atlassian.net/browse/SCRUM-35) | Assigned PA3 work item; verify its current status in Jira |
 
 The proposal and architecture describe the intended product, while the PA3 sprint notes define the current implementation slice. A use case, feature, or quality target in this vision is not evidence that it has been built, measured, or approved.

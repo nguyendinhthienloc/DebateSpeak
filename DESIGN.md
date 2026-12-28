@@ -265,7 +265,7 @@ score wording on Profile" below; winner, loser, rank and streak wording stay ban
 
 Supersedes older room, motion and layout notes below where they conflict. Requested
 by the user on 2026-11-29. Details: `docs/superpowers/specs/2026-11-29-debate-controls-design.md`;
-change log: `docs/pa4/Changes.md` §5. Palette, type, radius and shadow tokens are unchanged.
+change log: `docs/requirements/USE_CASE_CHANGES.md` §5. Palette, type, radius and shadow tokens are unchanged.
 Performer and peer review are to be recorded by the branch owner; no approval is claimed here.
 
 - **Speaking level mark.** Three 3px rounded bars after a name: Ink on White chips,
@@ -406,7 +406,7 @@ Tuấn explicitly waived new Figma edits after reporting that Triết said they 
 
 A readable, confident interface for a socially demanding activity. Cream is the ground; Ink carries language, structure and whole regions (the header bar, the Home topics column, the welcome stage); Signal Yellow marks deliberate actions and may own a region when that region is itself the action. Features stand off the page: every card, panel, seat and pane has an Ink edge or a fill that clears 3:1 against its ground, and surfaces you can act on lift on a soft raised shadow. Confidence comes from clear controls, readable states and specific guidance rather than decoration or promises of improvement.
 
-Historical reference only: the original visual exploration used [Foundations — Cream & Yellow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=26-5) and the [complete Build 1 flow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=34-18), with the `DebateSpeak / Cream & Yellow` colour collection and its single `Default` mode. The canvas contains 68 desktop/mobile screens, including two focus specimens, plus 24 proposed local-audio overlay states. Product behavior remains governed by [PRODUCT.md](PRODUCT.md), [the UX brief](docs/pa2/BUILD1_UX_BRIEF.md) and [Gate G1](docs/architecture/G1_SPEC_BUILD1.md).
+Historical reference only: the original visual exploration used [Foundations — Cream & Yellow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=26-5) and the [complete Build 1 flow](https://www.figma.com/design/atfafBv5VA3RxNrfHrn1gl?node-id=34-18), with the `DebateSpeak / Cream & Yellow` colour collection and its single `Default` mode. The canvas contains 68 desktop/mobile screens, including two focus specimens, plus 24 proposed local-audio overlay states. Product behavior remains governed by [PRODUCT.md](PRODUCT.md), [the UX brief](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa2/BUILD1_UX_BRIEF.md) and [Gate G1](docs/architecture/G1_SPEC_BUILD1.md).
 
 **Key Characteristics:**
 

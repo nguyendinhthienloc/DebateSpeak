@@ -1,5 +1,7 @@
 # DebateSpeak AI — Multi-Sprint Engineering Task Breakdown & Role Matrix (TASKS.md)
 
+> **Course record.** Paths under `docs/pa2`, `docs/pa3` and `docs/pa4` refer to folders that are now only in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs).
+
 | Field | Value |
 |---|---|
 | Project Name | **DebateSpeak AI** |
@@ -65,13 +67,13 @@
 
 ### Sprint 2 assignments
 
-Sprint 2 is closed; its working files were removed and remain in Git history. See [pa3/README.md](../pa3/README.md). Sprint 3 assignments: `docs/pa3/<member>/TODO.md`.
+Sprint 2 is closed; its working files were removed and remain in Git history. See [pa3/README.md](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/README.md). Sprint 3 assignments: `docs/pa3/<member>/TODO.md`.
 ---
 
 ### Sprint 3 (Weeks 5–6 / PA3): Use-Case Modeling & First Functional Slice (Build 2)
 **Sprint Goal:** Comprehensive use-case model with Mermaid diagrams, use-case specifications, UI prototypes, and full-stack implementation of 1 Functional Group. Also carries Build 1 (auth and room lobby), moved from Sprint 2.
 
-> Sprint 3 scope was shrunk on 2026-11-03: Build 1 is cut to what FG-03 needs, the database with mock data comes first, and FG-01/FG-02 plus PA4/PA5 prep are extras. See [../pa3/README.md](../pa3/README.md) and `docs/pa3/<member>/TODO.md`.
+> Sprint 3 scope was shrunk on 2026-11-03: Build 1 is cut to what FG-03 needs, the database with mock data comes first, and FG-01/FG-02 plus PA4/PA5 prep are extras. See [../pa3/README.md](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/README.md) and `docs/pa3/<member>/TODO.md`.
 
 | Jira | Task Description | Assignee | Reviewer | Deliverable / Output | PA Mapping |
 |---|---|---|---|---|---|
@@ -95,10 +97,10 @@ Sprint 2 is closed; its working files were removed and remain in Git history. Se
 
 | Jira | Task Description | Assignee | Reviewer | Deliverable / Output | PA Mapping |
 |---|---|---|---|---|---|
-| — | Revised Use-Case Specifications with `Changes.md` | **R4** | **R1** | `docs/pa4/Changes.md`, revised specs | PA4 Part A |
+| — | Revised Use-Case Specifications with `Changes.md` | **R4** | **R1** | `docs/requirements/USE_CASE_CHANGES.md`, revised specs | PA4 Part A |
 | — | C4 Level 1: System Context Diagram & written explanation | **R4** | **R5** | `docs/pa4/ARCHITECTURE_C4.md` | PA4 Part B |
 | — | C4 Level 2 & 3: Container Diagram & Component Diagrams (API, Web, LiveKit, Workers) | **R4, R2** | **R5** | `docs/pa4/ARCHITECTURE_C4.md` | PA4 Part C |
-| — | Deployment Diagram: Docker Compose, Caddy TLS reverse proxy, cloud media mapping | **R5** | **R2** | `docs/pa4/DEPLOYMENT_DIAGRAM.md` | PA4 Part D |
+| — | Deployment Diagram: Docker Compose, Caddy TLS reverse proxy, cloud media mapping | **R5** | **R2** | `docs/architecture/DEPLOYMENT_DIAGRAM.md` | PA4 Part D |
 | — | **Implement 2 Functional Groups (FG-04 Real-Time Audio + FG-05 Streaming STT)** using Spec Kit | **R3, R1, R2** | **R5** | Full-stack working code | PA4 Part E (Build 3) |
 | — | Record narrated video demo of audio and live transcription pipeline | **R3** | **All** | YouTube Video Link | PA4 Part E |
 | — | Sprint 4 AI Usage Report & Weekly Report | **R5** | **R1** | `docs/pa4/WEEKLY_REPORT.md` | PA4 Part F |
