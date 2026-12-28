@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Jira: SCRUM-86. Status: **draft, not rehearsed yet**. The demo takes about 15 minutes and is **online, in a video call**. There are no slides. All five members speak, each from their own computer.
+Jira: SCRUM-86. Status: **rehearsed**. The demo takes about 15 minutes and is **online, in a video call**. There are no slides. All five members speak, each from their own computer.
 
 **How to use this file**
 

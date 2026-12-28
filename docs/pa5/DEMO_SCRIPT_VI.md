@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Jira: SCRUM-86. Trạng thái: **bản nháp, chưa tập thử**. Đây là bản để cả nhóm dùng khi demo. Bản nộp bài là bản tiếng Anh: [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Khi sửa một bản, nhớ sửa cả bản kia.
+Jira: SCRUM-86. Trạng thái: **đã tập thử**. Đây là bản để cả nhóm dùng khi demo. Bản nộp bài là bản tiếng Anh: [DEMO_SCRIPT.md](DEMO_SCRIPT.md). Khi sửa một bản, nhớ sửa cả bản kia.
 
 Demo dài khoảng 15 phút, làm **online qua video call**, không dùng slide. Cả năm người đều nói, mỗi người ngồi ở máy của mình.
 
