@@ -1,3 +1,8 @@
+f9dfe15cf0fcd9fcc1f9ed32365bddc09f49a702	2026-12-28T23:36:17+07:00	anh10-1611	docs(SCRUM-91): record the final test results and reviews, rebuild outdated PDFs, remove private screenshots
+290066db15d18628fd6433f27d921b547c096510	2026-12-28T23:20:54+07:00	anh10-1611	docs(SCRUM-86): mark the demo script as rehearsed
+2d9167393f4d4f8d5da13368c31b84c04fdc6354	2026-12-28T23:15:16+07:00	anh10-1611	docs(SCRUM-86): update Triết's PA5 task status
+74c869a13397035fde1def62f707c1b11b4a68ad	2026-12-28T23:09:12+07:00	Nguyễn Đình Thiên Lộc	chore: add Codex MCP config
+9f04172e70d0963ed24e19ca78326904bd850ef3	2026-12-28T22:58:34+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-91): fix review findings in the PA5 documents
 01863b5c821513c88959993891d93dd193ee40c3	2026-12-28T22:55:17+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-91): final PA5 reports, checklist and PDFs
 172a4409f654baa9e1886c28f628091a40171396	2026-12-28T22:50:32+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-88): add the full AI usage records of PA1 to PA5
 e5dbecbbf8de958d816cf7d7240a06d70fa1d173	2026-12-28T22:49:09+07:00	Khoa Nguyen	Merge branch 'pa5' of https://github.com/nguyendinhthienloc/DebateSpeak into pa5
