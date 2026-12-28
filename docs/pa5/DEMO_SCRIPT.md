@@ -64,7 +64,8 @@ The file also needs the four app secrets: `APP_JWT_SECRET`, `JWT_SECRET`, `INTER
 **Start the app** from the main folder. Run it again after every change to the settings:
 
 ```bash
-docker compose --env-file .env --env-file .env.full.local -f docker-compose.yml -f compose.pa5.yml --profile full up -d --build
+docker compose --env-file .env --env-file .env.full.local \
+  -f docker-compose.yml -f compose.pa5.yml --profile full up -d --build
 docker ps -a
 ```
 
