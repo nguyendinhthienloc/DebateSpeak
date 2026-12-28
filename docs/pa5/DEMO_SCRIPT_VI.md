@@ -225,7 +225,7 @@ Nếu báo cáo mới từ bước 3 đã xong, mở ra vài giây, để thầy
 
 ### Bước 7. Nhóm đã làm như thế nào – Khoa, Tuấn, Lộc (2:10)
 
-**Làm:** Mở sơ đồ container trong `docs/pa4/ARCHITECTURE_C4_CONTAINER.md`.
+**Làm:** Mở sơ đồ container trong `docs/architecture/ARCHITECTURE_C4_CONTAINER.md`.
 
 **Khoa nói (45 giây):**
 > "Trang web dùng React và TypeScript. Server chính dùng Java Spring Boot với cơ sở dữ liệu PostgreSQL. LiveKit truyền giọng nói. Một worker viết bằng Python nghe từng người và chuyển giọng nói thành chữ."

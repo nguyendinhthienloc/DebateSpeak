@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-28",
+  "revision": "3fc0f87",
+  "model": "deepseek-flash",
+  "search": "tavily",
+  "sources": [
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "verdict": "Supported",
+      "url": "https://kitchenfact.com/at-what-temperature-does-water-boil-at-sea-level",
+      "http_result": 200,
+      "normalized_full_snippet_match": false,
+      "snippet_sha256": "aa004266debcd23296b2633e58fffa12d5ff78c39f190cfdf057b6a64daccd42"
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "verdict": "Supported",
+      "url": "https://rhmdb.irs.kg.gov.ng/kg-news/waters-boiling-point-100degc-and-212degf-at-sea-level-1764803158",
+      "http_result": "Connection error",
+      "normalized_full_snippet_match": null,
+      "snippet_sha256": "a22e7574d01e2f4753c3be717c69b6342e28f8eb44da8e96eb3ba23a9d38a473"
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "verdict": "Supported",
+      "url": "https://ccgit.crown.edu/cyber-reels/water-at-100degc-the-boiling-point-explained-1764801446",
+      "http_result": "Connection error",
+      "normalized_full_snippet_match": null,
+      "snippet_sha256": "be866ebf51be3f75c16ba49db93f53600a4f07542cf5d163a26e2865f490d965"
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "verdict": "Supported",
+      "url": "https://onceinabluemoon.ca/water-boils-at-100c-at-sea-level-as-an-observable-truth",
+      "http_result": 200,
+      "normalized_full_snippet_match": true,
+      "snippet_sha256": "6347282946af41e8879053d41b027c1ff275d0821f7bac9356cd3919b98fd050"
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "verdict": "Supported",
+      "url": "https://www.oreateai.com/blog/water-boils-at-100-degrees-celsius",
+      "http_result": 410,
+      "normalized_full_snippet_match": null,
+      "snippet_sha256": "dfa8f0c66fe0e38cd21040db41045edbf4b82594d0e030cc92874d0d0548e86c"
+    },
+    {
+      "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+      "verdict": "Contradicted",
+      "url": "https://the-epoch-institute.org/myths/the-great-wall-of-china-is-visible-from-space",
+      "http_result": 200,
+      "normalized_full_snippet_match": false,
+      "snippet_sha256": "6110aad1f7ed20da99d8937bbe62c24b05eb58e9d4f4865a25378a8ea1204153"
+    },
+    {
+      "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+      "verdict": "Contradicted",
+      "url": "https://proofnews.biz.id/blog/great-wall-visible-from-moon-fact-check",
+      "http_result": 200,
+      "normalized_full_snippet_match": false,
+      "snippet_sha256": "80140648189daf35eeae479fc2b9a4ae0370395f84d90ba4693b29483e895167"
+    }
+  ]
+}

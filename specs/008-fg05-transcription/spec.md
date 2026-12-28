@@ -7,7 +7,7 @@
 **Feature**: `008-fg05-transcription`  
 **Status**: Built in `workers/transcription/`, `api/authify/` and `web/`. The default worker image uses an RMS loudness check for voice detection; Silero VAD runs when it is installed.  
 **Target Build**: Build 4 (PA5 Release — FG-05)  
-**Companion Docs**: [SOFTWARE_ARCHITECTURE_SPEC.md](../../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (§7, §13.2, §15, §16), [USE_CASE_SPECIFICATIONS.md](../../docs/pa4/USE_CASE_SPECIFICATIONS.md) (`UC-05-01`–`UC-05-03`), [AGENTS.md](../../AGENTS.md) (§4.3, §4.4, §7, §8).
+**Companion Docs**: [SOFTWARE_ARCHITECTURE_SPEC.md](../../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (§7, §13.2, §15, §16), [USE_CASE_SPECIFICATIONS.md](../../docs/requirements/USE_CASE_SPECIFICATIONS.md) (`UC-05-01`–`UC-05-03`), [AGENTS.md](../../AGENTS.md) (§4.3, §4.4, §7, §8).
 
 ---
 

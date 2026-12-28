@@ -620,13 +620,30 @@ async def test_audio_is_never_sent_twice(quick_reconnect):
 
 @pytest.mark.asyncio
 async def test_a_long_outage_keeps_only_the_newest_sound(monkeypatch):
-    monkeypatch.setattr(agent, "RECONNECT_DELAYS_S", (0.05,))
+    monkeypatch.setattr(agent, "RECONNECT_DELAYS_S", (0,))
     monkeypatch.setattr(agent, "RECONNECT_BUFFER_MS", 3 * FRAME_MS)
-    adapter = _FlakySTT(ConnectionError("refused"))
-    microphone = _Microphone(120)
+    # Gate the retry on audio delivery. A 1 ms sleep can take 16 ms on Windows.
+    retry = asyncio.Event()
+
+    class OfflineUntilEnd(_FlakySTT):
+        async def open_stream(self, **kwargs):
+            if self.opened:
+                await retry.wait()
+            return await super().open_stream(**kwargs)
+
+    class Burst(_Microphone):
+        async def chunks(self):
+            for index in range(self.frames):
+                self.now_ms += FRAME_MS
+                yield _pcm_tone(FRAME_SAMPLES, self.loudness(index))
+                await asyncio.sleep(0)
+            retry.set()
+
+    adapter = OfflineUntilEnd(ConnectionError("refused"))
+    microphone = Burst(120)
     lines = await _speak(_live_session(adapter), microphone)
-    assert 3 <= len(lines) < 110
-    assert "1000" not in lines and str(microphone.loudness(119)) in lines
+    assert adapter.opened == 2
+    assert set(lines) == {"1117", "1118", "1119"}
     assert all(
         at == microphone.spoken_at(int(text) - 1000) for text, at in lines.items()
     )

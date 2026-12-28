@@ -17,7 +17,7 @@ Compared `pa5` at `794eef4` with the local SCRUM-70, SCRUM-72 and SCRUM-83 stack
 
 ## Current diagrams
 
-[System context](../../pa4/ARCHITECTURE_C4_CONTEXT.md) · [Containers](../../pa4/ARCHITECTURE_C4_CONTAINER.md) · [Backend components](../../pa4/ARCHITECTURE_C4_COMPONENTS_BE.md) · [Web components](../../pa4/ARCHITECTURE_C4_COMPONENTS_FE.md) · [Deployment](../../pa4/DEPLOYMENT_DIAGRAM.md)
+[System context](../../architecture/ARCHITECTURE_C4_CONTEXT.md) · [Containers](../../architecture/ARCHITECTURE_C4_CONTAINER.md) · [Backend components](../../architecture/ARCHITECTURE_C4_COMPONENTS_BE.md) · [Web components](../../architecture/ARCHITECTURE_C4_COMPONENTS_FE.md) · [Deployment](../../architecture/DEPLOYMENT_DIAGRAM.md)
 
 ## Release verification
 

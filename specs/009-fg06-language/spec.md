@@ -7,7 +7,7 @@
 **Feature**: `009-fg06-language`  
 **Status**: The Language Coach is built. Not built yet: the speech metrics in the report (the functions exist and have tests, but they are not connected; N3 in `web/API_CONTRACT.md`) and the `FLUENCY` score. The report shows `null` for the metrics and leaves out `FLUENCY`.  
 **Target Build**: Build 4 (PA5 Release — FG-06)  
-**Companion Docs**: [SOFTWARE_ARCHITECTURE_SPEC.md](../../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (§8, §10, §15.2, §16, §20.3), [USE_CASE_SPECIFICATIONS.md](../../docs/pa4/USE_CASE_SPECIFICATIONS.md) (`UC-06-01`–`UC-06-05`), [AGENTS.md](../../AGENTS.md) (§4.5, §7, §8).
+**Companion Docs**: [SOFTWARE_ARCHITECTURE_SPEC.md](../../docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md) (§8, §10, §15.2, §16, §20.3), [USE_CASE_SPECIFICATIONS.md](../../docs/requirements/USE_CASE_SPECIFICATIONS.md) (`UC-06-01`–`UC-06-05`), [AGENTS.md](../../AGENTS.md) (§4.5, §7, §8).
 
 ---
 

@@ -42,4 +42,4 @@ All ten screens were visually inspected. The final structural check found no chi
 
 This first pass does not include a live debate screen, transcript/report screens (FG-05–10), admin views, room-creation modal, recovery flows, confirmation dialogs, or a clickable prototype. Input and button variants provide a starting point for detailed state design; their presence is not proof that those flows are implemented. All functional-group mappings above indicate design intent, not full requirement coverage.
 
-The [Figma state ledger](figma-state.json) records exact node IDs and validation evidence for subsequent editing. Application source code was not changed. No commit or push was made.
+The [Figma state ledger](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/design/initial/figma-state.json) records exact node IDs and validation evidence for subsequent editing. Application source code was not changed. No commit or push was made.

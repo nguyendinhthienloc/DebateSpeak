@@ -494,7 +494,7 @@ Learner A                API                  LiveKit               Learner B
 
 ~~Timed-turn mode only displays whose turn it is and the countdown; it does not mute the other speaker, so no hard audio control logic is required.~~
 
-*Changed 2026-11-29 (built in the web app; see `docs/superpowers/specs/2026-11-29-debate-controls-design.md` and `docs/pa4/Changes.md` §5):* in Opening, Rebuttal and Closing the off-turn voice debater's own browser mutes its published track; cross-talk and free flow mute nobody. This is a soft mute: a modified client can bypass it, so it keeps the format but is not a security control. The off-turn debater may speak through an accepted Point of information (FR-62). No server-side audio control is added.
+*Changed 2026-11-29 (built in the web app; see `docs/superpowers/specs/2026-11-29-debate-controls-design.md` and `docs/requirements/USE_CASE_CHANGES.md` §5):* in Opening, Rebuttal and Closing the off-turn voice debater's own browser mutes its published track; cross-talk and free flow mute nobody. This is a soft mute: a modified client can bypass it, so it keeps the format but is not a security control. The off-turn debater may speak through an accepted Point of information (FR-62). No server-side audio control is added.
 
 ### 6.5 Edge Cases
 
@@ -1309,9 +1309,9 @@ The room service must lock/reload the room, derive context from authenticated se
 ### 20.2 SCRUM-36 and SCRUM-37: design coverage
 Performed: Trần Lê Anh Tuấn (24125107). Reviewed: Tài (24125078) for SCRUM-36 and Lộc (24125093) for SCRUM-37, pending. Edited: Trần Lê Anh Tuấn (24125107).
 
-`docs/pa3/use_cases.json` is the shared actor/use-case/FR inventory; `USE_CASE_MODEL.md` contains the overview and ten functional-group diagrams. `USE_CASE_SPECIFICATIONS.md` details each inventoried use case with preconditions, triggers, main/alternative/error flows, postconditions and a linked prototype screenshot. Map FR-01 through FR-60, explicitly separating PA3 scope, future MVP, Should, stretch and post-MVP designs. Teacher class management remains outside this design. Use Mermaid flowcharts with a documented UML-style convention; include and extend relationships describe behavior, not chronological navigation.
+`use_cases.json` (PA3, now in the Git history) is the shared actor/use-case/FR inventory; `USE_CASE_MODEL.md` contains the overview and ten functional-group diagrams. `USE_CASE_SPECIFICATIONS.md` details each inventoried use case with preconditions, triggers, main/alternative/error flows, postconditions and a linked prototype screenshot. Map FR-01 through FR-60, explicitly separating PA3 scope, future MVP, Should, stretch and post-MVP designs. Teacher class management remains outside this design. Use Mermaid flowcharts with a documented UML-style convention; include and extend relationships describe behavior, not chronological navigation.
 
-The Part D prototype screenshots in `docs/pa3/screenshots/` are a review artifact with fictional data. It uses no microphone, network service, persistence or real credentials. It must show consent and mic readiness separately, blocked start, recovery/error states, transcript speaker attribution, quote-based feedback, evidence uncertainty, partial reports, protected admin/evaluator contexts and destructive confirmations. One screen and PNG per use case are traced by stable UC IDs. Screens for future features are explicitly labelled design only. Prototype artifacts do not constitute deployed product increments.
+The Part D prototype screenshots in `docs/requirements/screenshots/` are a review artifact with fictional data. It uses no microphone, network service, persistence or real credentials. It must show consent and mic readiness separately, blocked start, recovery/error states, transcript speaker attribution, quote-based feedback, evidence uncertainty, partial reports, protected admin/evaluator contexts and destructive confirmations. One screen and PNG per use case are traced by stable UC IDs. Screens for future features are explicitly labelled design only. Prototype artifacts do not constitute deployed product increments.
 
 ### 20.3 SCRUM-47: adapter contract and evidence validation
 Performed: Trần Lê Anh Tuấn (24125107). Reviewed: human reviewer pending assignment. Edited: Trần Lê Anh Tuấn (24125107).
@@ -1328,6 +1328,7 @@ Implement the async `STTAdapter` and `STTStream` protocols and validated `STTEve
 The local spike provides `read_wav_pcm16`, `LocalMockSTTStream`, `LocalMockSTTAdapter`, and `transcribe_wav_file` to verify end-to-end PCM16 audio streaming using Python's standard `wave` library. The sample WAV fixture (`tests/fixtures/sample_debate.wav`) streams 100ms PCM16 chunks through the adapter, verifies partial and final event emission, clean stream termination, and accurate word-level attribution without external API keys or cloud dependencies.
 
 ---
+
 ## 21. SCRUM-49 — account UI refinement (2026-11-14)
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending. Edited: Trần Lê Anh Tuấn (24125107).
 
@@ -1565,3 +1566,5 @@ The PA5 integration test uses the browser through the web proxy and two verified
 The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
 
 During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.
+
+During an STT interruption, retain only the newest audio within the reconnect buffer and preserve its original timestamps. Verify this with a controlled outage that outlasts the buffer, independent of the host scheduler's timer resolution.

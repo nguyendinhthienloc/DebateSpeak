@@ -1,9 +1,11 @@
 # SCRUM-82 — Backend API and privacy checks
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), original record | Edited by: Codex, formatting only*
 
 Backend owner Nguyễn Hồng Tấn Tài (24125078), Backend & Real-Time Media Lead.
 Reviewed by Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead.
 
 ## Automated execution log
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), original record | Edited by: Codex, formatting only*
 
 On 2026-12-23 local time, run from the repository root with the project Python environment, Java, Maven wrapper and Docker available. Free ports 7880 to 7882 before the run.
 
@@ -35,5 +37,6 @@ The runner starts ephemeral PostgreSQL and LiveKit. AccessControlTests uses Spri
 | API18 | 2026-12-23 | Run the local RTC round trip. Require audio delivery and persisted final segments. | Pass | Python RTC process exited successfully with local test speech recognition. |
 
 ## Defects and limits
+*Performed by: Nguyễn Hồng Tấn Tài (24125078) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), original record | Edited by: Codex, formatting only*
 
 Corrected timer history using the scheduled end instant. The first Docker attempt failed because the engine was stopped. The final isolated run passed. The tests verify the moderation state transition. LiveKit Cloud disconnection, SMTP delivery and real provider judgments still need the credentialed web check in the root README. Voice capture can miss late final segments after the room closes. No manual reviewer sign-off is claimed.

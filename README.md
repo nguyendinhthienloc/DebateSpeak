@@ -66,7 +66,7 @@ graph LR
 | **Backend API** | Java 17, Spring Boot 4, Spring Data JPA (AI workers stay in Python) | REST endpoints, JWT auth, room lifecycle state machine |
 | **Data & Cache** | PostgreSQL 16, Redis 7 (ARQ task queue) | Saved data (PostgreSQL) and the job queue of the analysis workers (Redis) |
 | **Real-Time Audio** | LiveKit Cloud SFU, LiveKit Client SDK | Low-latency WebRTC audio streaming, per-speaker track routing |
-| **Speech Pipeline** | RMS or Silero VAD, Deepgram streaming, optional local Whisper fallback | Voice segmentation, word-level timestamps, pause detection |
+| **Speech Pipeline** | RMS or Silero VAD, Deepgram streaming, optional local Whisper fallback | Voice segmentation, word-level timestamps |
 | **AI Intelligence** | LLM Adapter Protocol, Search Adapter Protocol | Multi-agent analysis, grounding validation, factual verification |
 | **Infrastructure** | Docker Compose, nginx | Reproducible multi-service deployment. Microphones need HTTPS on every address except `localhost`: it comes from outside, for example Tailscale Funnel. A Caddy TLS proxy is planned |
 
@@ -78,10 +78,11 @@ Comprehensive design, roadmap, and implementation documents are organized within
 
 - 🏛️ **[Software Architecture Specification](docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md):** Complete SRS, system invariants, database schema, API contracts, and security models.
 - 🗺️ **[Development Roadmap](docs/ROADMAP.md):** 5-sprint incremental delivery milestones and build plan.
-- 📋 **[Engineering Task Breakdown (TASKS.md)](docs/management/SPRINT_TASKS.md):** Multi-sprint work breakdown structure and subsystem assignments.
+- 📋 **[Engineering Task Breakdown](docs/management/SPRINT_TASKS.md):** Multi-sprint work breakdown structure and subsystem assignments.
 - 🧪 **[Quality Assurance & Testing Plan](docs/testing/TESTING_PLAN.md):** Unit, integration, audio chaos, and golden-set LLM evaluation protocols.
 - 🤝 **[Team Collaboration Contract](docs/management/TEAM_CONTRACT.md):** Team commitments, communication protocols, and meeting cadences.
 - 🎓 **[Course & Sprint Deliverables](docs/assignments/):** Specific course project documentation. PDFs are converted from Markdown with [`report/pdf/build.py`](report/pdf/README.md).
+- 🗄️ **PA2 to PA4 folders:** removed after the PA5 submission. They stay in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs). The current use cases are in `docs/requirements/` and the C4 and deployment diagrams in `docs/architecture/`.
 
 ---
 
@@ -146,13 +147,11 @@ docker compose --profile full up -d --build
 
 With `STT_PROVIDER` empty the worker serves health only. For transcription, configure the [worker prerequisites](workers/transcription/README.md) and a matching LiveKit project. The Spring API and worker require the same private `INTERNAL_WORKER_SECRET`. Use matching LiveKit Cloud settings on both services for live rooms. For isolated testing see [the speech integration guide](docs/pa5/khoa/AUDIO_INTEGRATION.md). A ready health probe does not confirm caption delivery.
 
-### PA5 web test with private analysis
+### Full stack with AI analysis
 
 Run these commands from a clean clone in PowerShell with Docker Desktop running.
 
 ```powershell
-git fetch origin
-git switch pa5
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 

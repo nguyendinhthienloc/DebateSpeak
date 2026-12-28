@@ -6,9 +6,9 @@ Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Re
 Prepared: 2026-10-27. Status: merged into `pa2` (PR #8); implementation is scheduled for
 Sprint 3 (PA3). Branch: `feature/G1-spec-build1`, based on `pa2` at
 `dcb92aff046e4ce1a2ef5cca3c9d69d2585f8a4f`. Target: `pa2`.
-> **Note on "checklist" references.** Mentions of "the checklist" below (G1.3, F-7, decision 5, G1.6) mean the original PA2 checklist, which was replaced by the simplified [CHECKLIST.md](../pa2/CHECKLIST.md) on 2026-10-27.
+> **Note on "checklist" references.** Mentions of "the checklist" below (G1.3, F-7, decision 5, G1.6) mean the original PA2 checklist, which was replaced by the simplified [CHECKLIST.md](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa2/CHECKLIST.md) on 2026-10-27.
 
-Authority: [CHECKLIST.md](../pa2/CHECKLIST.md), TODO.md (since removed),
+Authority: [CHECKLIST.md](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa2/CHECKLIST.md), TODO.md (since removed),
 [architecture](../architecture/SOFTWARE_ARCHITECTURE_SPEC.md) and
 [proposal](../requirements/PROJECT_PROPOSAL.md). This document implements the written
 G1 requirements; it does not implement the application or close the gate.

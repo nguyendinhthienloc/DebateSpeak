@@ -92,7 +92,7 @@ appear when the clock starts, and a denial there cannot be fixed from the gear.
 - `docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md` READY→LIVE guard (line 444) and line 1325 (owner to confirm).
 - `specs/007-fg04-audio/spec.md` US4 (Khoa).
 - `DESIGN.md` Room stage: audio settings panel and slider (owner to confirm).
-- `docs/pa4/Changes.md` new row (Tuấn; drafted for him), PDF rebuilt by him.
+- `docs/requirements/USE_CASE_CHANGES.md` new row (Tuấn; drafted for him), PDF rebuilt by him.
 
 ## Left to the builder
 

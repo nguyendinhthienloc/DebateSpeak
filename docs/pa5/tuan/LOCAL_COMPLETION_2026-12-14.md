@@ -6,7 +6,7 @@
 
 The author-owned implementation, source refinements and real-provider execution below are complete locally. This update has not been committed, pushed, or published to PR #117; the user explicitly requires approval before a PR update. The working tree is based on `f3ddfe7`. Latest fetched `pa5` is `3625229`; its public Spring/frontend source matches this checkout. No human approval, Jira Done transition, merge, or final team acceptance is asserted.
 
-This report supersedes the earlier blocked-provider status in [the first campaign report](LIVE_PROVIDER_2026-12-14.md). Historical receipts remain intact.
+This report supersedes the earlier blocked-provider status in [the first campaign report](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/LIVE_PROVIDER_2026-12-14.md). Historical receipts remain intact.
 
 ## Defects resolved
 
