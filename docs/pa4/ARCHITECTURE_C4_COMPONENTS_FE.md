@@ -2,7 +2,7 @@
 
 ## PA5 update — Web components
 
-Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22, updated 2026-12-28
 
 Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
 
@@ -19,9 +19,10 @@ flowchart TB
   room --> wrap["WrapUp.tsx"]
   app --> history["DebateHistory.tsx"]
   history --> hook["useDebates.ts"]
-  api --> spring["Spring room routes"]
-  hook -.->|History response| pending["Pending public APIs"]
-  wrap -.->|Transcript and feedback| pending
+  api --> spring["Spring API routes"]
+  hook -->|History| api
+  wrap -->|Links| pages["Transcript and report pages"]
+  pages -->|Transcript and feedback| api
 ```
 
 ## PA4 submission baseline

@@ -15,7 +15,7 @@ Jira: SCRUM-85. Severity and status rules: [TEST_PLAN.md §7](TEST_PLAN.md#7-def
 | BUG-04 | The end-debate choices overflow a 320 × 700 screen | Low | Verified | Automated check `web/tests/room-extend.spec.ts` | CI on `pa5`, 2026-12-19 | Merge `e5fbb0b` |
 | BUG-05 | The API creates an admin account with a password written in the source code | Critical | Verified on fresh database | Seed check | Lộc, 2026-12-24 | [339b219](https://github.com/nguyendinhthienloc/DebateSpeak/commit/339b219) |
 | BUG-06 | Outage test depends on host timer resolution | Low | Verified | Worker outage regression | Codex, 2026-12-28 | Controlled stream retry |
-| BUG-07 | Evidence includes an unavailable citation | Medium | Open | TC-08-01-11 | Codex, 2026-12-28 | External source limitation |
+| BUG-07 | Evidence includes an unavailable citation | Medium | Open | TC-08-01-11, TC-08-01-T02 | Codex, 2026-12-28 | External source limitation |
 
 ## Bug details
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
@@ -74,7 +74,7 @@ Jira: SCRUM-85. Severity and status rules: [TEST_PLAN.md §7](TEST_PLAN.md#7-def
 - Fix and retest: commit `339b219` requires a configured seed password. On 2026-12-28 Codex started the Spring API at `3fc0f87` with a temporary learner password and an empty admin seed setting on a fresh PostgreSQL 16 database. The users table contained zero entries for the built-in admin after startup. Existing databases still require a separate check for previously seeded accounts.
 
 ### BUG-06 — The long-outage test used elapsed time to estimate lost frames
-*Performed by: Codex for Nguyễn Anh Khoa (24125058) | Reviewed by: pending | Edited by: Codex*
+*Performed by: Codex for Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Codex*
 
 - Severity and status: Low, verified on 2026-12-28. Affected file: `tests/unit/test_transcription_worker.py`.
 - Reproduction: run `test_a_long_outage_keeps_only_the_newest_sound` on Windows at `3fc0f87`. The fake microphone sleeps for 1 ms between frames and the adapter retries after 50 ms.
@@ -83,9 +83,9 @@ Jira: SCRUM-85. Severity and status rules: [TEST_PLAN.md §7](TEST_PLAN.md#7-def
 - Retest: the targeted test passed and the full Python run passed with two skips. This simulated check does not establish live reconnect behavior.
 
 ### BUG-07 — A source returned by search is no longer available
-*Performed by: Codex for Nguyễn Anh Khoa (24125058) | Reviewed by: pending | Edited by: Codex*
+*Performed by: Codex for Nguyễn Anh Khoa (24125058) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Codex*
 
-- Severity and status: Medium, open. Test case TC-08-01-11. The user can inspect other sources, but cannot independently verify every citation.
+- Severity and status: Medium, open. Test cases TC-08-01-11 and TC-08-01-T02 (the same oreateai.com page was in its sources). The user can inspect other sources, but cannot independently verify every citation.
 - Reproduction: on 28 December 2026 at `3fc0f87`, run the water boiling point and Great Wall claims from TC-08-01-01 and 02 through the production DeepSeek adapter and Tavily. Request each returned URL with redirects enabled and compare the snippet with the page text. Search rankings can change, so the [original seven URLs and outcomes](TC-08-01-11.json) are preserved.
 - Expected: both verdicts match the case definitions and all cited pages open with supporting text.
 - Actual: both verdicts matched. Four requests returned HTTP 200, two encountered connection errors and the oreateai.com page returned HTTP 410. Only one successful response contained the full normalized snippet. Formatting or dynamically rendered text could explain the other mismatches. HTTP 410 alone fails the case.

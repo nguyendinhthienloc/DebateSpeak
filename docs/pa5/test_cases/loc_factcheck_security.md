@@ -57,7 +57,7 @@ TC-SEC-01 to 06 are automated in `api/authify/src/test/java/org/debatespeak/auth
 |---|---|---|---|---|---|
 | TC-08-01-01 … 10 | 2026-12-04 | Lộc | Pass | All 10 pass in `tests/unit/test_fact_check.py` with the fake providers, on PR #94 (`feature/SCRUM-77-fact-check-pipeline`); rerun on the final build before the freeze | — |
 | TC-08-01-11 | 2026-12-28 | Codex for Khoa | Fail | DeepSeek and Tavily returned Supported and Contradicted respectively. One of seven links returned HTTP 410 and two connections failed. | BUG-07 |
-| TC-08-01-12 | — | Lộc | Not run | The report page is merged, but a report with claims needs real provider keys. With the offline stub the evidence section is unavailable by design | — |
+| TC-08-01-12 | 2026-12-26 | Triết, for Lộc | Pass | Report of a real voice debate (room `27d6a4f1`): 8 checked claims with exact quotes, 30 linked sources and 3 Contested badges | — |
 | TC-08-01-01 … 10 (rerun) | 2026-12-24 | CI | Pass | All pass on `pa5` at `ea2e66d`, [run 51509825383](https://github.com/nguyendinhthienloc/DebateSpeak/actions/runs/51509825383) | — |
 | TC-SEC-01 | 2026-12-04 | Lộc | Pass | 403, body has no room details | — |
 | TC-SEC-02 | 2026-12-04 | Lộc | Pass | 403, no token in the body | — |

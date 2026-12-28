@@ -2,7 +2,7 @@
 
 ## PA5 update — System context
 
-Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22
+Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22, updated 2026-12-28
 
 Solid lines show implemented interfaces, including adapters exercised with test data. Dotted lines require integration. See the [implementation map](../pa5/khoa/IMPLEMENTATION_MAP.md) for live acceptance limits.
 
@@ -12,7 +12,7 @@ flowchart TB
   admin["Administrator"] -->|Manage accounts| system
   system -->|Issue scoped access| media["LiveKit"]
   learners <-->|Separate voice tracks| media
-  media -.->|Authorized microphone jobs| system
+  media -->|Authorized microphone jobs| system
   system -->|Configured transcription adapter| stt["Speech provider"]
   system -->|Private analysis worker| ai["Language model and search providers"]
 ```

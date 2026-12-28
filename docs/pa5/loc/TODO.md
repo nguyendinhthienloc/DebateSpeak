@@ -5,14 +5,14 @@ Sprint 5 (PA5). Branch from `pa5`, PR into `pa5`. Only the owner edits this file
 | Task | Jira | Status |
 |---|---|---|
 | Sprint 5 setup, CI/CD overhaul, Docker full profile | SCRUM-69 | Done (PR #89, #92) |
-| FG-08 fact-checking pipeline (search, evidence, skeptic) | SCRUM-77 | Done (PR #94). TC-08-01-11 with real keys not run |
+| FG-08 fact-checking pipeline (search, evidence, skeptic) | SCRUM-77 | Done (PR #94). TC-08-01-11 fails with real keys (BUG-07) |
 | Test plan and fact-check / security test cases | SCRUM-80 | Done (PR #90, #96) |
-| Test execution matrix and linked bug reports | SCRUM-85 | In Review (PR #122) |
-| Final reflective report | SCRUM-87 | In Progress: waiting for three members' reflections |
-| Weekly report, meetings, Jira screenshots | SCRUM-89 | In Review (PR #122) |
+| Test execution matrix and linked bug reports | SCRUM-85 | Done (PR #122) |
+| Final reflective report | SCRUM-87 | Done |
+| Weekly report, meetings, Jira screenshots | SCRUM-89 | Done (PR #122) |
 | BUG-01: ready/unready returns 409 instead of 403 to non-participant | SCRUM-99 | Done (PR #114) |
-| Review Tuấn's five real-provider cases | SCRUM-84 | To Do |
-| Final freeze, PDFs, git log, package PA5-Group02.zip | SCRUM-91 | To Do |
+| Review Tuấn's five real-provider cases | SCRUM-84 | Done (judged by Triết for Lộc) |
+| Final freeze, PDFs, git log, package PA5-Group02.zip | SCRUM-91 | In Review |
 
 ## Reflection
 

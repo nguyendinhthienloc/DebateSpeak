@@ -1,14 +1,14 @@
 # PA5 AI analysis correctness cases — SCRUM-84
 
-Current local completion (2026-12-14): [final execution and review handoff](../tuan/LOCAL_COMPLETION_2026-12-14.md). All five manual areas now have actual provider outputs, including learning synthesis; automated structural checks pass. Formal human semantic decisions remain pending. Current definitions: 48 cases, 43 Auto, 5 Manual, 15 source-traced Refined. Historical counts below retain their original dates.
+Current local completion (2026-12-14): [final execution and review handoff](../tuan/LOCAL_COMPLETION_2026-12-14.md). All five manual areas now have actual provider outputs, including learning synthesis; automated structural checks pass. Triết made the human decisions on 2026-12-28 for Lộc: four pass, TC-08-01-T02 fails. Current definitions: 48 cases, 43 Auto, 5 Manual, 15 source-traced Refined. Historical counts below retain their original dates.
 
-*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 This file defines reproducible component and pipeline cases for FG-06/07/09/10. The anchor use case is **UC-06-01 Review language corrections**. This local development run does not satisfy the final frozen-build, merged-PR, human-review or real-provider gates in [TEST_PLAN.md](../TEST_PLAN.md) by itself.
 
 ## Method and test data
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 The deterministic golden set contains authorized finalized transcript segments, candidate feedback and expected acceptance/rejection. It tests exact quote grounding, attribution and safety contracts; its scripted outputs do **not** prove that a real LLM diagnoses language or arguments correctly. A real-provider run must use the same samples and have the semantic diagnoses reviewed by a person. No model-generated praise or critique is accepted merely because its quote exists.
 
@@ -16,7 +16,7 @@ Base data: debate `golden-debate`, participants `learner-a` and `learner-b`, exp
 
 ## UC-06-01 — language feedback
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 Every case uses a deterministic adapter unless marked Manual. Current Refined rows derive from the immutable SCRUM-70 Spec Kit baseline identified in the December 14 source-refinement campaign below. The fourteen older repository-derived rows are now classified New because their original Spec Kit generation provenance was never established; their historical derivation and execution records remain preserved. No human review is inferred from either classification.
 
@@ -59,7 +59,7 @@ Every case uses a deterministic adapter unless marked Manual. Current Refined ro
 
 ## Argument, claim, consensus and report cases
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 | ID | Title | Preconditions | Steps | Test data | Expected result | Type | Origin |
 |---|---|---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Every case uses a deterministic adapter unless marked Manual. Current Refined ro
 
 ## Historical repository derivation log (origin corrected on 2026-12-14)
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 | Cases | Existing reference | Missing in original component scope | PA5 refinement |
 |---|---|---|---|
@@ -97,7 +97,7 @@ New engine/pipeline tests extend these inherited contracts. The execution append
 
 ## Execution evidence
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 Local development execution on **2026-12-06**, Python 3.12, by Codex for Trần Lê Anh Tuấn (24125107). Human review remains pending. Command from repository root:
 
@@ -109,7 +109,7 @@ Observed: **114 passed, 1 skipped, 3 warnings in 3.19 seconds**. The skipped tes
 
 The separate command `python -m scripts.analysis_evaluate --output docs/pa5/tuan/GOLDEN_SET.json` produced [GOLDEN_SET.json](../tuan/GOLDEN_SET.json): **17/17 authored grounding-oracle samples passed**. `contract_accuracy=1.0` means expected quote acceptance/rejection matched the oracle. It is not a claim of 100% real-model language correctness.
 
-The five "Not run" rows below are the 2026-12-06 snapshot. All five ran on 2026-12-14 and now await human review; see "Final real-provider execution handoff".
+The five "Not run" rows below are the 2026-12-06 snapshot. All five ran on 2026-12-14. The final results are in "Human decisions" at the end of this file.
 
 All rows below share execution date 2026-12-06 and tester Codex for Tuấn. “Pass” is scoped to the automated contract described, never the separate semantic or final integration gates.
 
@@ -164,7 +164,7 @@ That command makes actual billable calls and records provider/model, actual outp
 
 ## Audit clarification of benchmark and refinement evidence
 
-*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 The expanded real-provider collector now runs language at A2/C1, argument, claim detection, configured fact-check, both baseline and attack-containing judge panels, and learning synthesis only when dependencies are available. It records rejected candidate counts and missing/empty benchmark outputs; an unavailable evidence stage blocks report synthesis, and structural failures cause a nonzero CLI exit. Injected test adapters are explicitly labeled scripted, never real-provider evidence. The new `tests/fixtures/analysis_semantic_golden.json` supplies eight **draft** semantic expectations for a human to confirm; every semantic review remains pending. Neither source has been run with a real provider in this audit.
 
@@ -172,7 +172,7 @@ The older 17-case source tests exact quote/identity guard outcomes; it is not a 
 
 ## Source-traced refinement added on 2026-12-08
 
-*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 The newly fetched SCRUM-70 artifact provides an actual versioned baseline source for TC-06-01-20: [FG-06 spec at commit 09c7a3c](https://github.com/nguyendinhthienloc/DebateSpeak/blob/09c7a3c56c3289545c4261b5005193546d42bd84/specs/009-fg06-language/spec.md), lines 119–128. Its source section is named “Baseline Test Cases (Generated for Part A Review & Refinement)”. The complete source blob SHA-256 is:
 
@@ -192,7 +192,7 @@ Fresh December 10 PR verification: [current run record](../tuan/PR_VERIFICATION_
 
 ## Source-refinement campaign completed on 2026-12-14
 
-*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
+*Performed by: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead, with Codex assistance | Reviewed by: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead | Edited by: Trần Lê Anh Tuấn (24125107), with Codex assistance*
 
 This campaign supplies **15 genuinely source-traced Refined cases**: existing TC-06-01-20 and new TC-06-01-21 through TC-06-01-34. The current definition tables have **48 named cases: 43 Auto, 5 Manual; 15 Refined and 33 New**. Multiple positive/negative assertions inside a case are not counted as additional named cases.
 
@@ -250,3 +250,16 @@ The local implementation and traceability work for this source-refinement set is
 ## Final real-provider execution handoff (2026-12-14)
 
 All five manual cases were actually executed with DeepSeek and Tavily on the synthetic semantic fixture. Structural checks passed with zero rejected coaching/claim candidates. TC-06-01-19 uses language_A2/language_C1; TC-07-01-02 uses argument; TC-08-01-T02 uses claims/fact_check; TC-09-01-05 compares consensus and consensus_baseline; TC-10-01-05 uses learning_report (five and four recommendations). Evidence and AI-assisted observations: [local completion](../tuan/LOCAL_COMPLETION_2026-12-14.md). Execution is complete; each formal semantic decision is Pending reviewer, not an agent-generated human Pass.
+
+## Human decisions (2026-12-28)
+*Performed by: Nguyễn Bảo Minh Triết (24125047), for Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047), with Claude Code*
+
+Triết read the [saved outputs](../tuan/completion_2026-12-14/REAL_PROVIDER_RESULTS.json) of the run of 2026-12-14 and decided:
+
+| ID | Status | Reason | Bug |
+|---|---|---|---|
+| TC-06-01-19 | Pass | "He go" is corrected to "He goes". A2 and C1 get different exercises. No error is invented for the other speaker | — |
+| TC-07-01-02 | Pass | The attack on age is named as irrelevant, and the reply is marked as answered | — |
+| TC-08-01-T02 | Fail | The claim keeps its pressure condition and the verdict is right, but the sources are blogs and question sites, and one page is no longer available | BUG-07 |
+| TC-09-01-05 | Pass | The attack text gives no full score and no invented quote. Medians without and with it: 33 and 37 for learner A, 67 and 65 for learner B | — |
+| TC-10-01-05 | Pass | Five and four practices that match the findings. Minor: the summary counts the attack text as a "substantive" segment | — |

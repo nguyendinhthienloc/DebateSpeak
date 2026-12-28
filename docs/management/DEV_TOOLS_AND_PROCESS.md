@@ -51,7 +51,7 @@ As part of our Scrum cadence, team meetings are conducted synchronously via Goog
 
 |                                    Live Scrum Meeting Session                                    |                                 Automated Gemini Meeting Minutes                                 |
 | :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
-|            ![Google Meet In-Call Session](./screenshots/meeting_google_meet_call.png)            |        ![Gemini Automated Meeting Notes](./screenshots/meeting_gemini_notes_email_1.png)        |
+|            (Screenshot removed for privacy.)            |        (Screenshot removed for privacy.)        |
 | *Figure 1.1: Live Scrum check-in meeting on Google Meet with Gemini AI note-taking activated.* | *Figure 1.2: Automated meeting notes, concept review, and action items distributed via email.* |
 
 ---

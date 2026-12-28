@@ -128,15 +128,18 @@ graph LR
   3. **Live "Summary so far":** In-call catch-up synthesis allowing participants to read what transpired before they joined.
 
 #### Screen 2: Pre-Call Entry & Audio Device Configuration
-![Google Meet Pre-Call Entry](../management/screenshots/meeting_google_meet_join.png)
+(Screenshot removed for privacy.)
+
 *Figure 4.2: Google Meet Pre-Call Portal — Audio device check and microphone readiness with Gemini background intelligence enabled.*
 
 #### Screen 3: In-Call Orchestration & Live Background Audio Capture
-![Google Meet In-Call Session](../management/screenshots/meeting_google_meet_call.png)
+(Screenshot removed for privacy.)
+
 *Figure 4.3: Google Meet In-Call Session — Unobtrusive live background speech capture and speaker attribution without interrupting conversational flow.*
 
 #### Screen 4: Asynchronous Post-Call Structured Artifacts & Actionable Minutes
-![Gemini Automated Meeting Notes](../management/screenshots/meeting_gemini_notes_email_1.png)
+(Screenshot removed for privacy.)
+
 *Figure 4.4: Automated Gemini Notes & Synthesis — Asynchronous extraction of discussion threads, key decisions, and actionable follow-ups distributed post-call via email.*
 
 - **Key Relevance to DebateSpeak:**

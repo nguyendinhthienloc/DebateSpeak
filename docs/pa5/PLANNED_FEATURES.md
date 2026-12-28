@@ -1,15 +1,17 @@
 # PA5 — Planned features
 
-*Performed by: to be recorded | Reviewed by: pending | Edited by: to be recorded*
+*Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: pending | Edited by: Nguyễn Bảo Minh Triết (24125047), Nguyễn Hồng Tấn Tài (24125078)*
+
+**Update, 28 December 2026.** The web app for features 1 to 3 is merged into `pa5` (PR #124), and so is the Java backend (PR #118). The speaking measurements (N3) and the server side of the debate rating (N6) are not built. The text below describes 24 December, except the status table.
 
 Date: 2026-12-24. Status: **the web app and mock for features 1 to 3 are on `feature/SCRUM-xx-appearance` and are not merged. The Java backend implementations for report persistence, free-flow extension and live audience are in `api/authify`; they are not released until reviewed and merged.** N1, N2, N4, N5, N7 and N8 are Tài's implemented server scope. N3 remains Python-worker work for Khoa/Tuấn. N6 remains blocked on the judge check below. The isolated migration test passes on PostgreSQL 18.6; verify PostgreSQL 16 and configured LiveKit before release. The original `pa5` baseline was checked at `ea2e66d` by reading the code and running a typed and voice debate on the full Docker stack, without AI keys.
 
 | # | Feature | Status | Who it involves |
 |---|---|---|---|
-| 1 | Colour choice and light/dark mode | Built on a branch, not merged | Frontend |
-| 2 | Debate rating (FR-66) | Web app and mock built; server work blocked on judge stability check | Tài, Tuấn, frontend |
-| 3 | Live audience (FR-60) | Web app/mock and Java server implementation built; local Twirp contract/retry tests pass; review, merge and configured LiveKit validation remain | Tài, frontend |
-| 4 | Report and API fixes | Java N1/N2/N4/N5/N7/N8 implemented; Python N3 remains; N6 is gated | Tài, Khoa, Tuấn |
+| 1 | Colour choice and light/dark mode | Built and merged (PR #124) | Frontend |
+| 2 | Debate rating (FR-66) | Web app and mock merged; server work not built, blocked on judge stability check | Tài, Tuấn, frontend |
+| 3 | Live audience (FR-60) | Web app and Java server merged; validation with LiveKit Cloud remains | Tài, frontend |
+| 4 | Report and API fixes | Java N1/N2/N4/N5/N7/N8 merged; N3 and N6 not built | Tài, Khoa, Tuấn |
 
 ## 1. Colour choice and light/dark mode
 
@@ -63,8 +65,8 @@ Examples with the same score of 62:
 |---|---|---|---|
 | 1000 | 1400 | 46 | +16 |
 | 1000 | 1000 | 50 | +12 |
-| 1400 | 1400 | 70 | −8 |
-| 1400 | 1000 | 74 | −12 |
+| 1400 | 1400 | 70 | -8 |
+| 1400 | 1000 | 74 | -12 |
 
 A higher rating needs a better score to keep rising, and a stronger partner makes it easier to gain. All of these numbers are starting guesses to tune on real debates.
 

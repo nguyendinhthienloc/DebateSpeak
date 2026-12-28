@@ -1,6 +1,6 @@
 # AI Usage Report — PA5 — Nguyễn Đình Thiên Lộc
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Role: DevOps & QA / Fact-Checking Lead
 
@@ -9,7 +9,7 @@ Role: DevOps & QA / Fact-Checking Lead
      Tuấn merges the five files into docs/pa5/AI_USAGE_REPORT.md (SCRUM-88). -->
 
 ## 1. Usage log
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 ### How I set up and coordinated AI
 
@@ -48,7 +48,7 @@ One row per task.
 | 2026-12-24 | Claude Code (Claude Opus 5.6), graphify | SCRUM-85, 87, 88, 89: PR #122 | Checked `pa5`, ran the app locally, ran TC-SEC-03 and 07, deleted merged branches, updated the reports, and drafted the sprint review, my reflection and this file | Gave the meeting facts, chose which branches to delete, and asked for this file to show the tools and coordination more clearly | CI results and API answers are linked in the test report |
 
 ## 2. Key prompts
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 My prompts were in Vietnamese or English. They are translated, shortened or paraphrased here. The second column gives the context behind each one.
 
@@ -60,13 +60,13 @@ My prompts were in Vietnamese or English. They are translated, shortened or para
 | "How can we prove every commit and Jira task? Statistics would be even better." | The contribution sheet needs evidence, not only numbers | An evidence sheet with links to commits, PRs and Jira | Edited: I had the numbers and format corrected several times |
 
 ## 3. Spec Kit
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - Artifacts I worked on (`specs/...`): `specs/008-fg08-fact-check/` in PR #93 (closed, not in `pa5`). The final FG-08 spec, `specs/011-fg08-factcheck/`, is by Tuấn and follows my contract in `workers/analysis/fact_check/README.md`.
 - What AI generated and what I corrected: the generated room spec listed `POST /rooms/{id}/ready`, but the code uses `PUT` and `DELETE`. The audio spec listed `GET /rooms/{id}/audio-status`, which does not exist. Both are in the refinement log of `test_cases/loc_factcheck_security.md`.
 
 ## 4. Mistakes and limits
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - Where AI was wrong, and how it was found:
   - It built FG-08 as a Spring Boot service with its own page before checking Jira. Jira gave the page to Triết and claim detection to Tuấn. I closed PR #93. Since then the agent reads the sprint in Jira first.
@@ -76,7 +76,7 @@ My prompts were in Vietnamese or English. They are translated, shortened or para
 - What I did without AI, and why: I set the contribution percentages, gave the facts of our meetings and arranged Codex access for Khoa. These depend on knowing the team, which an AI tool cannot check.
 
 ## 5. Confirmation
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - [x] I reviewed all AI output listed here and can explain it.
 - [x] This report is complete and accurate.

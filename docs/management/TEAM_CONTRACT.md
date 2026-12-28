@@ -31,7 +31,7 @@ In accordance with course guidelines, **all 5 team members act as full-stack eng
 
 - **Primary Communication Channels:**
   - **Facebook Messenger:** Primary daily communication channel (team group chat for daily coordination, instant messaging, announcements, urgent blocker alerts, and poll-based meeting scheduling).
-  - **Google Meet:** Synchronous online team meetings, sprint ceremonies, and live pair-programming sessions ([Meeting Portal Evidence](./screenshots/meeting_google_meet_join.png)).
+  - **Google Meet:** Synchronous online team meetings, sprint ceremonies, and live pair-programming sessions.
   - **GitHub Discussions / PR Comments:** Formal code reviews, architectural debate, and technical RFCs.
 - **Meeting Cadence & Scheduling:**
   - **Meeting Times:** Specific meeting times and dates are **flexible and to be decided** collaboratively prior to each sprint or milestone based on all 5 members' course schedules and academic availability (polled and confirmed via Messenger).

@@ -1,18 +1,18 @@
 # AI Usage Records — DebateSpeak (PA1 to PA5)
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Jira: SCRUM-88. This file is the full-text companion to the summary in [AI_USAGE_REPORT.md](AI_USAGE_REPORT.md). It puts the existing AI usage records of every sprint in one file. The text of each record is unchanged; only heading levels and relative links were adjusted, and template comments were removed. Each record keeps its own author and review line and describes the project on its own date.
 
 ## 1. PA1
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 No AI usage log was kept for PA1, so this file makes no claim about it.
 
 ## 2. PA2
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Source: `docs/pa2/AI_USAGE_LOG.md`, recovered from the Git history (commit `0d1fd27`). It was removed from the repository in the clean-up of Sprint 3.
 
@@ -24,7 +24,7 @@ Source: `docs/pa2/AI_USAGE_LOG.md`, recovered from the Git history (commit `0d1f
 
 ## 3. PA3
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Sources: `docs/pa3/AI_USAGE_LOG.md` and `docs/pa3/tuan/AI_USAGE.md`.
 
@@ -88,7 +88,7 @@ Browser auth checks intercept HTTP, and screenshot capture blocks API requests. 
 
 ## 4. PA4
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Source: `docs/pa4/AI_USAGE_LOG.md`.
 
@@ -113,18 +113,18 @@ Every member used Codex or Claude this sprint, both for their own tasks and for 
 
 ## 5. PA5
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058), pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Sources: the five member reports, `docs/pa5/<member>/AI_USAGE.md`, as already submitted in the Group02 package.
 
 ### Nguyễn Đình Thiên Lộc (24125093)
 
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 Role: DevOps & QA / Fact-Checking Lead
 
 #### 1. Usage log
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 ##### How I set up and coordinated AI
 
@@ -163,7 +163,7 @@ One row per task.
 | 2026-12-24 | Claude Code (Claude Opus 5.6), graphify | SCRUM-85, 87, 88, 89: PR #122 | Checked `pa5`, ran the app locally, ran TC-SEC-03 and 07, deleted merged branches, updated the reports, and drafted the sprint review, my reflection and this file | Gave the meeting facts, chose which branches to delete, and asked for this file to show the tools and coordination more clearly | CI results and API answers are linked in the test report |
 
 #### 2. Key prompts
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 My prompts were in Vietnamese or English. They are translated, shortened or paraphrased here. The second column gives the context behind each one.
 
@@ -175,13 +175,13 @@ My prompts were in Vietnamese or English. They are translated, shortened or para
 | "How can we prove every commit and Jira task? Statistics would be even better." | The contribution sheet needs evidence, not only numbers | An evidence sheet with links to commits, PRs and Jira | Edited: I had the numbers and format corrected several times |
 
 #### 3. Spec Kit
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - Artifacts I worked on (`specs/...`): `specs/008-fg08-fact-check/` in PR #93 (closed, not in `pa5`). The final FG-08 spec, `specs/011-fg08-factcheck/`, is by Tuấn and follows my contract in `workers/analysis/fact_check/README.md`.
 - What AI generated and what I corrected: the generated room spec listed `POST /rooms/{id}/ready`, but the code uses `PUT` and `DELETE`. The audio spec listed `GET /rooms/{id}/audio-status`, which does not exist. Both are in the refinement log of `test_cases/loc_factcheck_security.md`.
 
 #### 4. Mistakes and limits
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - Where AI was wrong, and how it was found:
   - It built FG-08 as a Spring Boot service with its own page before checking Jira. Jira gave the page to Triết and claim detection to Tuấn. I closed PR #93. Since then the agent reads the sprint in Jira first.
@@ -191,7 +191,7 @@ My prompts were in Vietnamese or English. They are translated, shortened or para
 - What I did without AI, and why: I set the contribution percentages, gave the facts of our meetings and arranged Codex access for Khoa. These depend on knowing the team, which an AI tool cannot check.
 
 #### 5. Confirmation
-*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Anh Khoa (24125058) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - [x] I reviewed all AI output listed here and can explain it.
 - [x] This report is complete and accurate.
