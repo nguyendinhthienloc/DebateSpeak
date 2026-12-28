@@ -15,13 +15,13 @@ Covers six additions requested by the user on 2026-11-29: a speaking indicator, 
 
 ## Conflicts with current documents
 
-These features change decisions that are written down. Each row lists the text that changes. The matching edits are in this branch and listed in `docs/pa4/Changes.md` §5.
+These features change decisions that are written down. Each row lists the text that changes. The matching edits are in this branch and listed in `docs/requirements/USE_CASE_CHANGES.md` §5.
 
 | # | Feature | Current text | Where | Change |
 |---|---|---|---|---|
 | C-1 | Soft turn mute | "Nobody is muted when a turn ends." | room-flow spec (2026-11-19), Debate section | Off-turn voice debaters are muted by their own browser in turn phases |
 | C-2 | Soft turn mute | "Timed turns … (timer UI plus turn markers; no audio enforcement)"; "it does not mute the other speaker" | `SOFTWARE_ARCHITECTURE_SPEC.md` §6.4 | Same; enforcement is client-side only |
-| C-3 | Soft turn mute | "Turn markers guide speaking and never automatically mute anyone." | `docs/pa4/USE_CASE_SPECIFICATIONS.md` §2.2 | Same |
+| C-3 | Soft turn mute | "Turn markers guide speaking and never automatically mute anyone." | `docs/requirements/USE_CASE_SPECIFICATIONS.md` §2.2 | Same |
 | C-4 | Soft turn mute | "it never flashes or auto-mutes a speaker" | UC-03-07 step 3 | It never flashes; it mutes the off-turn speaker in turn phases |
 | C-5 | Speaking indicator | "Nothing shakes and nothing exceeds 320ms, except the two loops" | `DESIGN.md` Motion | A third sanctioned live element, driven by audio, not a timer |
 | C-6 | Concede | Requested as "forfeit" | PRODUCT.md principle 5 ("learning and reflection ahead of winning, rankings"); Vision defers rankings | Renamed **Concede**; no win/loss record anywhere |

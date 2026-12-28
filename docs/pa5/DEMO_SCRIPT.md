@@ -220,7 +220,7 @@ If the new report from step 3 is ready now, open it for a few seconds. It shows 
 
 ### Step 7. How we built it – Khoa, Tuấn, Lộc (2:10)
 
-**Do:** Show the container diagram in `docs/pa4/ARCHITECTURE_C4_CONTAINER.md`.
+**Do:** Show the container diagram in `docs/architecture/ARCHITECTURE_C4_CONTAINER.md`.
 
 **Khoa says (45 seconds):**
 > "The website uses React and TypeScript. The main server uses Java Spring Boot with a PostgreSQL database. LiveKit carries the voice. A Python worker listens to each person and turns speech into text."

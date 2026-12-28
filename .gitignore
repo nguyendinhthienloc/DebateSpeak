@@ -96,7 +96,6 @@ docs/design/PALETTE_EXPLORATION.md
 docs/design/palette-exploration.json
 docs/design/TWO_PAGE_DEMOS.md
 docs/design/two-page-demos.json
-docs/pa2/BUILD1_UX_BRIEF.pdf
 .playwright-mcp/
 # graphify knowledge graph output (local, regenerate with: graphify update .)
 graphify-out/

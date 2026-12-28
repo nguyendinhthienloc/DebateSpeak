@@ -171,5 +171,5 @@
 - Modify: `docs/superpowers/specs/2026-11-19-room-flow-design.md` (line 131 and the corrections table), `docs/superpowers/specs/2026-11-28-live-audio-settings-design.md` (status → built)
 
 - [ ] **Step 1:** Room-flow design: I'm ready unlocks when the box is ticked and the mic is allowed (or Type instead); add a corrections row "Mic test | Must pass before Ready | Must be allowed; the live audio settings are the fallback".
-- [ ] **Step 2:** Draft, in chat, the text for documents owned by others: a `docs/pa4/Changes.md` row for Tuấn; the READY→LIVE guard wording for `SOFTWARE_ARCHITECTURE_SPEC.md` (lines 444, 1325); a US4 note for Khoa's `specs/007-fg04-audio/spec.md`; an "Audio settings" entry for DESIGN.md Room stage. Do not edit those files.
+- [ ] **Step 2:** Draft, in chat, the text for documents owned by others: a `docs/requirements/USE_CASE_CHANGES.md` row for Tuấn; the READY→LIVE guard wording for `SOFTWARE_ARCHITECTURE_SPEC.md` (lines 444, 1325); a US4 note for Khoa's `specs/007-fg04-audio/spec.md`; an "Audio settings" entry for DESIGN.md Room stage. Do not edit those files.
 - [ ] **Step 3: Commit** `docs: lighter mic test and live audio settings`

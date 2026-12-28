@@ -397,7 +397,7 @@ test('someone else in the call is never taken for the partner', async ({ page })
 - Modify: `web/DEV_GUIDE.md` (the mock list: listeners; the §6 status table: Live audience, "frontend and mock; server is question 10")
 - Modify: `web/README.md` ("Waiting on the backend": question 10)
 
-- [ ] **Step 1: Update the three docs.** Add one line each where the neighbouring items sit. Do not edit `docs/pa4/Changes.md`, which is Tuấn's.
+- [ ] **Step 1: Update the three docs.** Add one line each where the neighbouring items sit. Do not edit `docs/requirements/USE_CASE_CHANGES.md`, which is Tuấn's.
 - [ ] **Step 2: Run the final verification.**
   - `cd web && npm run build && npm run lint && npx playwright test`: all pass, and the count is the previous 454 plus the new tests.
   - The CI absolute-path grep finds nothing.

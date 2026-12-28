@@ -82,6 +82,7 @@ Comprehensive design, roadmap, and implementation documents are organized within
 - 🧪 **[Quality Assurance & Testing Plan](docs/testing/TESTING_PLAN.md):** Unit, integration, audio chaos, and golden-set LLM evaluation protocols.
 - 🤝 **[Team Collaboration Contract](docs/management/TEAM_CONTRACT.md):** Team commitments, communication protocols, and meeting cadences.
 - 🎓 **[Course & Sprint Deliverables](docs/assignments/):** Specific course project documentation. PDFs are converted from Markdown with [`report/pdf/build.py`](report/pdf/README.md).
+- 🗄️ **PA2 to PA4 folders:** removed after the PA5 submission. They stay in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs). The current use cases are in `docs/requirements/` and the C4 and deployment diagrams in `docs/architecture/`.
 
 ---
 

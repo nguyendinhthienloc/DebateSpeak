@@ -87,7 +87,7 @@ that Triết said they were not required. The original Figma checklist item belo
 is superseded for UI-R01 only. The existing direction/frames remain unchanged;
 implementation, browser evidence and peer review are still required. Current
 delivery status and the navigation-baseline review are recorded in
-[Tuấn's TODO](../../pa3/tuan/TODO.md) and its linked SCRUM-49 evidence record.
+[Tuấn's TODO](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/tuan/TODO.md) and its linked SCRUM-49 evidence record.
 
 Breakdown: foundation/spec/Figma **2**, four account screens **4**, typography
 and form validation **2**, peer review **1**, integration/fixes **1**.
@@ -243,10 +243,10 @@ The UI-R labels above identify plan sections; the SCRUM keys are the task IDs.
 
 | Plan section | Owner | Member TODO | Jira task |
 | --- | --- | --- | --- |
-| UI-R01 | Trần Lê Anh Tuấn — 24125107 | [Tuấn TODO](../../pa3/tuan/TODO.md) | [SCRUM-49](https://ndtloc0304.atlassian.net/browse/SCRUM-49) |
-| UI-R02 | Nguyễn Hồng Tấn Tài — 24125078 | [Tài TODO](../../pa3/tai/TODO.md) | [SCRUM-50](https://ndtloc0304.atlassian.net/browse/SCRUM-50) |
-| UI-R03 | Nguyễn Anh Khoa — 24125058 | [Khoa TODO](../../pa3/khoa/TODO.md) | [SCRUM-51](https://ndtloc0304.atlassian.net/browse/SCRUM-51) |
-| UI-R04 | Nguyễn Đình Thiên Lộc — 24125093 | [Lộc TODO](../../pa3/loc/TODO.md) | [SCRUM-52](https://ndtloc0304.atlassian.net/browse/SCRUM-52) |
+| UI-R01 | Trần Lê Anh Tuấn — 24125107 | [Tuấn TODO](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/tuan/TODO.md) | [SCRUM-49](https://ndtloc0304.atlassian.net/browse/SCRUM-49) |
+| UI-R02 | Nguyễn Hồng Tấn Tài — 24125078 | [Tài TODO](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/tai/TODO.md) | [SCRUM-50](https://ndtloc0304.atlassian.net/browse/SCRUM-50) |
+| UI-R03 | Nguyễn Anh Khoa — 24125058 | [Khoa TODO](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/khoa/TODO.md) | [SCRUM-51](https://ndtloc0304.atlassian.net/browse/SCRUM-51) |
+| UI-R04 | Nguyễn Đình Thiên Lộc — 24125093 | [Lộc TODO](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa3/loc/TODO.md) | [SCRUM-52](https://ndtloc0304.atlassian.net/browse/SCRUM-52) |
 
 The tickets include scope, checklists, acceptance criteria, prerequisites, file
 ownership and reviewer identities. Shared prerequisites are described as steps,

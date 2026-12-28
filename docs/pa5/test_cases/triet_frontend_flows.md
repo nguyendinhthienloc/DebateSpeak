@@ -17,7 +17,7 @@ the build and lint.
 ## 1. UC-03-01 — Create debate room
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Source: [UC-03-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-03-01--create-debate-room), the
+Source: [UC-03-01](../../requirements/USE_CASE_SPECIFICATIONS.md#uc-03-01--create-debate-room), the
 [room flow design](../../superpowers/specs/2026-11-19-room-flow-design.md), and the Spec Kit cases in
 `specs/006-fg03-rooms/` (see the refinement log). The learner is Linh, signed in; the topic list holds six motions
 (`web/tests/helpers/rooms.ts`) unless a case says otherwise.
@@ -45,7 +45,7 @@ Source: [UC-03-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-03-01--create-debate-
 ## 2. From a debate to its report (UC-10-01, UC-05-02, UC-10-03, UC-10-04)
 *Performed by: Nguyễn Bảo Minh Triết (24125047) | Reviewed by: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Bảo Minh Triết (24125047)*
 
-Source: [UC-10-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-10-01--review-personalized-learning-report) and the use cases
+Source: [UC-10-01](../../requirements/USE_CASE_SPECIFICATIONS.md#uc-10-01--review-personalized-learning-report) and the use cases
 named in each row, and the report shapes in [web/API_CONTRACT.md](../../../web/API_CONTRACT.md). These pages are built
 (SCRUM-78, SCRUM-79), but the backend for them is not (questions 6 to 9 there). So the Auto cases use fixed answers or
 the mock's sample report, which no AI wrote. TC-10-01-07 is the run against a real report.
