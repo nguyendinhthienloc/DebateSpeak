@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Jira: SCRUM-89. Status checked against GitHub and Jira on **2026-12-24**. Meetings: [Sprint Planning](MEETINGS/SPRINT_PLANNING.md), [Sprint Review](MEETINGS/SPRINT_REVIEW.md). The review of this update is pending.
+Jira: SCRUM-89. Status checked against GitHub and Jira on **2026-12-24**. Meetings: [Sprint Planning](MEETINGS/SPRINT_PLANNING.md), [Sprint Review](MEETINGS/SPRINT_REVIEW.md). The review of this update is pending. Sections 2 to 5 are the 24 December snapshot; section 6 has the current numbers.
 
 ## 1. Sprint goal
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*

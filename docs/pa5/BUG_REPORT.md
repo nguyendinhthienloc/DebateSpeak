@@ -20,20 +20,6 @@ Jira: SCRUM-85. Severity and status rules: [TEST_PLAN.md §7](TEST_PLAN.md#7-def
 ## Bug details
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Each bug uses this form:
-
-```
-### BUG-nn — <title>
-- Severity / Status:
-- Linked test cases:
-- Environment: branch and commit, browser, provider (fake or real)
-- Description:
-- Steps to reproduce: 1. … 2. … 3. …
-- Expected result:
-- Actual result:
-- Fix: PR link, or reason for Won't fix
-```
-
 ### BUG-01 — A stranger learns a LOBBY room's state from the ready endpoint
 - Severity / Status: Low / Verified on 2026-12-24.
 - Linked test cases: TC-SEC-03 (automated as `AccessControlTests.tcSec03_strangerLearnsNothingAboutLobbyRoom`, enabled since the fix).

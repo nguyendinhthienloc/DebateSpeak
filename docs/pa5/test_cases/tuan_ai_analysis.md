@@ -109,6 +109,8 @@ Observed: **114 passed, 1 skipped, 3 warnings in 3.19 seconds**. The skipped tes
 
 The separate command `python -m scripts.analysis_evaluate --output docs/pa5/tuan/GOLDEN_SET.json` produced [GOLDEN_SET.json](../tuan/GOLDEN_SET.json): **17/17 authored grounding-oracle samples passed**. `contract_accuracy=1.0` means expected quote acceptance/rejection matched the oracle. It is not a claim of 100% real-model language correctness.
 
+The five "Not run" rows below are the 2026-12-06 snapshot. All five ran on 2026-12-14 and now await human review; see "Final real-provider execution handoff".
+
 All rows below share execution date 2026-12-06 and tester Codex for Tuấn. “Pass” is scoped to the automated contract described, never the separate semantic or final integration gates.
 
 | ID | Status | Actual result and automated evidence | Bug ID |

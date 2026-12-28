@@ -1,4 +1,4 @@
-# PA5 Test Execution Report — DebateSpeak
+# PA5 Test Execution and Test Summary Report — DebateSpeak
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
@@ -6,6 +6,8 @@ Jira: SCRUM-85. Plan: [TEST_PLAN.md](TEST_PLAN.md). Bugs: [BUG_REPORT.md](BUG_RE
 
 ## 1. Test summary per feature
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+
+This section is the test summary report. It covers 9 feature areas (the rows below) and 130 test cases.
 
 | Feature | Use case | Case file | Cases | Executed | Passed | Failed | Awaiting review |
 |---|---|---|---|---|---|---|---|

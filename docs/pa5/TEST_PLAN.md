@@ -34,6 +34,8 @@ Each anchor use case gets at least 10 cases (the PA5 minimum is 5 use cases × 1
 
 Total planned: at least 66 cases across at least 5 use cases, two of them AI features.
 
+Final result: the 18 backend cases (API01 to API18) cover several use cases and are not counted for UC-03-02. UC-10-01 (12 cases) is the fifth use case with at least 10 cases.
+
 ## 3. Test environment and tools
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Nguyễn Hồng Tấn Tài (24125078) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 

@@ -1,3 +1,9 @@
+01863b5c821513c88959993891d93dd193ee40c3	2026-12-28T22:55:17+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-91): final PA5 reports, checklist and PDFs
+172a4409f654baa9e1886c28f628091a40171396	2026-12-28T22:50:32+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-88): add the full AI usage records of PA1 to PA5
+e5dbecbbf8de958d816cf7d7240a06d70fa1d173	2026-12-28T22:49:09+07:00	Khoa Nguyen	Merge branch 'pa5' of https://github.com/nguyendinhthienloc/DebateSpeak into pa5
+4f511d44bfda840c8d0010f9be424b852024c7c2	2026-12-28T22:48:49+07:00	Khoa Nguyen	Add pdf and essential files
+25972900a26770cc44d2596bd6751ae66e35c069	2026-12-28T22:46:21+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-87): mark Triết's reflection as confirmed
+2d596116cfcb5d5973a305421a0741be79930671	2026-12-28T22:42:47+07:00	Nguyễn Đình Thiên Lộc	docs(SCRUM-87): add Tài's contribution entry and update the checklist
 3fc0f87182bd6ea97f93ecb7a8844a85f68d912d	2026-12-28T01:48:30+07:00	Nguyễn Đình Thiên Lộc	Merge pull request #132 from nguyendinhthienloc/feature/SCRUM-xx-bug-scan-fixes
 c263cd8aa9ea1f47e17222322b516b3685d24da9	2026-12-27T18:20:22+07:00	anh10-1611	Merge pa5 into the clean-up branch and correct the debate controls status
 8abba17ff768308508267b9ef4496699e2382eac	2026-12-27T17:37:23+07:00	Khoa Nguyen	Merge pull request #118 from nguyendinhthienloc/feature/SCRUM-xx-backend-contract
@@ -126,8 +132,8 @@ f1a5e2f2fb53b2fd2778c29c2f24d6cdc29955eb	2026-12-22T08:59:20+07:00	Khoa Nguyen	d
 eded24274838bc75248d33b8679a3657992fd977	2026-12-22T08:52:51+07:00	Khoa Nguyen	test(SCRUM-83): map 29 passing checks to 14 cases and document live blockers
 c81d7accf82f4067b1b7a68a4d5d48f94c20213a	2026-12-22T08:51:47+07:00	Khoa Nguyen	Merge branch 'SCRUM-72-fg05-transcription-worker' into feature/SCRUM-83-stt-test-cases
 6a1e1f6d353a7f08e39aa7c8f2e31cee0897ce24	2026-12-22T08:51:46+07:00	Khoa Nguyen	feat(SCRUM-72): supervise consented transcription jobs and isolate LiveKit microphones
-6151cacdaab922dbfe65decd8f795f5337e4092f	2026-12-22T08:42:15+07:00	Khoa Nguyen	Merge branch 'feature/SCRUM-70-speckit-fg05-fg06' into SCRUM-72-fg05-transcription-worker
 ec699fd07c67f87126578a32af77a5ee382e3890	2026-12-22T08:42:15+07:00	Khoa Nguyen	docs(SCRUM-70): align FG-05/06 verification and coach paths with PA5
+6151cacdaab922dbfe65decd8f795f5337e4092f	2026-12-22T08:42:15+07:00	Khoa Nguyen	Merge branch 'feature/SCRUM-70-speckit-fg05-fg06' into SCRUM-72-fg05-transcription-worker
 3247d83b8ce2887fdf45a8be53fb469f8fa34c5b	2026-12-22T08:40:49+07:00	Khoa Nguyen	Merge branch 'pa5' into feature/SCRUM-70-speckit-fg05-fg06
 794eef4b035e6f16d07e920359ccffb985ebe835	2026-12-19T22:46:23+07:00	Khoa Nguyen	Merge pull request #102 from nguyendinhthienloc/feature/SCRUM-xx-debate-history
 c9f24fb4867cfac6e760e4e6e62bae1af8164c2f	2026-12-19T17:39:21+07:00	Nguyễn Hồng Tấn Tài	fix(SCRUM-60): persist expired room state
@@ -559,7 +565,7 @@ ec33b0268d42a56452a99890e3aec3078fdad639	2026-10-26T18:13:42+07:00	Nguyễn Đì
 5a0d9e821290cc28b4838a2bb7d6f31fb4bb53af	2026-10-25T12:49:59+07:00	anh10-1611	docs: vision document
 a9c6f6bd309413d958398c16af25ec6406b33108	2026-10-23T08:05:14+07:00	Khoa Nguyen	Update AI_USAGE_LOG.md
 0d1fd270dbae34357ac2030ad2240924b1c3f2ad	2026-10-23T08:01:58+07:00	Khoa Nguyen	docs(pa2): add AI usage log (T2.4, SCRUM-23)
-d0d6aa2307b7fab1ecae563abda6bb24767fa4e6	2026-10-21T07:54:24Z	Nguyễn Đình Thiên Lộc	docs(pa2): add Spec Kit training evidence and align constitution with AGENTS.md (T2.3, SCRUM-22)
+d0d6aa2307b7fab1ecae563abda6bb24767fa4e6	2026-10-21T07:54:24Z	Claude	docs(pa2): add Spec Kit training evidence and align constitution with AGENTS.md (T2.3, SCRUM-22)
 99cfedbc3190f19f9e3c4476426271c3b72838a2	2026-10-20T22:33:18+07:00	Nguyễn Đình Thiên Lộc	docs(process): remove unverified PA1 Jira keys
 fe2d2f5769a392c122e1289bd418563cf9712621	2026-10-20T22:32:23+07:00	Nguyễn Đình Thiên Lộc	docs(pa2): fill Jira keys for Sprint 2 tasks in SCRUM project
 79d2ba6581613ccb4450ca88f69303e8f2b56ce1	2026-10-20T21:38:37+07:00	Nguyễn Đình Thiên Lộc	pa2_refactoring

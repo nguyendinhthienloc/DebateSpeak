@@ -6,7 +6,7 @@ This report covers AI assistance in planning, development, testing and documenta
 ## 1. How AI use changed across the project
 *Performed by: Group 02 | Reviewed by: Pending team review | Edited by: Codex*
 
-The [PA3 log](../pa3/AI_USAGE_LOG.md) preserves two early disclosures. In October, Tuấn used Codex to draft the Build 1 API, state machine and token contract and to outline the project plan. He revised both drafts. During PA3, Lộc used Claude Code to draft a migration and seed job. The team recorded that it could only verify the job against a real database after the prerequisite work landed. The available logs do not establish a separate PA1 usage history.
+The [PA3 log](../pa3/AI_USAGE_LOG.md) preserves two early disclosures. In October, Tuấn used Codex to draft the Build 1 API, state machine and token contract and to outline the project plan. He revised both drafts. During PA3, Lộc used Claude Code to draft a migration and seed job. The team recorded that it could only verify the job against a real database after the prerequisite work landed. The available logs do not establish a separate PA1 usage history. The recovered PA2 log records ChatGPT for UI layout ideas and QA checklist wording, and Gemini for sprint planning. The full records of all sprints are in [AI_USAGE_RECORDS.md](AI_USAGE_RECORDS.md).
 
 In [PA4](../pa4/AI_USAGE_LOG.md), the team used Codex and Claude for implementation and Jira coordination. For example, Claude Code read the Compose configuration and drafted the deployment diagram and port table. Lộc corrected the backend description and ticket references. This same comparison between generated documents and running services became part of PA5 test design.
 
