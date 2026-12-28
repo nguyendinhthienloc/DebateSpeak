@@ -1,3 +1,5 @@
+7fb8547352c6d319ed96562d5aeb488ba049f2cf	2026-12-28T23:38:57+07:00	anh10-1611	docs(SCRUM-91): keep survey images and long code names inside the PDF page
+40262ce5f228d1ca3c5ef6b64386bf63223bf1b8	2026-12-28T23:36:18+07:00	anh10-1611	docs(SCRUM-91): refresh the Git log
 f9dfe15cf0fcd9fcc1f9ed32365bddc09f49a702	2026-12-28T23:36:17+07:00	anh10-1611	docs(SCRUM-91): record the final test results and reviews, rebuild outdated PDFs, remove private screenshots
 290066db15d18628fd6433f27d921b547c096510	2026-12-28T23:20:54+07:00	anh10-1611	docs(SCRUM-86): mark the demo script as rehearsed
 2d9167393f4d4f8d5da13368c31b84c04fdc6354	2026-12-28T23:15:16+07:00	anh10-1611	docs(SCRUM-86): update Triết's PA5 task status
