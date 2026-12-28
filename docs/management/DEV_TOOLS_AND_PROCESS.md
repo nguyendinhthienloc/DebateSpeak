@@ -1,5 +1,7 @@
 # Part E: Development Tools & Process Setup — DebateSpeak AI
 
+> **Course record.** Paths under `docs/pa2`, `docs/pa3` and `docs/pa4` refer to folders that are now only in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs).
+
 | Field            | Description                                                                   |
 | ---------------- | ----------------------------------------------------------------------------- |
 | Course           | CS300 / CSC13002 — Introduction to Software Engineering                      |
@@ -51,7 +53,7 @@ As part of our Scrum cadence, team meetings are conducted synchronously via Goog
 
 |                                    Live Scrum Meeting Session                                    |                                 Automated Gemini Meeting Minutes                                 |
 | :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
-|            ![Google Meet In-Call Session](./screenshots/meeting_google_meet_call.png)            |        ![Gemini Automated Meeting Notes](./screenshots/meeting_gemini_notes_email_1.png)        |
+|            Google Meet In-Call Session (screenshot removed for privacy)            |        Gemini Automated Meeting Notes (screenshot removed for privacy)        |
 | *Figure 1.1: Live Scrum check-in meeting on Google Meet with Gemini AI note-taking activated.* | *Figure 1.2: Automated meeting notes, concept review, and action items distributed via email.* |
 
 ---

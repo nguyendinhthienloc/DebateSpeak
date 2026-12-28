@@ -1,5 +1,7 @@
 # PA4 Part B — C4 Level 1: System Context
 
+> The "PA5 update" section shows the final state. The sections after it are the PA4 snapshot, so status words such as "planned" or "prototype" there are out of date.
+
 ## PA5 update — System context
 
 Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22

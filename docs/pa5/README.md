@@ -1,5 +1,7 @@
 # PA5 — Sprint 5
 
+> **Sprint closed.** PA5 was submitted in December 2026. The working rules below are kept as a record.
+
 Sprint 5 runs **2026-12-03 to 2026-12-11** (Jira "Sprint 5"). Each member's tasks: `loc/`, `triet/`, `tai/`, `khoa/`, `tuan/` → `TODO.md`. Assignment: [PA5-2026.pdf](../assignments/PA5-2026.pdf).
 
 ## How to work (everyone)

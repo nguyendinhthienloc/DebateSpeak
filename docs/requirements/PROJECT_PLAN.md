@@ -1,4 +1,7 @@
 # DebateSpeak AI — Project Plan
+
+> **Course record.** Paths under `docs/pa2`, `docs/pa3` and `docs/pa4` refer to folders that are now only in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs).
+
 Performed: Trần Lê Anh Tuấn (24125107). Reviewed: Nguyễn Đình Thiên Lộc (24125093), 2026-11-14, as assigned in `docs/pa3/Changes.md`. Edited: Trần Lê Anh Tuấn (24125107), PA3 revision of version 0.1; Nguyễn Bảo Minh Triết (24125047), 2026-11-14 (Part E scope).
 
 | Document control | Value |

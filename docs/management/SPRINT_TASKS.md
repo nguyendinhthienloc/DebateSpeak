@@ -1,5 +1,7 @@
 # DebateSpeak AI — Multi-Sprint Engineering Task Breakdown & Role Matrix (TASKS.md)
 
+> **Course record.** Paths under `docs/pa2`, `docs/pa3` and `docs/pa4` refer to folders that are now only in the Git history: [version of 28 December 2026](https://github.com/nguyendinhthienloc/DebateSpeak/tree/9f04172e70d0963ed24e19ca78326904bd850ef3/docs).
+
 | Field | Value |
 |---|---|
 | Project Name | **DebateSpeak AI** |

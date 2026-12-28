@@ -1,5 +1,7 @@
 # Deployment Diagram — PA4
 
+> The "PA5 update" section shows the final state. The sections after it are the PA4 snapshot, so status words such as "planned" or "prototype" there are out of date.
+
 ## PA5 update — Deployment
 
 Nguyễn Anh Khoa (24125058), AI Audio & Speech Pipeline Lead · SCRUM-90 · 2026-12-22

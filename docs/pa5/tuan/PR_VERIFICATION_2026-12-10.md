@@ -16,16 +16,16 @@ All three branches target `pa5`; review and merge them in this order. Each later
 
 | Scope | Observed result | Raw receipt |
 |---|---|---|
-| Implementation, Windows Python 3.12 | 379 passed; 1 process-test skip | [Implementation Windows](PR75_76_WINDOWS.xml) |
-| Implementation, Linux Python 3.12 | 380 passed; no skips | [Implementation Linux](PR75_76_LINUX.xml) |
-| Full QA, Windows Python 3.12 | 393 passed; 2 opt-in skips | [QA Windows](PR84_WINDOWS.xml) |
-| Full QA, Windows Python 3.11 | 393 passed; 2 opt-in skips | [QA Python 3.11](PR84_PY311_WINDOWS.xml) |
-| Full QA, Linux Python 3.12 | 394 passed; 1 real-provider skip | [QA Linux](PR84_LINUX.xml) |
-| Deterministic grounding oracle | 17 of 17 expected outcomes | [Golden receipt](PR84_GOLDEN_SET.json) |
+| Implementation, Windows Python 3.12 | 379 passed; 1 process-test skip | [Implementation Windows](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR75_76_WINDOWS.xml) |
+| Implementation, Linux Python 3.12 | 380 passed; no skips | [Implementation Linux](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR75_76_LINUX.xml) |
+| Full QA, Windows Python 3.12 | 393 passed; 2 opt-in skips | [QA Windows](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR84_WINDOWS.xml) |
+| Full QA, Windows Python 3.11 | 393 passed; 2 opt-in skips | [QA Python 3.11](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR84_PY311_WINDOWS.xml) |
+| Full QA, Linux Python 3.12 | 394 passed; 1 real-provider skip | [QA Linux](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR84_LINUX.xml) |
+| Deterministic grounding oracle | 17 of 17 expected outcomes | [Golden receipt](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR84_GOLDEN_SET.json) |
 
 Ruff lint and formatting passed for the implementation's 60 Python files and the complete QA scope's 64 files. Twelve SCRUM-71 PDFs were rebuilt through the repository's Pandoc/latexmk pipeline on December 10; all 19 pages passed text/date/page-bound checks. Revised QA PDFs are rebuilt from the submitted Markdown separately.
 
-The implementation receipt identifies [a3f9719](https://github.com/nguyendinhthienloc/DebateSpeak/commit/a3f9719c48d6a587b574d8acd7c8f68508c15e1e). Full QA ran on that parent plus the new QA working-tree files before the evidence commit. The [source manifest](PR_SOURCE_MANIFEST.json) records 68 source/configuration files with normalized-line-ending hashes and aggregate digest `0b8e84819241`. Evidence/documentation commits do not change those tested sources. The final checks verify the same manifest before publication; this avoids attributing an uncommitted QA run solely to its parent commit.
+The implementation receipt identifies [a3f9719](https://github.com/nguyendinhthienloc/DebateSpeak/commit/a3f9719c48d6a587b574d8acd7c8f68508c15e1e). Full QA ran on that parent plus the new QA working-tree files before the evidence commit. The [source manifest](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR_SOURCE_MANIFEST.json) records 68 source/configuration files with normalized-line-ending hashes and aggregate digest `0b8e84819241`. Evidence/documentation commits do not change those tested sources. The final checks verify the same manifest before publication; this avoids attributing an uncommitted QA run solely to its parent commit.
 
 ## What the tests establish
 
@@ -35,7 +35,7 @@ Linux additionally starts separate Redis 7, HTTP service, ARQ worker and synthet
 
 The [case matrix](../test_cases/tuan_ai_analysis.md) contains 34 named cases: 29 automatic cases with contract evidence and 5 manual semantic/provider cases still pending. Pytest assertion counts are not substituted for named-case counts. Seventeen oracle outcomes establish grounding contracts, not semantic diagnosis accuracy or universal resistance to prompt injection. Older refinement-generation provenance and human approval remain explicitly unconfirmed where no source establishes them.
 
-Four upstream deprecation warnings remain in ordinary test runs. The first Linux implementation run additionally warned about an ignored pytest-cache directory permission; tests, lint and format passed. The QA Linux runner places its cache in local tooling. An initial Linux wrapper failed only during its post-test Git metadata lookup because this Windows worktree uses a Windows Git pointer; the host Git revision was verified separately, as recorded in the [implementation runner receipt](PR75_76_LINUX_RECEIPT.json).
+Four upstream deprecation warnings remain in ordinary test runs. The first Linux implementation run additionally warned about an ignored pytest-cache directory permission; tests, lint and format passed. The QA Linux runner places its cache in local tooling. An initial Linux wrapper failed only during its post-test Git metadata lookup because this Windows worktree uses a Windows Git pointer; the host Git revision was verified separately, as recorded in the [implementation runner receipt](https://github.com/nguyendinhthienloc/DebateSpeak/blob/9f04172e70d0963ed24e19ca78326904bd850ef3/docs/pa5/tuan/PR75_76_LINUX_RECEIPT.json).
 
 ## Reproduction and remaining gates
 

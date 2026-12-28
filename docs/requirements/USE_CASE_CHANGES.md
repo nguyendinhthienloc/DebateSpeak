@@ -5,17 +5,7 @@ Ticket: **SCRUM-54**, PA4 Part A. Revision date: **2026-11-23** (finalized **202
 
 This is the **single Changes.md for PA4**. The original PA3 files remain unchanged so the comparison can be reproduced. Retained PA3 sections preserve original authorship and review credits from **Nguyễn Bảo Minh Triết (24125047)** and **Nguyễn Hồng Tấn Tài (24125078)**.
 
-> **PENDING CHANGES: read before the final submission.** On 2026-11-29 the debate
-> controls in [§5](#5-pending-debate-controls-proposed-2026-11-29-not-built) changed
-> written decisions (turn muting, motion rules, new FR-61 to FR-64, Concede instead of
-> forfeit, history on Profile). **P-01 to P-07 and P-09 to P-11 are built in the frontend but not merged;
-> P-04 to P-07 and P-09 to P-11 also need backend changes that their owners have not agreed to yet.** Before the freeze,
-> each row in §5 must be either built and marked Done, or reverted in every listed
-> document. Branches: `feature/SCRUM-xx-debate-features`,
-> `feature/SCRUM-xx-turn-mute-poi`, `feature/SCRUM-xx-concede`,
-> `feature/SCRUM-xx-extend-time`, `feature/SCRUM-xx-debate-history`,
-> `feature/SCRUM-xx-report-problem`, `feature/SCRUM-xx-topics`,
-> `feature/SCRUM-xx-transcript` and `feature/SCRUM-xx-feedback-report` (rename when the Jira IDs exist).
+> **Historical PA4 change log.** The status words in this file, including §5, describe late November 2026. For what is built now, see [SOFTWARE_ARCHITECTURE_SPEC.md](../architecture/SOFTWARE_ARCHITECTURE_SPEC.md) and [`web/API_CONTRACT.md`](../../web/API_CONTRACT.md).
 
 ## 1. Revision basis and TA-feedback status
 *Performed: Trần Lê Anh Tuấn (24125107) | Reviewed: Nguyễn Đình Thiên Lộc (24125093) | Edited: Trần Lê Anh Tuấn (24125107)*

@@ -1328,6 +1328,7 @@ Implement the async `STTAdapter` and `STTStream` protocols and validated `STTEve
 The local spike provides `read_wav_pcm16`, `LocalMockSTTStream`, `LocalMockSTTAdapter`, and `transcribe_wav_file` to verify end-to-end PCM16 audio streaming using Python's standard `wave` library. The sample WAV fixture (`tests/fixtures/sample_debate.wav`) streams 100ms PCM16 chunks through the adapter, verifies partial and final event emission, clean stream termination, and accurate word-level attribution without external API keys or cloud dependencies.
 
 ---
+
 ## 21. SCRUM-49 — account UI refinement (2026-11-14)
 Performed: Trần Lê Anh Tuấn (24125107), AI Orchestrator & Analysis Lead. Reviewed: Nguyễn Đình Thiên Lộc (24125093), DevOps & QA / Fact-Checking Lead — pending. Edited: Trần Lê Anh Tuấn (24125107).
 
