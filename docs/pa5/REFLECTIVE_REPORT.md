@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. The team will update them after the demo. Section 5 is written by each member and confirmed by them, except Tài's entry, which Lộc wrote.
+Jira: SCRUM-87. Status: **submitted version, 28 December 2026**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. Section 5 is written by each member and confirmed by them, except Tài's entry, which Lộc wrote.
 
 ## 1. Team experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*

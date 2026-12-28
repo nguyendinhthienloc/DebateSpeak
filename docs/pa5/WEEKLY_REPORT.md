@@ -61,3 +61,14 @@ Jira marks all 23 issues Done. This table follows the repository instead: Done m
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 [Jira work items across all sprints, 24 December 2026](screenshots/jira-board.png). The view lists 73 items. All 23 PA5 items (SCRUM-69 through SCRUM-91) are marked Done. SCRUM-44 and SCRUM-45 remain To Do.
+
+## 6. Update on 28 December 2026
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: pending | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+
+Sections 2 to 5 describe the project on 24 December. Since then:
+
+- **Test campaign:** 126 of 130 cases run, 120 passed, 1 failed, 5 still wait for a human judgement and 4 are not run.
+- **Bugs:** BUG-05 is fixed and verified on a new database. BUG-06 is verified. BUG-07 (a cited web page is no longer available) is open.
+- **Merged into `pa5`:** the backend contract (PR #118), and the bug-scan and room-expiry fixes (PR #130, #132).
+- **Documents:** the demo script and the AI usage report now exist. All five entries of the reflective report are filled in; Lộc wrote Tài's entry from the Git history, and Tài has not confirmed it.
+- **Still open:** live voice with two people, a rehearsal of the demo, and Khoa's review of the AI usage files.
