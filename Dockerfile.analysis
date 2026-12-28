@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY api/ ./api/
+COPY workers/ ./workers/
+RUN python -m pip install --no-cache-dir ./api \
+    && useradd --create-home analysis
+USER analysis
+ENV PYTHONUNBUFFERED=1
+CMD ["python", "-m", "arq", "workers.analysis.worker.WorkerSettings"]

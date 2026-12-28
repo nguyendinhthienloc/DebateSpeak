@@ -2,11 +2,15 @@
 
 Companion to [SOFTWARE_ARCHITECTURE_SPEC.md](../architecture/SOFTWARE_ARCHITECTURE_SPEC.md) and [DEV_TOOLS_AND_PROCESS.md](../management/DEV_TOOLS_AND_PROCESS.md).
 
+> **Stack note (2026-12-27):** the set-up commands in section 3 are from the first plan (FastAPI, Alembic, Next.js) and are not used. The API is Java Spring Boot, the web app is Vite and React, and the workers are Python. Sections 1 and 2 also name parts that were built in another way: the web app polls the API and gets live events as LiveKit data messages (no WebSocket hub, no Redis pub/sub), job state is in Redis (no `analysis_jobs` table), and evidence is inside `feedback_reports` (no `evidence_sources` table). To set up and run the project, follow the root [README.md](../../README.md). PA5 tests are in [TEST_PLAN.md](../pa5/TEST_PLAN.md).
+
 > Numeric targets are **project targets**, not results. This document defines experiments and metrics only; no results are reported.
 
 ---
 
 ## 1. 8-Week (4-Sprint) Academic Roadmap
+
+> **Note:** this section predates the 5-sprint, PA-aligned schedule. Sprint numbers and contents below are legacy. The authoritative schedule is [docs/ROADMAP.md](../ROADMAP.md): PA2 (Sprint 2) is documents only, Build 1 is in Sprint 3, and live audio is in Sprint 4. Keep the acceptance criteria; ignore the sprint labels.
 
 ```
 Week:     1   2 | 3   4 | 5   6 | 7   8
@@ -36,7 +40,7 @@ The suggested five-block breakdown is merged into four two-week sprints for spri
 
 **Stretch goals (do not start until all MVP acceptance criteria pass):** live video; advanced pronunciation scoring; multiple simultaneous AI judges; tournaments; rankings/ELO; audience mode; advanced real-time fact-check overlays; teacher dashboard; sophisticated CEFR progression model.
 
-**Scope-cut order if the project falls behind** (cut first → last): PDF export → progress charts → fallacy detection → Skeptic pass on claims → topic recommendations → timed-turn format (keep free-flow) → admin AI-config UI (keep config file). The Must requirements are never cut.
+**Scope-cut order if the project falls behind** (cut first → last): human evaluator grading (FR-55, FR-56) → PDF export → progress charts → fallacy detection → Skeptic pass on claims → topic recommendations → timed-turn format (keep free-flow) → admin AI-config UI (keep config file). The Must requirements are never cut.
 
 ---
 
@@ -260,7 +264,7 @@ Sprint 3 and Sprint 4 are the densest. If velocity measured at the end of Sprint
 | Microphone permission denied | Deny permission in browser profile | Blocking message shown; recovery works |
 | Network interruption mid-sentence | Throttle/disconnect during speech | No duplicated or lost final segments (compare to expected sequence numbers) |
 | One participant leaves | Close tab during LIVE | Remaining participant sees notice; session ends after grace; partial analysis runs |
-| Duplicate WebSocket messages | Replay events on the client | UI shows each segment once |
+| Duplicate live messages | Send the same LiveKit data message twice | UI shows each segment once |
 | Delayed transcription | Inject STT delay of 10 s | Transcript catches up in order; no reordering errors |
 | Concurrent rooms | Script 10 rooms with fake audio | No cross-room transcript leakage; latency within targets |
 
@@ -304,7 +308,7 @@ Targets: median login-to-LIVE ≤ 3 min excluding partner wait; SUS ≥ 70; feed
 | Consent | Attempt to start without consent → rejected |
 | Secrets | Repository scan (e.g., `gitleaks`), check that no key reaches the browser bundle |
 | Rate limiting | Burst test on login and report endpoints |
-| WebSocket auth | Connect without or with expired token → rejected |
+| LiveKit token | Ask for a token as a non-participant, or outside `LIVE` → rejected |
 | Privacy | Confirm no raw audio persisted (inspect volumes and database); deletion cascade test |
 | Dependency scan | `pip-audit`, `npm audit` in CI |
 | Performance | Smoke load: 10 rooms; measure transcript latency and API p95 |
@@ -316,7 +320,7 @@ Targets: median login-to-LIVE ≤ 3 min excluding partner wait; SUS ≥ 70; feed
 | Word error rate | ≤ 20% | Reference transcripts |
 | Attribution accuracy | ≥ 98% | Labelled golden set |
 | Transcript latency (p50) | ≤ 3 s | Test harness timestamps |
-| Report time (p50, 10 min debate) | ≤ 3 min | `analysis_jobs` timestamps |
+| Report time (p50, 10 min debate) | ≤ 3 min | Time from the end of the debate to `feedback_reports.created_at` |
 | Grounded feedback rate | 100% | Automated validator |
 | Feedback correctness | ≥ 85% | Teacher/rater labels |
 | SUS | ≥ 70 | User testing |
@@ -361,13 +365,13 @@ Project_2/
 ├── AGENTS.md
 ├── .env.example                         # placeholders only; real .env is git-ignored
 ├── docker-compose.yml
-├── report/                              # Academic report compiled with latexmk
+├── report/                              # Markdown-to-PDF pipeline (Pandoc, Mermaid, latexmk)
 ├── docs/
 │   ├── pa1/                             # PA1 deliverables (Proposal, Survey, Contract, Dev Process)
 │   ├── pa2/ pa3/ pa4/ pa5/              # PAs 2 to 5 deliverables & specifications
 │   ├── architecture/                    # Software Architecture Specification
 │   └── management/                      # WBS tasks and process guidelines
-├── api/                                 # FastAPI backend
+├── api/                                 # Java (Spring Boot), confirmed 2026-11-14; backend specs owned by Tài, backend
 │   ├── pyproject.toml
 │   ├── app/
 │   │   ├── main.py

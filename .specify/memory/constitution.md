@@ -2,7 +2,7 @@
 
 > **Document Status:** Ratified & Enforced  
 > **Target Audience:** All Team Members (Lộc, Triết, Tài, Khoa, Tuấn), AI Coding Agents (Copilot, Cursor, Antigravity, Claude, GPT), and Course Evaluators.  
-> **Governance Authority:** Supersedes all ad-hoc conventions. Enforced via Automated CI/CD, Spec Kit (`/src`), and PR Review Gates.
+> **Governance Authority:** Supersedes all ad-hoc conventions. Enforced via Automated CI/CD, Spec Kit (`specs/` and `.specify/`), and PR Review Gates.
 
 ---
 
@@ -21,7 +21,7 @@
 3. **Automated Enforcement:** Continuous integration must fail immediately if tracked secret patterns or un-ignored `.env` files are detected.
 
 ### Principle III: Specification-Driven Development (SDD & Spec Kit)
-1. **Spec Before Code:** Architectural schemas, route contracts, Pydantic data models, and test matrices must be authored and reviewed in `/src` before implementation commits.
+1. **Spec Before Code:** Architectural schemas, route contracts, request/response models, and test matrices must be authored and reviewed in `specs/` and the corresponding `docs/architecture/SOFTWARE_ARCHITECTURE_SPEC.md` and `docs/requirements/PROJECT_PROPOSAL.md` before implementation commits.
 2. **Clean Architecture & No Placeholders:** No stub functions with bare `pass` or untracked `TODO`. Every code unit must map to an active requirement and test case.
 3. **Vendor Decoupling:** Business logic must remain completely decoupled from third-party vendor APIs through abstract adapter interfaces:
    - `STTAdapter` (LiveKit agents, cloud streaming STT, local fallback)
@@ -30,7 +30,7 @@
 
 ### Principle IV: Incremental Vertical Slices (Working Software Invariant)
 1. **Vertical Slices Over Horizontal Layers:** Every pull request and sprint deliverable must provide an end-to-end, testable increment (UI -> API -> DB/Service).
-2. **Working State Preservation:** The `develop` and `main` branches must remain in a passing, releasable state. Existing working features must never be broken to support future increments.
+2. **Working State Preservation:** The `dev` and `main` branches (and the current sprint branch, e.g. `pa2`) must remain in a passing, releasable state. Existing working features must never be broken to support future increments.
 
 ### Principle V: Dual-Consent & Debate Psychological Safety
 1. **Explicit Dual-Consent:** Real-time audio streaming, recording, and automated transcription must never initiate without explicit, uncoerced consent from both debaters in the room.
@@ -40,6 +40,11 @@
 1. **Grounding Guard (Zero Hallucination):** Every piece of language coaching, argument critique, and fallacy attribution must cite a verbatim quote from the student's transcript segment.
 2. **No Participation Trophies:** AI evaluations must maintain clinical, objective precision. Flaws in reasoning, logical fallacies (strawman, ad hominem, false dilemma), and factual errors must be plainly called out and paired with constructive remediation.
 
+### Principle VII: Team Attribution & Agent Candor
+1. **Verified Attribution:** Documentation, task cards, and Git contributions attribute the five official team members by student ID and role (Lộc `24125093`, Triết `24125047`, Tài `24125078`, Khoa `24125058`, Tuấn `24125107`), as listed in `AGENTS.md` §3.
+2. **Human Consequence Reasoning:** Before any architectural, code, or prompt decision, evaluate its effect on live debaters: dignity, cognitive load, and the fragile conversational rhythm of spontaneous speech.
+3. **Agent Candor:** AI coding agents state technical debt, security flaws, brittle approaches, and incomplete stubs plainly. They never present an incomplete stub as functional.
+
 ---
 
 ## 2. Technology Stack & Architectural Boundaries
@@ -47,11 +52,11 @@
 | Layer | Standard Technology | Non-Negotiable Invariants |
 |---|---|---|
 | **Frontend** | Vite + React (TypeScript) + Tailwind CSS | Single-Page Application (SPA) only; no SSR; responsive for mobile & desktop. |
-| **Backend API** | FastAPI (Python 3.11+) | Async endpoints, SQLAlchemy 2 async ORM, Alembic migrations, Pydantic v2 validation. |
+| **Backend API** | Java 21 + Spring Boot (decided by Tài, 2026-11-14) | REST under `/api/v1`, Spring Data JPA, Bean Validation; Python remains for AI workers only. |
 | **Database & Cache** | PostgreSQL 16 + Redis 7 | PostgreSQL for relational entities; Redis for pub/sub events and ARQ background job queue. |
 | **Real-Time Audio** | LiveKit Cloud / LiveKit Server | Independent audio tracks per participant for deterministic speaker attribution. |
 | **Staging Gateway** | Caddy Reverse Proxy | Automatic TLS/HTTPS encryption (strictly required by modern browsers for WebRTC/microphone access). |
-| **Testing Harness** | pytest, pytest-asyncio, Playwright | Unit, integration, and end-to-end audio packet-drop chaos test coverage. |
+| **Testing Harness** | JUnit (API), pytest (AI workers), Playwright | Unit, integration, and end-to-end audio packet-drop chaos test coverage. |
 | **Academic Reports** | latexmk (`latexmk -pdf report.tex`) | High-quality, reproducible academic document compilation for all project assignments. |
 
 ---
@@ -62,13 +67,13 @@
    - Every sprint task has exactly one assignee and one designated reviewer.
    - Task completion dates progress naturally across the sprint; batch completions at sprint end are prohibited.
 2. **Pull Request Quality Gates:**
-   - Automated CI passing: Ruff linting & formatting (Python), ESLint & TSC (TypeScript), pytest suite, and secret scanning.
-   - At least one approved code review from the designated peer reviewer before merging to `develop`.
+   - Automated CI passing: Maven build and tests (Java), Ruff and pytest (Python workers), ESLint & TSC (TypeScript), and secret scanning.
+   - At least one approved code review from the designated peer reviewer before merging to the sprint branch (`pa2`), and the sprint branch merges to `dev` only after Sprint Review.
 3. **Constitution Governance:**
    - This Constitution supersedes individual coding preferences.
    - Any amendment requires consensus across all 5 team leads and an updated version timestamp.
 
 ---
 
-**Version:** 1.0.0 | **Ratified:** 2026-10-13 | **Last Amended:** 2026-10-13  
+**Version:** 1.0.1 | **Ratified:** 2026-10-13 | **Last Amended:** 2026-10-21  
 **Custodians:** Trần Lê Anh Tuấn (AI Orchestrator Lead) & Nguyễn Đình Thiên Lộc (DevOps & QA Lead)

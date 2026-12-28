@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-debatespeak_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-debatespeak}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,9 +23,11 @@ services:
   redis:
     image: redis:7-alpine
     container_name: debatespeak-redis
+    # A crash loses at most the last 10 seconds of a report that is being written.
+    command: ["redis-server", "--save", "10", "1"]
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -43,7 +45,7 @@ services:
     restart: unless-stopped
     command: ["--dev", "--bind", "0.0.0.0"]
     ports:
-      - "7880:7880"       # HTTP API & WebSocket signaling
+      - "127.0.0.1:7880:7880"       # HTTP API & WebSocket signaling
       - "7881:7881"       # WebRTC over TCP fallback
       - "7882:7882/udp"   # WebRTC over UDP
     healthcheck:
@@ -51,6 +53,89 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 5s
+    networks:
+      - debatespeak-network
+
+  api:
+    profiles: ["full"]
+    build:
+      context: ./api/authify
+      dockerfile: Dockerfile
+    container_name: debatespeak-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      livekit:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-debatespeak}
+      DATABASE_USERNAME: ${POSTGRES_USER:-debatespeak}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-debatespeak_dev_password}
+      INTERNAL_WORKER_SECRET: ${INTERNAL_WORKER_SECRET:-}
+      ANALYSIS_SERVICE_URL: ${ANALYSIS_SERVICE_URL:-}
+      ANALYSIS_SERVICE_TOKEN: ${ANALYSIS_SERVICE_TOKEN:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-}
+      JWT_SECRET: ${JWT_SECRET:-${APP_JWT_SECRET:-}}
+      ACCESS_TOKEN_EXPIRE_SECONDS: ${ACCESS_TOKEN_EXPIRE_SECONDS:-900}
+      LIVEKIT_URL: ${LIVEKIT_URL:-http://localhost:7880}
+      LIVEKIT_ADMIN_URL: ${LIVEKIT_ADMIN_URL:-${LIVEKIT_URL:-http://livekit:7880}}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      SEED_LEARNER_PASSWORD: ${SEED_LEARNER_PASSWORD:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+    networks:
+      - debatespeak-network
+
+  web:
+    profiles: ["full"]
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    container_name: debatespeak-web
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+    networks:
+      - debatespeak-network
+
+  worker:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: workers/Dockerfile
+    container_name: debatespeak-worker
+    restart: unless-stopped
+    environment:
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      INTERNAL_WORKER_SECRET: ${INTERNAL_WORKER_SECRET:-}
+      STT_PROVIDER: ${STT_PROVIDER:-}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-}
+      STT_FALLBACK_PROVIDER: ${STT_FALLBACK_PROVIDER:-}
+      STT_LOW_CONFIDENCE_THRESHOLD: ${STT_LOW_CONFIDENCE_THRESHOLD:-0.65}
+      REDIS_URL: redis://redis:6379/0
+      API_BASE_URL: http://api:8000/api/v1
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
       start_period: 5s
     networks:
       - debatespeak-network
