@@ -2,7 +2,7 @@
 
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. The team will update them after the demo. Section 5 is written by each member and confirmed by them.
+Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository, pull requests, Jira and sprint retrospectives up to 2026-12-24. The team will update them after the demo. Section 5 is written by each member and confirmed by them, except Tài's entry, which Lộc wrote.
 
 ## 1. Team experience
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
@@ -69,9 +69,9 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 6. **Show contribution through reviews, not only commits.** Commit counts missed real work in our team (code merged through another member's PR, reviews, meetings). *Suggestion:* ask for a per-member list of PRs authored and reviewed, which GitHub already records.
 
 ## 5. Individual contributions
-*Performed by: each member as named | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
+*Performed by: each member as named, except Tài's entry (Nguyễn Đình Thiên Lộc, 24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
-Each member writes 3–5 sentences in their `docs/pa5/<member>/TODO.md` under "Reflection". Lộc copies them here unchanged, and each member confirms their entry before submission.
+Each member writes 3–5 sentences in their `docs/pa5/<member>/TODO.md` under "Reflection". Lộc copies them here unchanged, and each member confirms their entry before submission. Tài was unavailable, so Lộc wrote that entry from the Git history.
 
 ### Nguyễn Đình Thiên Lộc (24125093) — DevOps & QA / Fact-Checking Lead
 I was Scrum Master for most of the project and passed the role to Khoa in Sprints 3 and 4, so that Khoa could contribute more and practise leading; I also set up the CI, built the FG-08 fact-check stage and wrote the access tests that found BUG-01. The hardest moment was a conflict: the team had not reviewed work I had asked them to check, a mistake got through, and I was too harsh about it, but we all apologised and settled it a day later, and I learned not to rush and to raise problems calmly. I also learned to manage risk: when key backend work fell behind, Triết, Khoa and I helped to finish it, partly through pair programming, and after missing files first cost us half of the PA2 marks, our teacher let us make up for it and we ended with about 44 out of 50. I relied heavily on AI for code, tests and drafts, so I learned to coordinate AI tools, MCP servers and skills as well as to develop software; this saved us a lot of time, but I still had to check the results against Jira and the merged code. Next time I would hold more meetings in person, because they worked much better for us than meeting only online.
@@ -82,7 +82,9 @@ _Draft, to be confirmed by Triết._
 I set up the first version of the frontend, decided its architecture and chose the websites we used as design references. In PA5 my work covered the live transcript, moderation, report, history and progress pages (SCRUM-78, SCRUM-79) and the frontend test cases (SCRUM-81). I relied on Claude Code for most of the PA5 code and tests, while I decided the order of the work, chose between layouts and reviewed the screens visually. The hardest lesson came on 24 December: almost all our tests passed, but a wider bug search still found that browser translation could blank the whole app and that a slow connection froze the room page. Next time I would test on slow connections and against the real backend much earlier, not mainly against a mock.
 
 ### Nguyễn Hồng Tấn Tài (24125078) — Backend & Real-Time Media Lead
-_Pending._
+_Written by Nguyễn Đình Thiên Lộc (24125093) from the Git history, because Tài was unavailable before the deadline. This is a record of contributions, not Tài's own reflection, and Tài has not confirmed it._
+
+Tài built the Java Spring Boot sign-in backend in November (`3f585e0`, `3f5e8f1`) and wrote the PA4 room API (`e9601d9`, merged through PR #78). In PA5 Tài fixed expired rooms (SCRUM-60, `c9f24fb`) and added debate controls, stored reports, live audience endpoints and sign-in fixes, with backend tests (PR #118, #124). According to Tài's AI usage report, Tài also drafted the transcript schema, the report APIs and the backend test cases (SCRUM-73, 74, 82); Khoa integrated and committed the final versions. Most of Tài's PA5 commits came on 24 December, 13 days after the planned end of the sprint, which left little time for review and testing with the other parts. The lesson for the team is to merge backend work in smaller pieces and to name a backup owner early.
 
 ### Nguyễn Anh Khoa (24125058) — AI Audio & Speech Pipeline Lead
 In Sprint 5, I authored the FG-05 and FG-06 Spec Kit specifications (`SCRUM-70`), built the LiveKit hidden-participant transcription worker, VAD segmentation, STT provider adapters, and deterministic speaking metrics (`SCRUM-72`), verified them through the STT test suite (`SCRUM-83`), and synchronized the PA1–PA5 architecture diagrams and specifications with the shipped codebase (`SCRUM-90`). I also helped integrate the audio worker, backend persistence, analysis dispatch, and end-to-end pipeline verification across the Spring Boot and React layers. One key challenge was preventing silent fallback to mock transcripts and ensuring exact character-level alignment between spoken segments, `unclear` spans, and the frontend contract. Through this sprint, I learned how critical strict interface contracts and deterministic testing are for keeping real-time audio, backend APIs, and AI coaching reliable together.

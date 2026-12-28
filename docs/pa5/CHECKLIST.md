@@ -17,13 +17,13 @@ One row per file: file path, owner, completeness (missing / draft / complete).
 | 9 | `docs/pa5/WEEKLY_REPORT.md` | Lộc | Draft |
 | 10 | `docs/pa5/REFLECTIVE_REPORT.md` | Lộc | Draft |
 | 11 | `docs/pa5/AI_USAGE_REPORT.md` | Tuấn | Missing |
-| 12 | `docs/pa5/DEMO_SCRIPT.md` | Triết | Missing |
+| 12 | `docs/pa5/DEMO_SCRIPT.md` | Triết | Draft |
 | 13 | Architecture and spec docs synced to final code (SCRUM-90) | Khoa | Draft |
 | 14 | `docs/pa5/MEETINGS/SPRINT_PLANNING.md` | Lộc | Complete |
 | 15 | `docs/pa5/MEETINGS/SPRINT_REVIEW.md` | Lộc | Draft |
 | 16 | `docs/pa5/screenshots/jira-board.png` | Lộc | Complete |
 | 17 | `docs/pa5/loc/AI_USAGE.md` | Lộc | Draft |
-| 18 | `docs/pa5/triet/AI_USAGE.md` | Triết | Missing |
-| 19 | `docs/pa5/tai/AI_USAGE.md` | Tài | Missing |
+| 18 | `docs/pa5/triet/AI_USAGE.md` | Triết | Draft |
+| 19 | `docs/pa5/tai/AI_USAGE.md` | Tài | Draft |
 | 20 | `docs/pa5/khoa/AI_USAGE.md` | Khoa | Complete |
-| 21 | `docs/pa5/tuan/AI_USAGE.md` | Tuấn | Missing |
+| 21 | `docs/pa5/tuan/AI_USAGE.md` | Tuấn | Draft |
