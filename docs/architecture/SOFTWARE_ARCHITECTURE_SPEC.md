@@ -1565,3 +1565,5 @@ The PA5 integration test uses the browser through the web proxy and two verified
 The PA5 Compose overlay advertises loopback for same-machine LiveKit development. Use a shared LiveKit Cloud project for remote participants and live transcription.
 
 During a queued or running retry, preserve verified claims in the checkpoint. A partially checked evidence section stays PROCESSING until the final attempt. A completed evidence section remains visible. After retries finish, show usable verdicts and mark unchecked claims explicitly.
+
+During an STT interruption, retain only the newest audio within the reconnect buffer and preserve its original timestamps. Verify this with a controlled outage that outlasts the buffer, independent of the host scheduler's timer resolution.

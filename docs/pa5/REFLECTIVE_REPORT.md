@@ -8,6 +8,7 @@ Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository,
 *Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 ### What went well
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - **Contract-first frontend work.** In PA4 Triết wrote `web/API_CONTRACT.md` and a local mock API before the backend existed. With it the room and audio screens were built and covered by about 190 Playwright tests while Tài was still writing `RoomController`. When the backend merged, it implemented all 13 endpoints in the contract, so the two halves met with few surprises.
 - **One owner per file, one checklist owner.** After the PA2 feedback (missing files and missing Spec Kit entries), we gave each member a `TODO.md` and one person a checklist with one row per required file. PA3 and PA4 were then submitted with every PDF, meeting note and Jira screenshot. The same rule cut merge conflicts, because two people never edited the same document.
@@ -15,6 +16,7 @@ Jira: SCRUM-87. Status: **draft**. Sections 1–4 use facts from the repository,
 - **Deterministic speaker attribution.** Choosing one audio track per speaker (FG-04) instead of separating speakers from mixed audio made speaker labels exact. It also made the transcription worker easy to test with fakes (PR #81, #83).
 
 ### Challenges
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) | Reviewed by: Trần Lê Anh Tuấn (24125107) | Edited by: Nguyễn Đình Thiên Lộc (24125093)*
 
 - **Uneven contribution in the repository.** On `pa5` at `ea2e66d`, without merges and with `.mailmap` applied, Lộc and Triết wrote most commits (150 and 137). Khoa wrote 39, Tuấn 11 and Tài 5. The raw count understates Tài, whose PA4 backend code was merged through PR #78. Still, the gap is real: much of the work, and much of the risk, sat with two people. A missing person on those two would have stopped a sprint.
 - **A late change of backend stack.** The proposal planned a Python FastAPI backend. On 2026-11-14 the team moved to Java Spring Boot, which Tài knew better. The switch was right for delivery, but the old Python API (`api/app/`) stayed in the repository. CI kept testing it for a sprint, and some diagrams still described it.
@@ -74,6 +76,7 @@ Tools used: Claude Code, Codex, Antigravity, and graphify (a code knowledge grap
 Each member writes 3–5 sentences in their `docs/pa5/<member>/TODO.md` under "Reflection". Lộc copies them here unchanged, and each member confirms their entry before submission.
 
 ### Nguyễn Đình Thiên Lộc (24125093) — DevOps & QA / Fact-Checking Lead
+*Performed by: Nguyễn Đình Thiên Lộc (24125093) (source contribution) | Reviewed by: pending member confirmation of this edition | Edited by: Codex (compilation)*
 I was Scrum Master for most of the project and passed the role to Khoa in Sprints 3 and 4, so that Khoa could contribute more and practise leading; I also set up the CI, built the FG-08 fact-check stage and wrote the access tests that found BUG-01. The hardest moment was a conflict: the team had not reviewed work I had asked them to check, a mistake got through, and I was too harsh about it, but we all apologised and settled it a day later, and I learned not to rush and to raise problems calmly. I also learned to manage risk: when key backend work fell behind, Triết, Khoa and I helped to finish it, partly through pair programming, and after missing files first cost us half of the PA2 marks, our teacher let us make up for it and we ended with about 44 out of 50. I relied heavily on AI for code, tests and drafts, so I learned to coordinate AI tools, MCP servers and skills as well as to develop software; this saved us a lot of time, but I still had to check the results against Jira and the merged code. Next time I would hold more meetings in person, because they worked much better for us than meeting only online.
 
 ### Nguyễn Bảo Minh Triết (24125047) — Frontend & WebRTC/Audio Lead
@@ -85,7 +88,9 @@ I set up the first version of the frontend, decided its architecture and chose t
 _Pending._
 
 ### Nguyễn Anh Khoa (24125058) — AI Audio & Speech Pipeline Lead
+*Performed by: Nguyễn Anh Khoa (24125058) (source contribution) | Reviewed by: pending member confirmation of this edition | Edited by: Codex (compilation)*
 In Sprint 5, I authored the FG-05 and FG-06 Spec Kit specifications (`SCRUM-70`), built the LiveKit hidden-participant transcription worker, VAD segmentation, STT provider adapters, and deterministic speaking metrics (`SCRUM-72`), verified them through the STT test suite (`SCRUM-83`), and synchronized the PA1–PA5 architecture diagrams and specifications with the shipped codebase (`SCRUM-90`). I also helped integrate the audio worker, backend persistence, analysis dispatch, and end-to-end pipeline verification across the Spring Boot and React layers. One key challenge was preventing silent fallback to mock transcripts and ensuring exact character-level alignment between spoken segments, `unclear` spans, and the frontend contract. Through this sprint, I learned how critical strict interface contracts and deterministic testing are for keeping real-time audio, backend APIs, and AI coaching reliable together.
 
 ### Trần Lê Anh Tuấn (24125107) — AI Orchestrator & Analysis Lead
+*Performed by: Trần Lê Anh Tuấn (24125107) (source contribution) | Reviewed by: pending member confirmation of this edition | Edited by: Codex (compilation)*
 At the beginning of DebateSpeak, I found it difficult to turn the project idea into a clear architecture and decide how the frontend, backend, audio and AI components should work together. When developing and revising the use cases and prototypes, I struggled to cover exceptional situations such as a full room, disconnection or missing consent, and to translate those requirements into screens and messages that users could understand. Later, my AI work depended on other members' transcript, backend and frontend components, so progress on my own module did not mean that the complete user flow was ready to test. Even when individual modules passed their tests, integration still required extra work, and leaving documentation, PDFs and verification until the final phase made the workload harder to manage. I learned that I need to agree on interfaces and dependencies earlier, test small end-to-end flows throughout the project, and schedule documentation and review alongside implementation rather than leaving them until the deadline.

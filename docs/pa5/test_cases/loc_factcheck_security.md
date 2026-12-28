@@ -21,7 +21,7 @@ Source: [UC-08-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-08-01--inspect-claim-
 | TC-08-01-08 | Snippets are cleaned and capped | Fake snippet contains HTML, a `<script>` tag and 3,000 characters | Run the stage | — | Stored snippet has no tags or script and is at most 1,000 characters | Auto | New (UC special req.) |
 | TC-08-01-09 | A provider timeout does not fail the whole report | Fake search raises a timeout | Run the stage on two claims; the first times out | — | First claim `Not Verifiable` with reason "search unavailable"; second claim still checked; no exception escapes | Auto | New (UC E2) |
 | TC-08-01-10 | The stage keeps the 8-claim budget even if it gets more | The detector normally caps at 8; this checks the stage's own guard | Run the stage with 12 claims | 12 factual claims | At most 8 claims are checked; the rest are marked not selected, never shown as true | Auto | New (UC step 1) |
-| TC-08-01-11 | Real providers give a sensible verdict | `SEARCH_PROVIDER=tavily`, `LLM_PROVIDER=gemini` with real keys in local `.env` | Run the stage on TC-08-01-01 and TC-08-01-02 | Same claims | 01 → `Supported` or `Partially Supported`; 02 → `Contradicted`; every URL opens and its page contains the snippet text | Manual | New |
+| TC-08-01-11 | Real providers give a sensible verdict | `SEARCH_PROVIDER=tavily`, DeepSeek through the OpenAI-compatible adapter with real keys in local `.env` | Run the stage on TC-08-01-01 and TC-08-01-02 | Same claims | 01 → `Supported` or `Partially Supported`; 02 → `Contradicted`; every URL opens and its page contains the snippet text | Manual | New |
 | TC-08-01-12 | The learner sees verdicts, sources and Contested in the report | Debate ended; analysis finished; SCRUM-79 merged | Open the debate report; open Claim evidence | A debate where one claim is contested | Each checked claim shows the verdict, the speaker's exact quote, clickable sources with snippets, and a Contested badge where it applies | Manual | New |
 
 ## 2. Access control between users
@@ -56,7 +56,7 @@ TC-SEC-01 to 06 are automated in `api/authify/src/test/java/org/debatespeak/auth
 | ID | Date | Tester | Status | Actual result | Bug |
 |---|---|---|---|---|---|
 | TC-08-01-01 … 10 | 2026-12-04 | Lộc | Pass | All 10 pass in `tests/unit/test_fact_check.py` with the fake providers, on PR #94 (`feature/SCRUM-77-fact-check-pipeline`); rerun on the final build before the freeze | — |
-| TC-08-01-11 | — | Lộc | Not run | Needs real Tavily and Gemini keys in a local `.env` | — |
+| TC-08-01-11 | 2026-12-28 | Codex for Khoa | Fail | DeepSeek and Tavily returned Supported and Contradicted respectively. One of seven links returned HTTP 410 and two connections failed. | BUG-07 |
 | TC-08-01-12 | — | Lộc | Not run | The report page is merged, but a report with claims needs real provider keys. With the offline stub the evidence section is unavailable by design | — |
 | TC-08-01-01 … 10 (rerun) | 2026-12-24 | CI | Pass | All pass on `pa5` at `ea2e66d`, [run 51509825383](https://github.com/nguyendinhthienloc/DebateSpeak/actions/runs/51509825383) | — |
 | TC-SEC-01 | 2026-12-04 | Lộc | Pass | 403, body has no room details | — |

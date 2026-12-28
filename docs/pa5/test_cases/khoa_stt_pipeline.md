@@ -1,6 +1,6 @@
 # Test Cases — FG-05 Speech-to-Text Pipeline and FG-06 Speaking Metrics
 
-*Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
+*Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 Jira: SCRUM-83. Format and IDs: [TEST_PLAN.md §4](../TEST_PLAN.md#4-test-case-format-and-ids).
 
@@ -9,7 +9,7 @@ Jira: SCRUM-83. Format and IDs: [TEST_PLAN.md §4](../TEST_PLAN.md#4-test-case-f
 Install the API development dependencies and the LiveKit and WebSocket packages listed in [worker setup](../../../workers/transcription/README.md). Verify zero skips. Run from the repository root with `pytest tests/unit/test_audio_pipeline.py tests/unit/test_transcription_worker.py tests/unit/test_transcription_runtime.py tests/unit/test_speech_metrics.py -v`.
 
 ## 1. UC-05-01 — View speaker-attributed live transcript
-*Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
+*Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 Source: [UC-05-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-05-01--view-speaker-attributed-live-transcript), [specs/008-fg05-transcription/spec.md](../../../specs/008-fg05-transcription/spec.md) (`SCRUM-70`), and `workers/transcription/README.md` (`SCRUM-72`).
 
@@ -29,7 +29,7 @@ Source: [UC-05-01](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-05-01--view-speaker-a
 | TC-05-01-12 | Disconnect and reconnect within 60s avoids duplicate lines | Live voice room as in `TC-05-01-11` | Tester A drops network / refreshes tab during `LIVE`, reconnects within 60s, and continues speaking | Room in `LIVE` state | New track attaches to `user_id` A; `seq` continues monotonically; finished transcript has zero duplicate segments | Manual (2 testers) | New (UC A2) |
 
 ## 2. UC-06-02 — Review deterministic speaking metrics (FG-06)
-*Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
+*Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speaking-metrics) and [specs/009-fg06-language/spec.md](../../../specs/009-fg06-language/spec.md).
 
@@ -41,7 +41,7 @@ Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speakin
 | TC-06-02-04 | Absent word timings return `null` timing metrics and MATTR computes at >= 50 words | Segment without `words` vs 60 unique words with timings | Run `compute_speech_metrics` on each fixture | Empty `words=[]` vs 60 unique words | Missing timings yield `words=4`, `words_per_minute=None`, `pauses=None`, `talk_share=None`; 60 unique words yield `lexical_diversity=1.0` | Auto: `test_speech_metrics.py::test_missing_word_timings_yields_null_timing_metrics`, `test_mattr_computed_when_at_least_50_words` | New (UC E1) |
 
 ## 3. Refinement log
-*Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
+*Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 | Case | Generated source | What was wrong or missing | Change |
 |---|---|---|---|
@@ -52,7 +52,7 @@ Source: [UC-06-02](../../pa4/USE_CASE_SPECIFICATIONS.md#uc-06-02--review-speakin
 | TC-06-02-01..04 | `specs/009-fg06-language/spec.md` BL-06-01, 02 & `UC-06-02` | Did not test disambiguation of `"like"` / `"so"` vs discourse fillers or missing-timestamp partial degradation | Split into concrete unit assertions verifying `null` (never `0`) on missing data and non-penalization of lexical `"looks like"` / `"so that"` |
 
 ## 4. Execution record
-*Performed by: Nguyễn Anh Khoa (24125058) | Review assigned to: Nguyễn Đình Thiên Lộc (24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
+*Performed by: Nguyễn Anh Khoa (24125058) | Reviewed by: pending (assigned to Nguyễn Đình Thiên Lộc, 24125093) | Edited by: Nguyễn Anh Khoa (24125058)*
 
 | ID | Date | Tester | Status | Actual result | Bug |
 |---|---|---|---|---|---|

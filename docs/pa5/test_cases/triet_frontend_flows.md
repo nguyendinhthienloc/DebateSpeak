@@ -87,13 +87,13 @@ for the doc sync (SCRUM-90). This file does not edit that spec.
 
 Run on 2026-12-04 at the top of `feature/SCRUM-81-frontend-test-cases`, with `node scripts/review.mjs`: build, lint,
 454 Playwright tests in `web/tests/` and 10 in the walk, all passed. This is a run against fixed answers and the mock;
-the cases marked Manual need the real backend and are not run yet. Rerun on the frozen `pa5` build before the freeze.
+the manual cases were not part of that run. The later real-backend room check is recorded below. Rerun on the frozen `pa5` build before the freeze.
 
 | ID | Date | Tester | Status | Actual result | Bug |
 |---|---|---|---|---|---|
 | TC-03-01-01 … 06, 08, 09, 12 … 16 | 2026-12-04 | Triết | Pass | — | — |
 | TC-03-01-07 | 2026-12-04 | Triết | Fail, then Pass | First run, before the fix: "The motions could not be loaded." for an empty list. Passes after commit dda9ff4 | Found and fixed in the same branch; for Lộc to number in `BUG_REPORT.md` |
 | TC-03-01-10, 11 | 2026-12-04 | Triết | Fail, then Pass | First run, before the fix: "The room could not be created. Try again." after a lost or unreadable answer. Pass after commit dda9ff4 | As above, one bug for both |
-| TC-03-01-17 | — | Triết | Not run | Needs the backend on `pa5` running locally | — |
+| TC-03-01-17 | 2026-12-28 | Codex for Khoa | Pass | Chromium showed the same eight-character invite after reload. Authenticated GET returned LOBBY with one participant and a 30-minute expiry on PostgreSQL 16. | — |
 | TC-10-01-01 … 06, TC-10-04-01, TC-05-02-01, 02, TC-10-03-01, 02 | 2026-12-04 | Triết | Pass | Against fixed answers and the mock's sample report, not a real analysis | — |
 | TC-10-01-07 | — | Triết | Not run | Waits for the report API (SCRUM-74) and at least one analysis part | — |
